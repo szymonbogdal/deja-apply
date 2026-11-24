@@ -21,6 +21,7 @@
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-vue": "^10.12.1",
+    "fake-indexeddb": "^6.2.8",
     "globals": "^17.14.0",
     "happy-dom": "^21.0.4",
     "prettier": "^3.10.1",
@@ -33,6 +34,7 @@
     "wxt": "^0.21.5"
   },
   "dependencies": {
+    "dexie": "^4.4.7",
     "vue": "^3.5.46"
   }
 }
