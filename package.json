@@ -3,5 +3,21 @@
   "description": "Marks job offers and companies you have already applied to, across job boards.",
   "private": true,
   "version": "0.0.0",
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "compile": "vue-tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@wxt-dev/module-vue": "^1.0.3",
+    "typescript": "~6.0.3",
+    "vue-tsc": "^3.3.14",
+    "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "vue": "^3.5.46"
+  }
 }
