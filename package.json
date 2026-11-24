@@ -1,0 +1,7 @@
+{
+  "name": "deja-apply",
+  "description": "Marks job offers and companies you have already applied to, across job boards.",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module"
+}
