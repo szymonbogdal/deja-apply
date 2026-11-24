@@ -1,7 +1,7 @@
 const TRACKING_PARAM =
   /^(utm_.*|s|searchid|sug|ref|refid|ref_id|trk|trackingid|tracking_id|fbclid|gclid|msclkid|mc_cid|mc_eid|_ga|_gl|source|src|campaign|mkt_tok)$/i;
 
-function cleanUrl(raw: string, base?: string): string | null {
+export function cleanUrl(raw: string, base?: string): string | null {
   let url: URL;
   try {
     url = new URL(raw, base);
