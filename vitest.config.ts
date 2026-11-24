@@ -7,5 +7,7 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     environment: 'node',
     passWithNoTests: true,
+    // A zone ahead of UTC, so that local and UTC dates differ around midnight.
+    env: { TZ: 'Europe/Warsaw' },
   },
 });
