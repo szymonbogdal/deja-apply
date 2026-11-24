@@ -9,11 +9,21 @@
     "build": "wxt build",
     "zip": "wxt zip",
     "compile": "vue-tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@wxt-dev/module-vue": "^1.0.3",
+    "eslint": "^10.15.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-vue": "^10.12.1",
+    "globals": "^17.14.0",
+    "prettier": "^3.10.1",
     "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vue-eslint-parser": "^10.4.2",
     "vue-tsc": "^3.3.14",
     "wxt": "^0.21.5"
   },
