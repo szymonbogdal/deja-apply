@@ -1,0 +1,56 @@
+import type { CalendarDate } from '../dates';
+
+export type Status = 'applied' | 'interview' | 'task' | 'rejected' | 'offer' | 'withdrawn';
+
+export type Source = 'manual' | 'portal-marker';
+
+export interface Application {
+  id: string;
+  company: string;
+  companyKey: string;
+  title: string;
+  titleKey: string;
+  status: Status;
+  appliedAt: CalendarDate;
+  urls: string[];
+  source: Source;
+  salary?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export interface CompanyAlias {
+  aliasKey: string;
+  canonicalKey: string;
+  aliasName?: string;
+  canonicalName?: string;
+}
+
+export interface OfferData {
+  company: string;
+  title: string;
+  url?: string;
+}
+
+export type MatchLevel = 'same-offer' | 'likely-same' | 'same-company';
+
+export interface AppSummary {
+  id: string;
+  company: string;
+  title: string;
+  status: Status;
+  appliedAt: CalendarDate;
+}
+
+export interface MatchResult {
+  level: MatchLevel;
+  best: AppSummary;
+  similarity: number;
+  viaUrl: boolean;
+  companyApps: AppSummary[];
+}
+
+export interface MatchThresholds {
+  high: number;
+  low: number;
+}
