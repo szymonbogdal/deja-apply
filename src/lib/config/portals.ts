@@ -6,6 +6,7 @@ export interface PortalEntry {
   company: string;
   link?: string;
   applied?: string;
+  offer?: { title: string; company: string };
 }
 
 type PortalConfig = Record<string, PortalEntry>;

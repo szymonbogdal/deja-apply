@@ -1,5 +1,5 @@
 import type { CalendarDate } from '@/lib/dates';
-import { UI_ATTR } from '@/lib/extract/cards';
+import { UI_ATTR } from '@/lib/extract/dom';
 import type { AppSummary, MatchLevel, MatchResult, Status } from '@/lib/matching/types';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.

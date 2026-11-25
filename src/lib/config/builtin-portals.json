@@ -11,6 +11,10 @@
     "title": "h3",
     "company": "p:first-of-type",
     "link": "h3 a[href*='/job-offer/']",
-    "applied": "[aria-label='Applied'], [aria-label='Zaaplikowano'], [aria-label='Aplikowano']"
+    "applied": "[aria-label='Applied'], [aria-label='Zaaplikowano'], [aria-label='Aplikowano']",
+    "offer": {
+      "title": "h1",
+      "company": "div:has(> div > h1) h2"
+    }
   }
 }
