@@ -1,6 +1,8 @@
 import type { CalendarDate } from '../dates';
 
-export type Status = 'applied' | 'interview' | 'task' | 'rejected' | 'offer' | 'withdrawn';
+export const STATUSES = ['applied', 'interview', 'task', 'rejected', 'offer', 'withdrawn'] as const;
+
+export type Status = (typeof STATUSES)[number];
 
 export type Source = 'manual' | 'portal-marker';
 

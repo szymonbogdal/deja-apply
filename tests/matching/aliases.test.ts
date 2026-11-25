@@ -63,4 +63,55 @@ describe('CompanyResolver', () => {
       expect(r.same('b', 'd')).toBe(false);
     });
   });
+
+  describe('link', () => {
+    it('points the root of the first company at the root of the second', () => {
+      const r = new CompanyResolver([alias('hays', 'ideamotive')]);
+      expect(r.link('michael page', 'hays')).toEqual(alias('michael page', 'ideamotive'));
+      expect(r.same('michael page', 'ideamotive')).toBe(true);
+    });
+
+    it('links roots, so an existing alias is never overwritten', () => {
+      const r = new CompanyResolver([alias('hays', 'ideamotive'), alias('antal', 'rublon')]);
+      expect(r.link('hays', 'antal')).toEqual(alias('ideamotive', 'rublon'));
+      for (const key of ['hays', 'ideamotive', 'antal']) expect(r.root(key)).toBe('rublon');
+    });
+
+    it.each([
+      ['the same key', [], 'a', 'a'],
+      ['a direct alias', [alias('a', 'b')], 'a', 'b'],
+      ['the reverse of a direct alias', [alias('a', 'b')], 'b', 'a'],
+      ['a chain', [alias('a', 'b'), alias('b', 'c')], 'c', 'a'],
+      ['two branches of one tree', [alias('a', 'c'), alias('b', 'c')], 'a', 'b'],
+      ['members of a cycle', [alias('a', 'b'), alias('b', 'a')], 'b', 'a'],
+    ])('returns null for companies already joined: %s', (_, aliases, a, b) => {
+      expect(new CompanyResolver(aliases).link(a, b)).toBeNull();
+    });
+
+    it('never creates a cycle, whatever the order of links', () => {
+      const r = new CompanyResolver([]);
+      const links: [string, string][] = [
+        ['a', 'b'],
+        ['b', 'c'],
+        ['c', 'a'],
+        ['d', 'a'],
+        ['a', 'd'],
+        ['e', 'f'],
+        ['f', 'b'],
+      ];
+      const records = links.map(([x, y]) => r.link(x, y)).filter((l) => l !== null);
+      expect(records).toHaveLength(5);
+      const rebuilt = new CompanyResolver(records);
+      const roots = new Set(['a', 'b', 'c', 'd', 'e', 'f'].map((k) => rebuilt.root(k)));
+      expect(roots.size).toBe(1);
+      // Without a cycle every alias key appears once: no record replaced another.
+      expect(new Set(records.map((l) => l.aliasKey)).size).toBe(records.length);
+    });
+
+    it('breaks a cycle from a backup without splitting its companies', () => {
+      const r = new CompanyResolver([alias('a', 'b'), alias('b', 'a')]);
+      expect(r.link('b', 'x')).toEqual(alias('a', 'x'));
+      for (const key of ['a', 'b']) expect(r.root(key)).toBe('x');
+    });
+  });
 });

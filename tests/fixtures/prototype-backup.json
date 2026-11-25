@@ -1,0 +1,132 @@
+{
+  "app": "job-tracker",
+  "version": 1,
+  "exportedAt": "2026-11-24T22:58:41.453Z",
+  "applications": [
+    {
+      "id": "24845d06-c281-4625-8b63-0cb102e8e944",
+      "company": "Nordea Bank Abp SA Oddział w Polsce",
+      "companyKey": "nordea bank abp",
+      "title": ".NET Developer",
+      "titleKey": "dotnet developer",
+      "status": "applied",
+      "appliedAt": "2026-11-24",
+      "urls": ["https://www.pracuj.pl/praca/dotnet,oferta,1004400001"],
+      "source": "portal-marker",
+      "notes": "Zapisano automatycznie ze znacznika portalu. Data aplikacji nieznana, to data wykrycia.",
+      "updatedAt": "2026-11-24T22:58:41.452Z"
+    },
+    {
+      "id": "3378759e-495d-42f3-9d85-ed0e061f6681",
+      "company": "Żabka Polska sp. z o.o.",
+      "companyKey": "zabka polska",
+      "title": "Frontend Developer (React)",
+      "titleKey": "frontend developer react",
+      "status": "withdrawn",
+      "appliedAt": "2026-11-03",
+      "urls": [],
+      "source": "manual",
+      "updatedAt": "2026-11-24T22:58:41.443Z"
+    },
+    {
+      "id": "766e9cec-a997-4165-adff-88ca5033e7b7",
+      "company": "RANDLAB SOFTWARE sp. z o.o.",
+      "companyKey": "randlab software",
+      "title": "Fullstack Developer – PHP / React (K/M/N)",
+      "titleKey": "fullstack developer php react",
+      "status": "applied",
+      "appliedAt": "2026-10-20",
+      "urls": ["https://www.pracuj.pl/praca/fullstack,oferta,1004498765"],
+      "source": "portal-marker",
+      "notes": "Zapisano automatycznie ze znacznika portalu.",
+      "updatedAt": "2026-11-24T22:58:41.452Z"
+    },
+    {
+      "id": "7c000980-4ef2-4412-bb44-3c974131024d",
+      "company": "RUBLON sp. z o.o.",
+      "companyKey": "rublon",
+      "title": "Programista PHP Laravel (k/m)",
+      "titleKey": "programista php laravel",
+      "status": "interview",
+      "appliedAt": "2026-10-02",
+      "urls": ["https://www.pracuj.pl/praca/programista-php-laravel-krakow,oferta,1004412345"],
+      "source": "manual",
+      "salary": "12 000–16 000 zł",
+      "notes": "Rozmowa z HR w piątek",
+      "updatedAt": "2026-11-24T22:58:41.443Z"
+    },
+    {
+      "id": "6683b60c-1a2c-4218-af07-66c839ff7a08",
+      "company": "Ideamotive",
+      "companyKey": "ideamotive",
+      "title": "Mid PHP Developer (k/m) - e-commerce / SaaS",
+      "titleKey": "mid php developer e commerce saas",
+      "status": "applied",
+      "appliedAt": "2026-09-15",
+      "urls": ["https://justjoin.it/job-offer/ideamotive-mid-php-developer-e-commerce-saas-remote-php"],
+      "source": "manual",
+      "updatedAt": "2026-11-24T22:58:41.443Z"
+    },
+    {
+      "id": "c270c491-ac62-42ae-9bc1-b657e298f000",
+      "company": "Comarch S.A.",
+      "companyKey": "comarch",
+      "title": "Senior C++ Developer",
+      "titleKey": "senior cpp developer",
+      "status": "rejected",
+      "appliedAt": "2026-08-30",
+      "urls": [],
+      "source": "manual",
+      "updatedAt": "2026-11-24T22:58:41.443Z"
+    },
+    {
+      "id": "511a73d7-5e21-4de7-9912-cbe6e6182146",
+      "company": "Hays Poland",
+      "companyKey": "hays poland",
+      "title": "Java Developer",
+      "titleKey": "java developer",
+      "status": "offer",
+      "appliedAt": "2026-07-01",
+      "urls": [],
+      "source": "manual",
+      "updatedAt": "2026-11-24T22:58:41.444Z"
+    }
+  ],
+  "companyAliases": [
+    {
+      "aliasKey": "comarch",
+      "canonicalKey": "comarch healthcare",
+      "aliasName": "Comarch",
+      "canonicalName": "Comarch Healthcare"
+    },
+    {
+      "aliasKey": "hays poland",
+      "canonicalKey": "ideamotive",
+      "aliasName": "Hays Poland",
+      "canonicalName": "Ideamotive"
+    }
+  ],
+  "portalConfig": {
+    "it.pracuj.pl": {
+      "card": "[data-test='default-offer']",
+      "title": "[data-test='offer-title']",
+      "company": "[data-test='text-company-name']",
+      "link": "a[data-test='link-offer-title']",
+      "applied": "[data-test='applied-text']"
+    },
+    "justjoin.it": {
+      "card": "closest:a[href*='/job-offer/']",
+      "title": "h3",
+      "company": "p:first-of-type",
+      "link": "h3 a[href*='/job-offer/']",
+      "applied": "[aria-label='Applied'], [aria-label='Zaaplikowano'], [aria-label='Aplikowano']"
+    }
+  },
+  "settings": {
+    "highThreshold": 0.85,
+    "lowThreshold": 0.6,
+    "autoImportPortalMarker": true,
+    "dimApplied": true,
+    "showSaveButton": true
+  }
+}
