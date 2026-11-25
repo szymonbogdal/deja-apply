@@ -19,7 +19,7 @@ const cleanText = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 const optionalText = (value: string | undefined) => (value === undefined ? undefined : value.trim() || undefined);
 
-function mergeUrls(existing: string[], added: string[]): string[] {
+export function mergeUrls(existing: string[], added: string[]): string[] {
   const out = [...existing];
   const keys = new Set(existing.map((u) => urlKey(u)));
   for (const raw of added) {
