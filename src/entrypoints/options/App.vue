@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue';
+import AliasList from './AliasList.vue';
 import ApplicationList from './ApplicationList.vue';
 import { useStoredData } from './data';
 
 const TABS = {
   applications: 'Applications',
+  aliases: 'Company aliases',
 } as const;
 
 type Tab = keyof typeof TABS;
@@ -19,7 +21,7 @@ const onHashChange = () => (tab.value = tabFromHash());
 window.addEventListener('hashchange', onHashChange);
 onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 
-const { applications } = useStoredData();
+const { applications, aliases } = useStoredData();
 </script>
 
 <template>
@@ -31,6 +33,7 @@ const { applications } = useStoredData();
       </nav>
     </header>
     <ApplicationList v-if="tab === 'applications'" :applications="applications" />
+    <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
   </main>
 </template>
 
