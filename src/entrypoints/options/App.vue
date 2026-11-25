@@ -2,6 +2,7 @@
 import { onUnmounted, ref } from 'vue';
 import AliasList from './AliasList.vue';
 import ApplicationList from './ApplicationList.vue';
+import BackupPanel from './BackupPanel.vue';
 import { useStoredData } from './data';
 import SettingsForm from './SettingsForm.vue';
 
@@ -9,6 +10,7 @@ const TABS = {
   applications: 'Applications',
   aliases: 'Company aliases',
   settings: 'Settings',
+  backup: 'Backup',
 } as const;
 
 type Tab = keyof typeof TABS;
@@ -37,6 +39,7 @@ const { applications, aliases, settings } = useStoredData();
     <ApplicationList v-if="tab === 'applications'" :applications="applications" />
     <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
     <SettingsForm v-else-if="tab === 'settings' && settings" :settings="settings" />
+    <BackupPanel v-else-if="tab === 'backup'" />
   </main>
 </template>
 
