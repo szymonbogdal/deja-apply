@@ -1,0 +1,16 @@
+{
+  "pracuj.pl": {
+    "card": "[data-test='default-offer'], [data-test='recommended-offer']",
+    "title": "[data-test='offer-title']",
+    "company": "[data-test='text-company-name']",
+    "link": "a[data-test='link-offer-title']",
+    "applied": "[data-test='applied-text']"
+  },
+  "justjoin.it": {
+    "card": "closest:a[href*='/job-offer/']",
+    "title": "h3",
+    "company": "p:first-of-type",
+    "link": "h3 a[href*='/job-offer/']",
+    "applied": "[aria-label='Applied'], [aria-label='Zaaplikowano'], [aria-label='Aplikowano']"
+  }
+}

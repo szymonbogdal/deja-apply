@@ -21,3 +21,13 @@ export function parseCalendarDate(text: string): CalendarDate | null {
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
   return text as CalendarDate;
 }
+
+/** "12.11.2026" or "12.11"; a day without a year that is still ahead (e.g. "28.12" in January) is last year. */
+export function parseMarkerDate(text: string, now = new Date()): CalendarDate | null {
+  const m = /(?<![\d.])(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?(?!\.?\d)/.exec(text);
+  if (!m) return null;
+  const [day, month] = [Number(m[1]), Number(m[2])];
+  let year = m[3] ? Number(m[3]) : now.getFullYear();
+  if (!m[3] && month * 100 + day > (now.getMonth() + 1) * 100 + now.getDate()) year--;
+  return parseCalendarDate(`${pad(year, 4)}-${pad(month)}-${pad(day)}`);
+}

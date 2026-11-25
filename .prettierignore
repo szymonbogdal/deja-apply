@@ -3,3 +3,5 @@
 package-lock.json
 # Markdown is wrapped by hand.
 *.md
+# HTML captured from job boards, kept as it was.
+tests/fixtures/*.html

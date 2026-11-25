@@ -1,0 +1,31 @@
+import { browser } from 'wxt/browser';
+import { sanitizeSettings, type Settings } from '@/lib/settings/settings';
+
+const SETTINGS_KEY = 'settings';
+/** Content scripts cannot see the extension's IndexedDB, but they can watch this key change after writes. */
+const DATA_VERSION_KEY = 'dataVersion';
+
+export async function loadSettings(): Promise<Settings> {
+  const stored = await browser.storage.local.get(SETTINGS_KEY);
+  return sanitizeSettings(stored[SETTINGS_KEY]);
+}
+
+export async function bumpDataVersion(): Promise<void> {
+  // A new random value every time: setting the same value again would not fire `onChanged`.
+  await browser.storage.local.set({ [DATA_VERSION_KEY]: crypto.randomUUID() });
+}
+
+interface StorageListeners {
+  onSettingsChange: () => void;
+  onDataChange: () => void;
+}
+
+export function watchStorage({ onSettingsChange, onDataChange }: StorageListeners): () => void {
+  const listener = (changes: Record<string, unknown>, area: string) => {
+    if (area !== 'local') return;
+    if (SETTINGS_KEY in changes) onSettingsChange();
+    else if (DATA_VERSION_KEY in changes) onDataChange();
+  };
+  browser.storage.onChanged.addListener(listener);
+  return () => browser.storage.onChanged.removeListener(listener);
+}

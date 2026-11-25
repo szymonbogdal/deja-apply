@@ -1,0 +1,235 @@
+// @vitest-environment happy-dom
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
+import { findCards, readCard, UI_ATTR } from '@/lib/extract/cards';
+
+function load(html: string) {
+  document.open();
+  document.write(html);
+  document.close();
+}
+
+const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
+
+const readAll = (entry: PortalEntry, base: string) =>
+  findCards(document, entry, base).map((card) => readCard(card, entry, base));
+
+function addOwnUi(card: Element, html: string) {
+  const ui = document.createElement('div');
+  ui.setAttribute(UI_ATTR, '');
+  ui.innerHTML = html;
+  card.append(ui);
+}
+
+describe('pracuj.pl list', () => {
+  const entry = BUILTIN_PORTALS['pracuj.pl']!;
+  const base = 'https://it.pracuj.pl/praca?et=17%2C4&sc=0&itth=40';
+  beforeEach(() => load(fixture('pracuj-list.html')));
+
+  it('reads every offer of the list and the recommended ones, complete', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(14);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+    expect(new Set(cards.map((c) => c.url)).size).toBe(14);
+  });
+
+  it.each([
+    [
+      0,
+      'PHP Developer (m/k)',
+      'UNITY-T GROUP sp. z o.o. sp.k.',
+      'https://www.pracuj.pl/praca/php-developer-m-k-warszawa-aleje-jerozolimskie-212a,oferta,1005211808',
+    ],
+    [5, 'C++ / C Developer', 'Cyclad', 'https://www.pracuj.pl/praca/c%2b%2b-c-developer-warszawa,oferta,1005218760'],
+    [
+      7,
+      'Frontend Developer (HTML / JavaScript / PHP)',
+      'GRUPA ESPRZEDAŻ Ł. SADŁOWSKI, M. WIEKIERA SPÓŁKA KOMANDYTOWA',
+      'https://www.pracuj.pl/praca/frontend-developer-html-javascript-php-warszawa-trawiasta-58,oferta,1005209101',
+    ],
+    [
+      12,
+      'Fullstack Developer (Java + Angular)',
+      'Scalo Sp. z o.o.',
+      'https://www.pracuj.pl/praca/fullstack-developer-java-%2b-angular-warszawa,oferta,1005238523',
+    ],
+  ])('card %i: title, company and the link without tracking parameters', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('keeps one offer in two cities as two cards', () => {
+    const cyberFolks = readAll(entry, base).filter((c) => c.company === 'cyber_Folks S.A.');
+    expect(cyberFolks.map((c) => c.title)).toEqual(['Fullstack Developer (m/f)', 'Fullstack Developer (m/f)']);
+    expect(cyberFolks[0]!.url).not.toBe(cyberFolks[1]!.url);
+  });
+
+  it('reads the native "applied" marker as shown to a logged-in user (2026-11-25)', () => {
+    const card = findCards(document, entry, base)[3]!;
+    card.insertAdjacentHTML(
+      'beforeend',
+      '<div class="offer-tile_s5CP-" data-test="applied-text"><span>Zaaplikowano</span><svg aria-hidden="true"></svg></div>',
+    );
+    expect(readCard(card, entry, base)).toMatchObject({
+      company: 'OMINIMO POLAND sp. z o.o.',
+      appliedText: 'Zaaplikowano',
+    });
+    expect(readCard(findCards(document, entry, base)[4]!, entry, base).appliedText).toBeUndefined();
+  });
+
+  it('ignores the extension’s own elements', () => {
+    const card = findCards(document, entry, base)[0]!;
+    addOwnUi(
+      card,
+      '<div data-test="default-offer"><span data-test="offer-title">Saved</span></div><span data-test="applied-text">Applied</span>',
+    );
+    expect(findCards(document, entry, base)).toHaveLength(14);
+    expect(readCard(card, entry, base)).toMatchObject({ title: 'PHP Developer (m/k)', appliedText: undefined });
+  });
+});
+
+describe('justjoin.it list', () => {
+  const entry = BUILTIN_PORTALS['justjoin.it']!;
+  const base = 'https://justjoin.it/job-offers/all-locations/php';
+  beforeEach(() => load(fixture('justjoin-list.html')));
+
+  it('finds one card per offer, although each has two links to it', () => {
+    expect(document.querySelectorAll("a[href*='/job-offer/']")).toHaveLength(40);
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(20);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      0,
+      'PHP Developer with WooCommerce (f/m/x)',
+      'Sii',
+      'https://justjoin.it/job-offer/sii-php-developer-with-woocommerce-f-m-x--wroclaw-php',
+    ],
+    [
+      2,
+      'PHP Developer (k/m/d)',
+      'Nexio Management Sp. z o. o.',
+      'https://justjoin.it/job-offer/nexio-management-sp-z-o-o--php-developer-k-m-d--warszawa-php',
+    ],
+    [
+      9,
+      'Mid/Senior PHP Developer (Azure + Symfony/Laravel) | Global Marketing Platforms',
+      'Polcode',
+      'https://justjoin.it/job-offer/polcode-mid-senior-php-developer-azure-symfony-laravel-global-marketing-platforms-warszawa-php',
+    ],
+  ])('card %i: title, company and link', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('takes the company, not the work mode, from cards with several paragraphs', () => {
+    const companies = readAll(entry, base).map((c) => c.company);
+    expect(companies).not.toContain('Hybrid');
+    expect(companies).not.toContain('Remote');
+    expect(companies.filter((c) => c === 'Rublon')).toHaveLength(2);
+  });
+
+  it('reads the native "Applied" marker, which has no text (2026-11-25)', () => {
+    const card = findCards(document, entry, base)[1]!;
+    card.insertAdjacentHTML(
+      'beforeend',
+      '<div class="MuiBox-root mui-1dvu7gh" role="img" aria-label="Applied"><div class="MuiBox-root mui-16adpat"></div></div>',
+    );
+    expect(readCard(card, entry, base)).toMatchObject({ company: 'Antal Sp. z o.o.', appliedText: '' });
+  });
+
+  it('ignores the extension’s own elements, including links to other offers', () => {
+    const card = findCards(document, entry, base)[0]!;
+    addOwnUi(card, '<p>Saved</p><h3><a href="/job-offer/other">Other</a></h3><div aria-label="Applied"></div>');
+    const cards = findCards(document, entry, base);
+    expect(cards).toHaveLength(20);
+    expect(cards[0]).toBe(card);
+    expect(readCard(card, entry, base)).toMatchObject({
+      title: 'PHP Developer with WooCommerce (f/m/x)',
+      company: 'Sii',
+    });
+    expect(readCard(card, entry, base).appliedText).toBeUndefined();
+  });
+});
+
+describe('closest: cards', () => {
+  const entry: PortalEntry = {
+    card: "closest:a[href*='/job-offer/']",
+    title: 'h3',
+    company: 'p:first-of-type',
+    link: "h3 a[href*='/job-offer/']",
+  };
+  const base = 'https://justjoin.it/';
+  const card = (slug: string, title: string, company: string) =>
+    `<div class="card"><a href="/job-offer/${slug}?utm_source=x"></a><div><p>${company}</p><p>Remote</p><h3><a href="/job-offer/${slug}">${title}</a></h3></div></div>`;
+
+  it('gives two cards for one offer listed in two sections', () => {
+    load(
+      `<body><section>${card('a', 'A', 'X')}${card('b', 'B', 'Y')}</section><aside>${card('a', 'A', 'X')}${card('c', 'C', 'Z')}</aside></body>`,
+    );
+    const cards = findCards(document, entry, base);
+    expect(cards).toHaveLength(4);
+    expect(cards.every((c) => c.classList.contains('card'))).toBe(true);
+  });
+
+  it('treats links that differ only in query parameters as one offer', () => {
+    load(`<body><main>${card('a', 'A', 'X')}${card('b', 'B', 'Y')}</main></body>`);
+    expect(findCards(document, entry, base).map((c) => readCard(c, entry, base))).toEqual([
+      { title: 'A', company: 'X', url: 'https://justjoin.it/job-offer/a', appliedText: undefined },
+      { title: 'B', company: 'Y', url: 'https://justjoin.it/job-offer/b', appliedText: undefined },
+    ]);
+  });
+
+  it('takes the smallest ancestor with title and company when the page has a single offer', () => {
+    load(`<body><div id="app"><header>Logo</header><main>${card('a', 'A', 'X')}</main></div></body>`);
+    const cards = findCards(document, entry, base);
+    expect(cards).toHaveLength(1);
+    expect(cards[0]!.className).toBe('card');
+  });
+
+  it('finds no card for a single offer link without a title and company around it', () => {
+    load('<body><nav><a href="/job-offer/a">Featured</a></nav></body>');
+    expect(findCards(document, entry, base)).toEqual([]);
+  });
+
+  it('keeps a nested card only once, as its outer card', () => {
+    load(
+      `<body><main>${card('a', 'A', 'X')}<div class="card"><h3><a href="/job-offer/b">B</a></h3><p>Y</p></div></main></body>`,
+    );
+    expect(findCards(document, entry, base)).toHaveLength(2);
+  });
+});
+
+describe('readCard', () => {
+  const base = 'https://example.com/jobs';
+
+  it('leaves a field empty when its selector finds nothing, rather than guess', () => {
+    load(
+      '<body><div class="card"><h3>PHP Developer</h3><span class="firm">Acme</span><a href="/o/1">Apply</a></div></body>',
+    );
+    const entry: PortalEntry = { card: '.card', title: 'h3', company: '.company', link: 'a.offer' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base)).toEqual({
+      title: 'PHP Developer',
+      company: '',
+      url: undefined,
+      appliedText: undefined,
+    });
+  });
+
+  it('uses the card itself as the link when it is one', () => {
+    load('<body><a class="card" href="/o/1?utm_campaign=x"><h3> PHP\n  Developer </h3><p>Acme</p></a></body>');
+    const entry: PortalEntry = { card: '.card', title: 'h3', company: 'p' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base)).toMatchObject({
+      title: 'PHP Developer',
+      url: 'https://example.com/o/1',
+    });
+  });
+
+  it('reads a field that the card itself matches', () => {
+    load('<body><h3 class="card" data-company="Acme">PHP Developer</h3></body>');
+    const entry: PortalEntry = { card: '.card', title: '.card', company: 'p' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).title).toBe('PHP Developer');
+  });
+});

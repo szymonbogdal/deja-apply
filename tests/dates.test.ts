@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseCalendarDate, today } from '@/lib/dates';
+import { parseCalendarDate, parseMarkerDate, today } from '@/lib/dates';
 
 describe('today', () => {
   it('runs in a time zone ahead of UTC', () => {
@@ -63,5 +63,47 @@ describe('parseCalendarDate', () => {
     ['non-ASCII digits', '٢٠٢٦-١١-٢٤'],
   ])('rejects a bad format: %s', (_, text) => {
     expect(parseCalendarDate(text)).toBeNull();
+  });
+});
+
+describe('parseMarkerDate', () => {
+  const now = new Date(2026, 10, 25, 12);
+
+  it.each([
+    ['Aplikowano 12.11.2026', '2026-11-12'],
+    ['Zaaplikowano: 3.2.2025', '2025-02-03'],
+    ['Applied 12.11.', '2026-11-12'],
+    ['Aplikowano 12.11', '2026-11-12'],
+    ['25.11', '2026-11-25'],
+    ['Aplikowano 01.01', '2026-01-01'],
+    ['29.02.2028', '2028-02-29'],
+  ])('%s → %s', (text, expected) => {
+    expect(parseMarkerDate(text, now)).toBe(expected);
+  });
+
+  it.each([
+    ['tomorrow', '26.11', now, '2025-11-26'],
+    ['late December, read in January', '28.12', new Date(2026, 0, 5), '2025-12-28'],
+  ])('reads a day after today without a year as last year: %s', (_, text, reference, expected) => {
+    expect(parseMarkerDate(text, reference)).toBe(expected);
+  });
+
+  it('keeps the year of the day of reading just after midnight', () => {
+    expect(parseMarkerDate('01.01', new Date(2027, 0, 1, 0, 5))).toBe('2027-01-01');
+  });
+
+  it.each([
+    ['no date', 'Zaaplikowano'],
+    ['empty', ''],
+    ['day 32', '32.01.2026'],
+    ['month 13', '12.13.2026'],
+    ['a day that does not exist', '31.04.2026'],
+    ['February 29 in a common year', '29.02.2026'],
+    ['two-digit year', '12.11.26'],
+    ['a version number', 'v1.2.3'],
+    ['a salary', '12.500 zł'],
+    ['a time', '12:30'],
+  ])('finds no date in %s', (_, text) => {
+    expect(parseMarkerDate(text, now)).toBeNull();
   });
 });
