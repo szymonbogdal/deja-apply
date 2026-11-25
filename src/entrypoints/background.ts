@@ -1,13 +1,17 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { mergePortals } from '@/lib/config/layers';
+import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
 import { createApplication, deleteApplication } from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { formatAppliedDate, MATCH_LABELS, MATCH_SYMBOLS, STATUS_LABELS } from '@/lib/matching/describe';
 import type { MatchLevel, MatchResult, MatchThresholds } from '@/lib/matching/types';
+import { registerContentScript } from '@/platform/content-scripts';
 import { handleBackgroundRequests } from '@/platform/messages';
-import { bumpDataVersion, loadSettings } from '@/platform/storage';
+import { hasHostAccess, watchHostAccess } from '@/platform/permissions';
+import { bumpDataVersion, loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
 
 const BADGE_COLORS: Record<MatchLevel, string> = {
   'same-offer': '#16a34a',
@@ -41,6 +45,22 @@ async function showMatchOnIcon(tabId: number, result: MatchResult | null): Promi
   });
 }
 
+async function grantedCustomDomains(): Promise<string[]> {
+  const domains = Object.keys(mergePortals(BUILTIN_PORTALS, await loadLocalPortals())).filter(
+    (domain) => !coveredByBuiltIn(domain),
+  );
+  const granted = await Promise.all(domains.map(hasHostAccess));
+  return domains.filter((_, i) => granted[i]);
+}
+
+let registration = Promise.resolve();
+
+function syncContentScript(): void {
+  registration = registration
+    .then(async () => registerContentScript(await grantedCustomDomains()))
+    .catch((error: unknown) => console.warn('[DejaApply]', error));
+}
+
 export default defineBackground(() => {
   const db = new DejaApplyDb({ onChange: bumpDataVersion });
 
@@ -62,4 +82,8 @@ export default defineBackground(() => {
       return result;
     },
   });
+
+  watchStorage({ onPortalsChange: syncContentScript });
+  watchHostAccess(syncContentScript);
+  syncContentScript();
 });
