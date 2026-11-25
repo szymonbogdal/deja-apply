@@ -42,7 +42,7 @@ const { applications, aliases, settings, portals } = useStoredData();
     <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
     <PortalList v-else-if="tab === 'sites'" :portals="portals" />
     <SettingsForm v-else-if="tab === 'settings' && settings" :settings="settings" />
-    <BackupPanel v-else-if="tab === 'backup'" />
+    <BackupPanel v-else-if="tab === 'backup'" :portals="portals" />
   </main>
 </template>
 
