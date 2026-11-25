@@ -3,7 +3,8 @@ import { listAliases } from '@/lib/db/aliases';
 import { listApplications } from '@/lib/db/applications';
 import { DejaApplyDb } from '@/lib/db/schema';
 import type { Application, CompanyAlias } from '@/lib/matching/types';
-import { bumpDataVersion, watchStorage } from '@/platform/storage';
+import type { Settings } from '@/lib/settings/settings';
+import { bumpDataVersion, loadSettings, watchStorage } from '@/platform/storage';
 
 export const db = new DejaApplyDb({ onChange: bumpDataVersion });
 
@@ -11,12 +12,17 @@ export const db = new DejaApplyDb({ onChange: bumpDataVersion });
 export function useStoredData() {
   const applications = ref<Application[]>([]);
   const aliases = ref<CompanyAlias[]>([]);
+  const settings = ref<Settings | null>(null);
 
   const loadData = async () => {
     [applications.value, aliases.value] = await Promise.all([listApplications(db), listAliases(db)]);
   };
+  const reloadSettings = async () => {
+    settings.value = await loadSettings();
+  };
 
-  onUnmounted(watchStorage({ onDataChange: () => void loadData(), onSettingsChange: () => {} }));
+  onUnmounted(watchStorage({ onDataChange: () => void loadData(), onSettingsChange: () => void reloadSettings() }));
   void loadData();
-  return { applications, aliases };
+  void reloadSettings();
+  return { applications, aliases, settings };
 }

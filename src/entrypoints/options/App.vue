@@ -3,10 +3,12 @@ import { onUnmounted, ref } from 'vue';
 import AliasList from './AliasList.vue';
 import ApplicationList from './ApplicationList.vue';
 import { useStoredData } from './data';
+import SettingsForm from './SettingsForm.vue';
 
 const TABS = {
   applications: 'Applications',
   aliases: 'Company aliases',
+  settings: 'Settings',
 } as const;
 
 type Tab = keyof typeof TABS;
@@ -21,7 +23,7 @@ const onHashChange = () => (tab.value = tabFromHash());
 window.addEventListener('hashchange', onHashChange);
 onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 
-const { applications, aliases } = useStoredData();
+const { applications, aliases, settings } = useStoredData();
 </script>
 
 <template>
@@ -34,6 +36,7 @@ const { applications, aliases } = useStoredData();
     </header>
     <ApplicationList v-if="tab === 'applications'" :applications="applications" />
     <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
+    <SettingsForm v-else-if="tab === 'settings' && settings" :settings="settings" />
   </main>
 </template>
 

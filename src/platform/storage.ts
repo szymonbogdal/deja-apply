@@ -11,6 +11,10 @@ export async function loadSettings(): Promise<Settings> {
   return sanitizeSettings(stored[SETTINGS_KEY]);
 }
 
+export async function saveSettings(settings: Settings): Promise<void> {
+  await browser.storage.local.set({ [SETTINGS_KEY]: sanitizeSettings(settings) });
+}
+
 export async function bumpDataVersion(): Promise<void> {
   // A new random value every time: setting the same value again would not fire `onChanged`.
   await browser.storage.local.set({ [DATA_VERSION_KEY]: crypto.randomUUID() });
