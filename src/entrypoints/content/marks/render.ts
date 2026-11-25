@@ -1,6 +1,6 @@
-import type { CalendarDate } from '@/lib/dates';
 import { UI_ATTR } from '@/lib/extract/dom';
-import type { AppSummary, MatchLevel, MatchResult, Status } from '@/lib/matching/types';
+import { formatAppliedDate, matchDetails, STATUS_LABELS } from '@/lib/matching/describe';
+import type { MatchLevel, MatchResult } from '@/lib/matching/types';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.
 const SIG_ATTR = 'data-deja-apply-sig';
@@ -32,29 +32,9 @@ button:disabled { cursor: progress; opacity: .7; }
 button.error { border-color: #dc2626; color: #dc2626; }
 `;
 
-const STATUS_LABELS: Record<Status, string> = {
-  applied: 'Applied',
-  interview: 'Interview',
-  task: 'Task',
-  rejected: 'Rejected',
-  offer: 'Offer',
-  withdrawn: 'Withdrawn',
-};
-
-const TOOLTIP_APPS = 8;
-
-function formatDate(date: CalendarDate, now = new Date()): string {
-  const [year, month, day] = date.split('-').map(Number) as [number, number, number];
-  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: year === now.getFullYear() ? undefined : 'numeric',
-  });
-}
-
 function badgeText(result: MatchResult): string {
   const { best } = result;
-  const date = formatDate(best.appliedAt);
+  const date = formatAppliedDate(best.appliedAt);
   const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
   const texts: Record<MatchLevel, () => string> = {
     'same-offer': () => `✓ Applied ${date}${status}`,
@@ -65,21 +45,6 @@ function badgeText(result: MatchResult): string {
     },
   };
   return texts[result.level]();
-}
-
-function describeApp(app: AppSummary): string {
-  return `${formatDate(app.appliedAt)} · ${app.title} · ${STATUS_LABELS[app.status]}`;
-}
-
-/** A native tooltip, which a card with `overflow: hidden` cannot clip. */
-function tooltip(result: MatchResult): string {
-  const reason = result.viaUrl
-    ? 'The same offer address.'
-    : `Job title similarity: ${Math.round(result.similarity * 100)}%.`;
-  const apps = result.companyApps.slice(0, TOOLTIP_APPS).map((app) => `• ${describeApp(app)}`);
-  const hidden = result.companyApps.length - TOOLTIP_APPS;
-  if (hidden > 0) apps.push(`…and ${hidden} more`);
-  return [reason, '', `Applications to ${result.best.company}:`, ...apps].join('\n');
 }
 
 function saveButton(onSave: () => Promise<void>): HTMLButtonElement {
@@ -173,7 +138,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
     const text = document.createElement('span');
     text.textContent = badgeText(result);
     badge.append(text);
-    badge.title = tooltip(result);
+    badge.title = matchDetails(result);
     wrap.append(badge);
   }
   if (onSave) wrap.append(saveButton(onSave));
