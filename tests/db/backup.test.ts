@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import prototypeBackup from '../fixtures/prototype-backup.json';
+import { addAlias, listAliases } from '@/lib/db/aliases';
+import { createApplication, listApplications } from '@/lib/db/applications';
+import { exportBackup, importBackup, parseBackup } from '@/lib/db/backup';
+import { sanitizeSettings } from '@/lib/settings/settings';
+import { matchLevels, useTestDb } from './test-db';
+
+const t = useTestDb();
+const settings = sanitizeSettings({});
+const fileOf = (fields: Record<string, unknown>) => ({ app: 'deja-apply', version: 1, applications: [], ...fields });
+const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
+
+describe('backup from the prototype', () => {
+  it('parses without warnings and keeps every field', () => {
+    const { backup, warnings } = parseBackup(clone(prototypeBackup));
+    expect(warnings).toEqual([]);
+    expect(backup.applications).toEqual(prototypeBackup.applications);
+    expect(backup.companyAliases).toEqual(prototypeBackup.companyAliases);
+    expect(backup.settings).toEqual({ ...prototypeBackup.settings, highThreshold: 0.85 });
+  });
+
+  it('imports into an empty database and matches as before', async () => {
+    const { backup } = parseBackup(clone(prototypeBackup));
+    expect(await importBackup(t.db, backup, 'merge')).toEqual({ added: 7, updated: 0, aliases: 2 });
+    const levels = await matchLevels(t.db, [
+      { company: 'Rublon', title: 'Programista PHP Laravel' },
+      // Through the alias Hays Poland → Ideamotive.
+      { company: 'Hays Poland', title: 'Mid PHP Developer – e-commerce/SaaS' },
+      { company: 'Comarch Healthcare S.A.', title: 'Senior C++ Developer (m/f/d)' },
+      { company: 'Nordea', title: 'Java Developer' },
+      { company: 'Comarch', title: 'Junior C++ Developer' },
+      { company: 'Allegro', title: 'Senior C++ Developer' },
+    ]);
+    expect(levels).toEqual(['same-offer', 'same-offer', 'same-offer', 'same-company', 'same-company', null]);
+  });
+
+  it('recomputes keys that older normalization rules produced', () => {
+    const file = clone(prototypeBackup);
+    file.applications[0]!.companyKey = 'nordea bank abp sa oddzial w polsce';
+    file.applications[0]!.titleKey = 'net developer';
+    file.companyAliases[0]!.aliasKey = 'comarch s a';
+    const { backup } = parseBackup(file);
+    expect(backup.applications[0]!).toMatchObject({ companyKey: 'nordea bank abp', titleKey: 'dotnet developer' });
+    expect(backup.companyAliases[0]!.aliasKey).toBe('comarch');
+  });
+
+  it('ignores the portal config, which is not part of the data', () => {
+    expect(parseBackup(clone(prototypeBackup)).backup).not.toHaveProperty('portalConfig');
+  });
+});
+
+describe('export and import', () => {
+  it('restores the same data after replace', async () => {
+    await createApplication(t.db, {
+      company: 'Foo',
+      title: 'Bar',
+      notes: 'n',
+      salary: '10k',
+      urls: ['https://a.com/1'],
+    });
+    await createApplication(t.db, { company: 'Baz', title: 'Qux' });
+    await addAlias(t.db, 'Foo', 'Foo Group');
+    const before = { apps: await listApplications(t.db), aliases: await listAliases(t.db) };
+    const file = clone(await exportBackup(t.db, settings));
+    await createApplication(t.db, { company: 'Extra', title: 'Gone after replace' });
+    const { backup, warnings } = parseBackup(file);
+    expect(warnings).toEqual([]);
+    expect(backup.settings).toEqual(settings);
+    expect(await importBackup(t.db, backup, 'replace')).toEqual({ added: 2, updated: 0, aliases: 1 });
+    expect(await listApplications(t.db)).toEqual(before.apps);
+    expect(await listAliases(t.db)).toEqual(before.aliases);
+  });
+
+  it('merge: keeps the newer version of a record and adds new ones', async () => {
+    const app = await createApplication(t.db, { company: 'Foo', title: 'Bar' });
+    const newer = { ...app, status: 'offer', updatedAt: '2999-01-01T00:00:00.000Z' };
+    const fresh = { ...app, id: 'other-id', title: 'Other' };
+    const { backup } = parseBackup(fileOf({ applications: [newer, fresh] }));
+    expect(await importBackup(t.db, backup, 'merge')).toEqual({ added: 1, updated: 1, aliases: 0 });
+    expect((await t.db.applications.get(app.id))?.status).toBe('offer');
+
+    const older = { ...app, status: 'rejected', updatedAt: '2000-01-01T00:00:00.000Z' };
+    const { backup: stale } = parseBackup(fileOf({ applications: [older] }));
+    expect(await importBackup(t.db, stale, 'merge')).toEqual({ added: 0, updated: 0, aliases: 0 });
+    expect((await t.db.applications.get(app.id))?.status).toBe('offer');
+    expect(await listApplications(t.db)).toHaveLength(2);
+  });
+
+  it('merge: importing the same file twice changes nothing the second time', async () => {
+    const { backup } = parseBackup(clone(prototypeBackup));
+    await importBackup(t.db, backup, 'merge');
+    expect(await importBackup(t.db, backup, 'merge')).toEqual({ added: 0, updated: 0, aliases: 0 });
+    expect(await listAliases(t.db)).toHaveLength(2);
+  });
+
+  it('merge: aliases from the file neither detach existing companies nor create a cycle', async () => {
+    await addAlias(t.db, 'A', 'B');
+    // Stored as it is, a→c would replace a→b and detach B.
+    const { backup } = parseBackup(fileOf({ companyAliases: [{ aliasKey: 'a', canonicalKey: 'c' }] }));
+    expect((await importBackup(t.db, backup, 'merge')).aliases).toBe(1);
+    // Stored as it is, b→a would make the cycle a→b→a.
+    const { backup: reverse } = parseBackup(fileOf({ companyAliases: [{ aliasKey: 'b', canonicalKey: 'a' }] }));
+    expect((await importBackup(t.db, reverse, 'merge')).aliases).toBe(0);
+    await createApplication(t.db, { company: 'C', title: 'Dev' });
+    const levels = await matchLevels(
+      t.db,
+      ['A', 'B', 'C'].map((company) => ({ company, title: 'Dev' })),
+    );
+    expect(levels).toEqual(['same-offer', 'same-offer', 'same-offer']);
+  });
+
+  it('notifies about the change', async () => {
+    await importBackup(t.db, parseBackup(fileOf({})).backup, 'replace');
+    expect(t.onChange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('parseBackup', () => {
+  it.each([
+    ['not an object', 'text'],
+    ['null', null],
+    ['an array', []],
+    ['another app', { app: 'other', version: 1, applications: [] }],
+    ['no app', { version: 1, applications: [] }],
+    ['a newer version', { app: 'deja-apply', version: 2, applications: [] }],
+    ['a version as text', { app: 'deja-apply', version: '1', applications: [] }],
+    ['no applications', { app: 'deja-apply', version: 1 }],
+    ['applications not a list', { app: 'job-tracker', version: 1, applications: {} }],
+  ])('rejects a file with %s', (_, data) => {
+    expect(() => parseBackup(data)).toThrow();
+  });
+
+  const base = { company: 'Foo', title: 'Dev', status: 'applied', appliedAt: '2026-10-01', urls: [] };
+
+  it.each([
+    ['no title', { company: 'Foo' }],
+    ['no company', { title: 'Dev' }],
+    ['a blank company', { ...base, company: '  ' }],
+    ['a title of gender markers only', { ...base, title: '(k/m)' }],
+    ['a number for a title', { ...base, title: 42 }],
+    ['not an object', 'Foo – Dev'],
+    ['null', null],
+  ])('skips a record with %s and says so', (_, record) => {
+    const { backup, warnings } = parseBackup(fileOf({ applications: [base, record] }));
+    expect(backup.applications).toHaveLength(1);
+    expect(warnings).toEqual([expect.stringMatching(/^Application 2: .*skipped/)]);
+  });
+
+  it.each([
+    ['an unknown status', { status: 'bogus' }, { status: 'applied' }, /status/],
+    ['no status', { status: undefined }, { status: 'applied' }, /status/],
+    ['a day that does not exist', { appliedAt: '2026-02-30' }, {}, /date/],
+    ['a timestamp for a date', { appliedAt: '2026-10-01T10:00:00Z' }, {}, /date/],
+    ['no date', { appliedAt: undefined }, {}, /date/],
+  ])('imports a record with %s, with a warning', (_, change, expected, warning) => {
+    const { backup, warnings } = parseBackup(fileOf({ applications: [{ ...base, ...change }] }));
+    expect(backup.applications[0]!).toMatchObject(expected);
+    expect(backup.applications[0]!.appliedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(warnings).toEqual([expect.stringMatching(warning)]);
+  });
+
+  it('cleans field values without warnings', () => {
+    const { backup, warnings } = parseBackup(
+      fileOf({
+        applications: [
+          {
+            ...base,
+            id: 'kept-id',
+            urls: ['https://a.com/1?utm_source=x', 'https://www.a.com/1', 7, 'no url'],
+            source: 'scraper',
+            salary: 12000,
+            notes: '  ',
+            updatedAt: 'yesterday',
+          },
+        ],
+      }),
+    );
+    expect(warnings).toEqual([]);
+    expect(backup.applications[0]!).toMatchObject({ id: 'kept-id', urls: ['https://a.com/1'], source: 'manual' });
+    expect(backup.applications[0]!.salary).toBeUndefined();
+    expect(backup.applications[0]!.notes).toBeUndefined();
+    expect(Date.parse(backup.applications[0]!.updatedAt)).not.toBeNaN();
+  });
+
+  it.each([
+    ['no keys', {}],
+    ['an empty key', { aliasKey: '', canonicalKey: 'b' }],
+    ['a company aliased to itself', { aliasKey: 'acme', canonicalKey: 'acme' }],
+    [
+      'names that normalize to one company',
+      { aliasKey: 'x', canonicalKey: 'y', aliasName: 'Acme', canonicalName: 'ACME S.A.' },
+    ],
+    ['a name of symbols only', { aliasKey: 'x', canonicalKey: 'y', aliasName: '***', canonicalName: 'Acme' }],
+    ['not an object', 'a → b'],
+  ])('skips an alias with %s and says so', (_, alias) => {
+    const { backup, warnings } = parseBackup(fileOf({ companyAliases: [alias] }));
+    expect(backup.companyAliases).toEqual([]);
+    expect(warnings).toEqual(['Company alias 1: invalid, skipped.']);
+  });
+
+  it('accepts a file without aliases or settings', () => {
+    const { backup, warnings } = parseBackup(fileOf({}));
+    expect(backup.companyAliases).toEqual([]);
+    expect(backup.settings).toBeUndefined();
+    expect(warnings).toEqual([]);
+  });
+
+  it('sanitizes settings from the file', () => {
+    const { backup } = parseBackup(
+      fileOf({ settings: { highThreshold: 7, lowThreshold: 0.9, dimApplied: 'no', evil: '<script>' } }),
+    );
+    expect(backup.settings).toEqual({ ...settings, lowThreshold: 0.8 });
+  });
+});
