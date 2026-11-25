@@ -25,7 +25,7 @@ export class ListMarker {
 
   constructor(
     private ctx: ContentScriptContext,
-    private entry: PortalEntry,
+    private entry: PortalEntry | null,
     private settings: Settings,
   ) {
     ctx.onInvalidated(clearAllMarks);
@@ -36,16 +36,23 @@ export class ListMarker {
     this.generation++;
   }
 
+  updateEntry(entry: PortalEntry | null): void {
+    this.entry = entry;
+    this.generation++;
+    clearAllMarks();
+  }
+
   async scan(force: boolean): Promise<void> {
-    const generation = this.generation;
+    const { entry, generation } = this;
+    if (!entry) return;
     const base = location.href;
-    const cards = findCards(document, this.entry, base);
+    const cards = findCards(document, entry, base);
     const current = new Set(cards);
     for (const card of markedCards()) if (!current.has(card)) clearMark(card);
 
     const todo: { card: Element; data: CardData; signature: string }[] = [];
     for (const card of cards) {
-      const data = readCard(card, this.entry, base);
+      const data = readCard(card, entry, base);
       if (!data.title || !data.company) {
         clearMark(card);
         continue;
