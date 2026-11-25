@@ -9,7 +9,7 @@ const SPECIAL_CHARS: Record<string, string> = {
 };
 
 /** Lowercase without diacritics. Letters like `ł` have no decomposition, so they are mapped by hand. */
-function fold(text: string): string {
+export function fold(text: string): string {
   return text
     .toLowerCase()
     .normalize('NFKD')
