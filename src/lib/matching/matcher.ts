@@ -12,7 +12,7 @@ import type {
 } from './types';
 import { urlKey } from './url';
 
-const DEFAULT_THRESHOLDS: MatchThresholds = { high: 0.8, low: 0.6 };
+export const DEFAULT_THRESHOLDS: MatchThresholds = { high: 0.8, low: 0.6 };
 
 const MIN_PREFIX_LENGTH = 3;
 
