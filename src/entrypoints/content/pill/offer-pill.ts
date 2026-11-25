@@ -20,7 +20,16 @@ export class OfferPill {
     ctx.onInvalidated(removePill);
   }
 
+  updateEntry(entry: PortalEntry | null): void {
+    this.entry = entry;
+  }
+
   async check(force: boolean): Promise<void> {
+    if (!this.entry) {
+      this.lastCheck = '';
+      removePill();
+      return;
+    }
     const offer = extractPageOffer(document, this.entry);
     const check = [location.href, offer?.company, offer?.title].join('\u0001');
     if (!force && check === this.lastCheck) return;

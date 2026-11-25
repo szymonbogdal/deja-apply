@@ -1,0 +1,100 @@
+import type { LocalEntry, LocalPortals } from './layers';
+import { BUILTIN_PORTALS, CLOSEST_PREFIX } from './portals';
+
+const REQUIRED_FIELDS = ['card', 'title', 'company'] as const;
+const LIST_FIELDS = [...REQUIRED_FIELDS, 'link', 'applied'] as const;
+const OFFER_FIELDS = ['title', 'company'] as const;
+const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/;
+
+type SelectorCheck = (selector: string) => boolean;
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  !!value && typeof value === 'object' && !Array.isArray(value);
+
+export const isPortalDomain = (domain: string) => DOMAIN_RE.test(domain);
+
+let probe: DocumentFragment | undefined;
+
+function isValidSelector(selector: string): boolean {
+  try {
+    (probe ??= document.createDocumentFragment()).querySelector(selector);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function selectorError(value: unknown, allowClosest: boolean, check: SelectorCheck): string | null {
+  if (typeof value !== 'string' || !value.trim()) return 'must be a non-empty string';
+  let selector = value.trim();
+  if (selector.startsWith(CLOSEST_PREFIX)) {
+    if (!allowClosest) return `"${CLOSEST_PREFIX}" is allowed only in "card"`;
+    selector = selector.slice(CLOSEST_PREFIX.length).trim();
+    if (!selector) return `a selector is missing after "${CLOSEST_PREFIX}"`;
+  }
+  return check(selector) ? null : `invalid CSS selector "${selector}"`;
+}
+
+function unknownFields(entry: Record<string, unknown>, allowed: readonly string[]): string[] {
+  return Object.keys(entry)
+    .filter((key) => !allowed.includes(key))
+    .map((key) => `unknown field "${key}" (allowed: ${allowed.join(', ')})`);
+}
+
+export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValidSelector): string[] {
+  if (!isObject(raw)) return ['the config must be an object with selectors'];
+  const errors = unknownFields(raw, [...LIST_FIELDS, 'offer']);
+  for (const field of REQUIRED_FIELDS) if (!(field in raw)) errors.push(`"${field}" is required`);
+  for (const field of LIST_FIELDS) {
+    if (!(field in raw)) continue;
+    const error = selectorError(raw[field], field === 'card', check);
+    if (error) errors.push(`"${field}": ${error}`);
+  }
+  if ('offer' in raw) {
+    const offer = raw.offer;
+    if (!isObject(offer)) {
+      errors.push('"offer" must be an object: { "title": …, "company": … }');
+    } else {
+      errors.push(...unknownFields(offer, OFFER_FIELDS).map((e) => `"offer": ${e}`));
+      for (const field of OFFER_FIELDS) {
+        const error = field in offer ? selectorError(offer[field], false, check) : 'is required';
+        if (error) errors.push(`"offer.${field}": ${error}`);
+      }
+    }
+  }
+  return errors;
+}
+
+function parseLocalEntry(domain: string, raw: unknown, check: SelectorCheck): LocalEntry | string[] {
+  if (!isObject(raw)) return ['the config must be an object with selectors'];
+  const { basedOn, ...entry } = raw;
+  if (basedOn !== undefined && typeof basedOn !== 'string') return ['"basedOn" must be a string'];
+  const base = basedOn === undefined ? {} : { basedOn };
+  if ('disabled' in entry) {
+    if (entry.disabled !== true || Object.keys(entry).length > 1) return ['"disabled" must be true and come alone'];
+    if (!(domain in BUILTIN_PORTALS)) return ['only a built-in site can be disabled'];
+    return { disabled: true, ...base };
+  }
+  const errors = validatePortalEntry(entry, check);
+  return errors.length > 0 ? errors : { ...(entry as unknown as LocalEntry), ...base };
+}
+
+export function parseLocalPortals(
+  raw: unknown,
+  check: SelectorCheck = isValidSelector,
+): { portals: LocalPortals; errors: string[] } {
+  if (!isObject(raw)) return { portals: {}, errors: ['must be an object: { "domain": { … } }.'] };
+  const portals: LocalPortals = {};
+  const errors: string[] = [];
+  for (const [key, value] of Object.entries(raw)) {
+    const domain = key.trim().toLowerCase();
+    if (!isPortalDomain(domain)) {
+      errors.push(`"${key}": the key must be a bare domain, e.g. "justjoin.it", without https:// or a path.`);
+      continue;
+    }
+    const entry = parseLocalEntry(domain, value, check);
+    if (Array.isArray(entry)) errors.push(...entry.map((e) => `"${domain}": ${e}.`));
+    else portals[domain] = entry;
+  }
+  return { portals, errors };
+}

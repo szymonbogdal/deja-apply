@@ -1,3 +1,5 @@
+import type { LocalPortals } from '../config/layers';
+import { parseLocalPortals } from '../config/validate';
 import { parseCalendarDate, today } from '../dates';
 import { CompanyResolver } from '../matching/aliases';
 import { normalizeCompany } from '../matching/normalize';
@@ -13,12 +15,12 @@ export interface Backup {
   applications: Application[];
   companyAliases: CompanyAlias[];
   settings?: Settings;
+  portalConfig?: LocalPortals;
 }
 
-/** Backups exported by the prototype, "job-tracker", have the same format. */
 const BACKUP_APPS = new Set(['deja-apply', 'job-tracker']);
 
-export async function exportBackup(db: DejaApplyDb, settings: Settings): Promise<Backup> {
+export async function exportBackup(db: DejaApplyDb, settings: Settings, portals: LocalPortals): Promise<Backup> {
   return {
     app: 'deja-apply',
     version: 1,
@@ -26,6 +28,7 @@ export async function exportBackup(db: DejaApplyDb, settings: Settings): Promise
     applications: await listApplications(db),
     companyAliases: await db.companyAliases.toArray(),
     settings,
+    portalConfig: portals,
   };
 }
 
@@ -106,6 +109,13 @@ export function parseBackup(data: unknown): { backup: Backup; warnings: string[]
     else warnings.push(`Company alias ${i + 1}: invalid, skipped.`);
   });
 
+  let portalConfig: LocalPortals | undefined;
+  if (data.portalConfig !== undefined) {
+    const parsed = parseLocalPortals(data.portalConfig);
+    portalConfig = parsed.portals;
+    warnings.push(...parsed.errors.map((error) => `Site configs: ${error}`));
+  }
+
   return {
     backup: {
       app: 'deja-apply',
@@ -114,6 +124,7 @@ export function parseBackup(data: unknown): { backup: Backup; warnings: string[]
       applications,
       companyAliases,
       settings: data.settings === undefined ? undefined : sanitizeSettings(data.settings),
+      portalConfig,
     },
     warnings,
   };

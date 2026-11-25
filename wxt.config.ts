@@ -7,6 +7,7 @@ export default defineConfig({
   manifest: {
     name: 'DejaApply',
     description: 'Marks job offers and companies you have already applied to, on any job board.',
-    permissions: ['storage'],
+    permissions: ['storage', 'scripting'],
+    optional_host_permissions: ['*://*/*'],
   },
 });

@@ -1,7 +1,10 @@
+// @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
 import prototypeBackup from '../fixtures/prototype-backup.json';
 import { addAlias, listAliases } from '@/lib/db/aliases';
 import { createApplication, listApplications } from '@/lib/db/applications';
+import { listPortals, planPortalImport, setLocalEntry } from '@/lib/config/layers';
+import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { exportBackup, importBackup, parseBackup } from '@/lib/db/backup';
 import { sanitizeSettings } from '@/lib/settings/settings';
 import { matchLevels, useTestDb } from './test-db';
@@ -45,8 +48,20 @@ describe('backup from the prototype', () => {
     expect(backup.companyAliases[0]!.aliasKey).toBe('comarch');
   });
 
-  it('ignores the portal config, which is not part of the data', () => {
-    expect(parseBackup(clone(prototypeBackup)).backup).not.toHaveProperty('portalConfig');
+  it('reads the portal config, which then overrides built-in sites only when the user chooses so', () => {
+    const { portalConfig } = parseBackup(clone(prototypeBackup)).backup;
+    expect(portalConfig).toEqual(prototypeBackup.portalConfig);
+    const plan = planPortalImport(BUILTIN_PORTALS, {}, portalConfig!);
+    expect(plan.map(({ domain, kind }) => [domain, kind])).toEqual([
+      ['it.pracuj.pl', 'overrides-built-in'],
+      ['justjoin.it', 'overrides-built-in'],
+    ]);
+  });
+
+  it('marks an imported override of a built-in site as outdated', () => {
+    const { portalConfig } = parseBackup(clone(prototypeBackup)).backup;
+    const row = listPortals(BUILTIN_PORTALS, { 'justjoin.it': portalConfig!['justjoin.it']! })[0]!;
+    expect(row).toMatchObject({ domain: 'justjoin.it', source: 'modified', outdated: true });
   });
 });
 
@@ -62,11 +77,16 @@ describe('export and import', () => {
     await createApplication(t.db, { company: 'Baz', title: 'Qux' });
     await addAlias(t.db, 'Foo', 'Foo Group');
     const before = { apps: await listApplications(t.db), aliases: await listAliases(t.db) };
-    const file = clone(await exportBackup(t.db, settings));
+    const portals = {
+      ...setLocalEntry(BUILTIN_PORTALS, {}, 'pracuj.pl', { disabled: true }),
+      'nofluffjobs.com': { card: 'closest:a[href*="/job/"]', title: 'h3', company: '.company' },
+    };
+    const file = clone(await exportBackup(t.db, settings, portals));
     await createApplication(t.db, { company: 'Extra', title: 'Gone after replace' });
     const { backup, warnings } = parseBackup(file);
     expect(warnings).toEqual([]);
     expect(backup.settings).toEqual(settings);
+    expect(backup.portalConfig).toEqual(portals);
     expect(await importBackup(t.db, backup, 'replace')).toEqual({ added: 2, updated: 0, aliases: 1 });
     expect(await listApplications(t.db)).toEqual(before.apps);
     expect(await listAliases(t.db)).toEqual(before.aliases);
@@ -199,10 +219,11 @@ describe('parseBackup', () => {
     expect(warnings).toEqual(['Company alias 1: invalid, skipped.']);
   });
 
-  it('accepts a file without aliases or settings', () => {
+  it('accepts a file without aliases, settings or site configs', () => {
     const { backup, warnings } = parseBackup(fileOf({}));
     expect(backup.companyAliases).toEqual([]);
     expect(backup.settings).toBeUndefined();
+    expect(backup.portalConfig).toBeUndefined();
     expect(warnings).toEqual([]);
   });
 
@@ -211,5 +232,29 @@ describe('parseBackup', () => {
       fileOf({ settings: { highThreshold: 7, lowThreshold: 0.9, dimApplied: 'no', evil: '<script>' } }),
     );
     expect(backup.settings).toEqual({ ...settings, lowThreshold: 0.8 });
+  });
+
+  it('keeps valid site configs and warns about the others', () => {
+    const valid = { card: '.offer', title: 'h3', company: 'p' };
+    const { backup, warnings } = parseBackup(
+      fileOf({
+        portalConfig: {
+          'rocketjobs.pl': valid,
+          'bulldogjob.pl': { ...valid, title: 'h3::before[' },
+          'justjoin.it/offers': valid,
+        },
+      }),
+    );
+    expect(backup.portalConfig).toEqual({ 'rocketjobs.pl': valid });
+    expect(warnings).toEqual([
+      'Site configs: "bulldogjob.pl": "title": invalid CSS selector "h3::before[".',
+      'Site configs: "justjoin.it/offers": the key must be a bare domain, e.g. "justjoin.it", without https:// or a path.',
+    ]);
+  });
+
+  it('warns about site configs that are not an object', () => {
+    const { backup, warnings } = parseBackup(fileOf({ portalConfig: ['justjoin.it'] }));
+    expect(backup.portalConfig).toEqual({});
+    expect(warnings).toEqual(['Site configs: must be an object: { "domain": { … } }.']);
   });
 });
