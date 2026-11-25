@@ -1,10 +1,11 @@
-import { onUnmounted, ref } from 'vue';
+import { onUnmounted, ref, shallowRef } from 'vue';
+import type { LocalPortals } from '@/lib/config/layers';
 import { listAliases } from '@/lib/db/aliases';
 import { listApplications } from '@/lib/db/applications';
 import { DejaApplyDb } from '@/lib/db/schema';
 import type { Application, CompanyAlias } from '@/lib/matching/types';
 import type { Settings } from '@/lib/settings/settings';
-import { bumpDataVersion, loadSettings, watchStorage } from '@/platform/storage';
+import { bumpDataVersion, loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
 
 export const db = new DejaApplyDb({ onChange: bumpDataVersion });
 
@@ -13,6 +14,7 @@ export function useStoredData() {
   const applications = ref<Application[]>([]);
   const aliases = ref<CompanyAlias[]>([]);
   const settings = ref<Settings | null>(null);
+  const portals = shallowRef<LocalPortals>({});
 
   const loadData = async () => {
     [applications.value, aliases.value] = await Promise.all([listApplications(db), listAliases(db)]);
@@ -21,8 +23,19 @@ export function useStoredData() {
     settings.value = await loadSettings();
   };
 
-  onUnmounted(watchStorage({ onDataChange: () => void loadData(), onSettingsChange: () => void reloadSettings() }));
+  const reloadPortals = async () => {
+    portals.value = await loadLocalPortals();
+  };
+
+  onUnmounted(
+    watchStorage({
+      onDataChange: () => void loadData(),
+      onSettingsChange: () => void reloadSettings(),
+      onPortalsChange: () => void reloadPortals(),
+    }),
+  );
   void loadData();
   void reloadSettings();
-  return { applications, aliases, settings };
+  void reloadPortals();
+  return { applications, aliases, settings, portals };
 }
