@@ -1,5 +1,7 @@
 import builtinPortals from './builtin-portals.json';
 
+export const CLOSEST_PREFIX = 'closest:';
+
 export interface PortalEntry {
   card: string;
   title: string;
@@ -9,7 +11,7 @@ export interface PortalEntry {
   offer?: { title: string; company: string };
 }
 
-type PortalConfig = Record<string, PortalEntry>;
+export type PortalConfig = Record<string, PortalEntry>;
 
 export const BUILTIN_PORTALS: PortalConfig = builtinPortals;
 
@@ -24,6 +26,9 @@ export function findPortal(config: PortalConfig, hostname: string): PortalEntry 
   return best?.entry ?? null;
 }
 
-export function matchPatterns(config: PortalConfig): string[] {
-  return Object.keys(config).flatMap((domain) => [`*://${domain}/*`, `*://*.${domain}/*`]);
+/** The manifest grants access to these domains, so only other domains need a permission and a registered script. */
+export const coveredByBuiltIn = (domain: string) => findPortal(BUILTIN_PORTALS, domain) !== null;
+
+export function matchPatterns(domains: string[]): string[] {
+  return domains.flatMap((domain) => [`*://${domain}/*`, `*://*.${domain}/*`]);
 }

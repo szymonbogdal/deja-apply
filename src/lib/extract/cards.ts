@@ -1,8 +1,6 @@
-import type { PortalEntry } from '../config/portals';
+import { CLOSEST_PREFIX, type PortalEntry } from '../config/portals';
 import { cleanUrl } from '../matching/url';
 import { cleanText, queryAll } from './dom';
-
-const CLOSEST_PREFIX = 'closest:';
 
 export interface CardData {
   title: string;

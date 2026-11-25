@@ -6,7 +6,7 @@ import { PageWatcher } from './page-watcher';
 import { OfferPill } from './pill/offer-pill';
 
 export default defineContentScript({
-  matches: matchPatterns(BUILTIN_PORTALS),
+  matches: matchPatterns(Object.keys(BUILTIN_PORTALS)),
   runAt: 'document_idle',
   async main(ctx) {
     const entry = findPortal(BUILTIN_PORTALS, location.hostname);
