@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
-import { findCards, readCard, UI_ATTR } from '@/lib/extract/cards';
+import { findCards, readCard } from '@/lib/extract/cards';
+import { UI_ATTR } from '@/lib/extract/dom';
 
 function load(html: string) {
   document.open();

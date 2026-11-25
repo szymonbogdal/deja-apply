@@ -4,6 +4,7 @@ import { sanitizeSettings, type Settings } from '@/lib/settings/settings';
 const SETTINGS_KEY = 'settings';
 /** Content scripts cannot see the extension's IndexedDB, but they can watch this key change after writes. */
 const DATA_VERSION_KEY = 'dataVersion';
+const COLLAPSED_PILLS_KEY = 'collapsedPills';
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await browser.storage.local.get(SETTINGS_KEY);
@@ -13,6 +14,22 @@ export async function loadSettings(): Promise<Settings> {
 export async function bumpDataVersion(): Promise<void> {
   // A new random value every time: setting the same value again would not fire `onChanged`.
   await browser.storage.local.set({ [DATA_VERSION_KEY]: crypto.randomUUID() });
+}
+
+async function collapsedPills(): Promise<Record<string, boolean>> {
+  const stored = (await browser.storage.local.get(COLLAPSED_PILLS_KEY))[COLLAPSED_PILLS_KEY];
+  return stored && typeof stored === 'object' ? (stored as Record<string, boolean>) : {};
+}
+
+export async function isPillCollapsed(hostname: string): Promise<boolean> {
+  return (await collapsedPills())[hostname] === true;
+}
+
+export async function setPillCollapsed(hostname: string, collapsed: boolean): Promise<void> {
+  const pills = await collapsedPills();
+  if (collapsed) pills[hostname] = true;
+  else delete pills[hostname];
+  await browser.storage.local.set({ [COLLAPSED_PILLS_KEY]: pills });
 }
 
 interface StorageListeners {

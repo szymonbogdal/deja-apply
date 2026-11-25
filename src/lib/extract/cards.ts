@@ -1,7 +1,6 @@
 import type { PortalEntry } from '../config/portals';
 import { cleanUrl } from '../matching/url';
-
-export const UI_ATTR = 'data-deja-apply';
+import { cleanText, queryAll } from './dom';
 
 const CLOSEST_PREFIX = 'closest:';
 
@@ -10,14 +9,6 @@ export interface CardData {
   company: string;
   url?: string;
   appliedText?: string;
-}
-
-const cleanText = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
-
-const isOwnUi = (el: Element) => !!el.closest(`[${UI_ATTR}]`);
-
-function queryAll(root: ParentNode, selector: string): Element[] {
-  return [...root.querySelectorAll(selector)].filter((el) => !isOwnUi(el));
 }
 
 function queryIn(container: Element, selector: string | undefined): Element | null {
