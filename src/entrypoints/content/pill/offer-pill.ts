@@ -11,6 +11,7 @@ export class OfferPill {
   private offer: OfferData | null = null;
   private result: MatchResult | null = null;
   private collapsed: Promise<boolean> = isPillCollapsed(location.hostname);
+  private saved: { id: string; url: string } | null = null;
 
   constructor(
     private ctx: ContentScriptContext,
@@ -35,18 +36,28 @@ export class OfferPill {
   }
 
   private async render(): Promise<void> {
-    const offer = this.offer;
+    const { offer, result, saved } = this;
+    const undoable = saved && saved.url === location.href && result?.best.id === saved.id ? saved : null;
     renderPill({
-      result: this.result,
+      result,
       collapsed: await this.collapsed,
-      onSave: offer
-        ? () => sendToBackground({ type: 'saveOffer', offer: { ...offer, url: location.href } })
-        : undefined,
+      onSave: offer ? () => this.save({ ...offer, url: location.href }) : undefined,
+      onUndo: undoable ? () => this.undo(undoable.id) : undefined,
       onCollapse: (collapsed) => {
         this.collapsed = Promise.resolve(collapsed);
         void setPillCollapsed(location.hostname, collapsed);
         void this.render();
       },
     });
+  }
+
+  private async save(offer: OfferData): Promise<void> {
+    const id = await sendToBackground({ type: 'saveOffer', offer });
+    this.saved = { id, url: location.href };
+  }
+
+  private async undo(id: string): Promise<void> {
+    await sendToBackground({ type: 'deleteApplication', id });
+    this.saved = null;
   }
 }

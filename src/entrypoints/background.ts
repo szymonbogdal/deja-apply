@@ -1,6 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { createApplication } from '@/lib/db/applications';
+import { createApplication, deleteApplication } from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
@@ -48,8 +48,14 @@ export default defineBackground(() => {
     matchOffers: async ({ offers }) => matchOffers(db, offers, await thresholds()),
     importMarkers: async ({ offers }) => importPortalMarkers(db, offers, await thresholds()),
     saveOffer: async ({ offer }) => {
-      await createApplication(db, { company: offer.company, title: offer.title, urls: offer.url ? [offer.url] : [] });
+      const app = await createApplication(db, {
+        company: offer.company,
+        title: offer.title,
+        urls: offer.url ? [offer.url] : [],
+      });
+      return app.id;
     },
+    deleteApplication: ({ id }) => deleteApplication(db, id),
     checkPage: async ({ offer }, sender) => {
       const [result = null] = await matchOffers(db, [offer], await thresholds());
       if (sender.tab?.id !== undefined) await showMatchOnIcon(sender.tab.id, result);
