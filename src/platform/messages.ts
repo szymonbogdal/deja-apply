@@ -6,12 +6,14 @@ type BackgroundRequest =
   | { type: 'matchOffers'; offers: OfferData[] }
   | { type: 'importMarkers'; offers: MarkedOffer[] }
   | { type: 'saveOffer'; offer: OfferData }
+  | { type: 'deleteApplication'; id: string }
   | { type: 'checkPage'; offer: OfferData };
 
 interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
   importMarkers: { created: number; updated: number };
-  saveOffer: void;
+  saveOffer: string;
+  deleteApplication: void;
   checkPage: MatchResult | null;
 }
 

@@ -47,21 +47,29 @@ function badgeText(result: MatchResult): string {
   return texts[result.level]();
 }
 
-function saveButton(onSave: () => Promise<void>): HTMLButtonElement {
+interface Action {
+  text: string;
+  title: string;
+  busyText: string;
+  doneText: string;
+  run: () => Promise<void>;
+}
+
+function actionButton({ text, title, busyText, doneText, run }: Action): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = '+ Save';
-  button.title = 'Save this offer as applied today';
+  button.textContent = text;
+  button.title = title;
   button.addEventListener('click', async () => {
     button.disabled = true;
-    button.textContent = 'Saving…';
+    button.textContent = busyText;
     try {
-      await onSave();
-      button.textContent = 'Saved';
+      await run();
+      button.textContent = doneText;
     } catch (error) {
       button.disabled = false;
       button.classList.add('error');
-      button.textContent = 'Not saved';
+      button.textContent = 'Failed, try again';
       button.title = error instanceof Error ? error.message : String(error);
     }
   });
@@ -106,6 +114,7 @@ export function markedCards(): Element[] {
 interface MarkOptions {
   dimApplied: boolean;
   onSave?: () => Promise<void>;
+  onUndo?: () => Promise<void>;
 }
 
 export function renderMark(card: Element, signature: string, result: MatchResult | null, options: MarkOptions): void {
@@ -141,7 +150,28 @@ export function renderMark(card: Element, signature: string, result: MatchResult
     badge.title = matchDetails(result);
     wrap.append(badge);
   }
-  if (onSave) wrap.append(saveButton(onSave));
+  if (onSave) {
+    wrap.append(
+      actionButton({
+        text: '+ Save',
+        title: 'Save this offer as applied today',
+        busyText: 'Saving…',
+        doneText: 'Saved',
+        run: onSave,
+      }),
+    );
+  }
+  if (result && options.onUndo) {
+    wrap.append(
+      actionButton({
+        text: 'Undo',
+        title: 'Remove the application you have just saved',
+        busyText: 'Removing…',
+        doneText: 'Removed',
+        run: options.onUndo,
+      }),
+    );
+  }
 
   // Cards are often links or have click handlers: using the mark must not open the offer.
   for (const type of ['click', 'auxclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart']) {

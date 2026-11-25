@@ -25,6 +25,10 @@ button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
 .save:hover { background: #1d4ed8; }
 .save:disabled { cursor: progress; opacity: .7; }
 .save.error { background: #dc2626; }
+.undo { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
+.undo:hover { background: #f3f4f6; }
+.undo:disabled { cursor: progress; opacity: .7; }
+.undo.error { border-color: #dc2626; color: #dc2626; }
 .collapse { flex: none; width: 24px; height: 24px; border-radius: 50%; text-align: center; color: #6b7280; }
 .collapse:hover { background: #f3f4f6; color: #111827; }
 .expand { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 700;
@@ -35,6 +39,7 @@ export interface PillState {
   result: MatchResult | null;
   collapsed: boolean;
   onSave?: () => Promise<void>;
+  onUndo?: () => Promise<void>;
   onCollapse: (collapsed: boolean) => void;
 }
 
@@ -61,25 +66,33 @@ function matchSummary(result: MatchResult): HTMLElement {
   return text;
 }
 
-function saveButton(onSave: () => Promise<void>): HTMLButtonElement {
-  const button = element('button', 'save', '+ Save this offer');
-  button.title = 'Save this offer as applied today';
+interface Action {
+  className: string;
+  text: string;
+  title: string;
+  busyText: string;
+  run: () => Promise<void>;
+}
+
+function actionButton({ className, text, title, busyText, run }: Action): HTMLButtonElement {
+  const button = element('button', className, text);
+  button.title = title;
   button.addEventListener('click', async () => {
     button.disabled = true;
-    button.textContent = 'Saving…';
+    button.textContent = busyText;
     try {
-      await onSave();
+      await run();
     } catch (error) {
       button.disabled = false;
       button.classList.add('error');
-      button.textContent = 'Not saved, try again';
+      button.textContent = 'Failed, try again';
       button.title = error instanceof Error ? error.message : String(error);
     }
   });
   return button;
 }
 
-function pillContent({ result, collapsed, onSave, onCollapse }: PillState): HTMLElement {
+function pillContent({ result, collapsed, onSave, onUndo, onCollapse }: PillState): HTMLElement {
   if (collapsed) {
     const expand = element('button', `expand ${result?.level ?? ''}`, result ? MATCH_SYMBOLS[result.level] : '+');
     if (result) expand.classList.add('symbol');
@@ -89,7 +102,28 @@ function pillContent({ result, collapsed, onSave, onCollapse }: PillState): HTML
   }
   const pill = element('div', `pill ${result?.level ?? ''}`);
   if (result) pill.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), matchSummary(result));
-  else if (onSave) pill.append(saveButton(onSave));
+  else if (onSave) {
+    pill.append(
+      actionButton({
+        className: 'save',
+        text: '+ Save this offer',
+        title: 'Save this offer as applied today',
+        busyText: 'Saving…',
+        run: onSave,
+      }),
+    );
+  }
+  if (result && onUndo) {
+    pill.append(
+      actionButton({
+        className: 'undo',
+        text: 'Undo',
+        title: 'Remove the application you have just saved',
+        busyText: 'Removing…',
+        run: onUndo,
+      }),
+    );
+  }
   const collapse = element('button', 'collapse', '–');
   collapse.title = 'Collapse';
   collapse.addEventListener('click', () => onCollapse(true));
