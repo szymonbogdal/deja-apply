@@ -1,0 +1,123 @@
+import { UI_ATTR } from '@/lib/extract/dom';
+import { formatAppliedDate, MATCH_LABELS, MATCH_SYMBOLS, matchDetails, STATUS_LABELS } from '@/lib/matching/describe';
+import type { MatchResult } from '@/lib/matching/types';
+
+const PILL_ATTR = 'data-deja-apply-pill';
+
+const CSS = `
+:host { all: initial; }
+.pill { display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 6px 6px 6px 10px; border-radius: 12px;
+  background: #fff; color: #111827; border: 1px solid #d1d5db; box-shadow: 0 4px 16px rgba(0,0,0,.18);
+  font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.pill.same-offer { border-color: #16a34a; }
+.pill.likely-same { border-color: #d97706; }
+.pill.same-company { border-color: #2563eb; }
+.symbol { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; }
+.same-offer .symbol, .symbol.same-offer { background: #16a34a; }
+.likely-same .symbol, .symbol.likely-same { background: #d97706; }
+.same-company .symbol, .symbol.same-company { background: #2563eb; }
+.text { min-width: 0; cursor: help; }
+.text div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.label { font-weight: 600; }
+.offer { color: #4b5563; }
+button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
+.save { padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
+.save:hover { background: #1d4ed8; }
+.save:disabled { cursor: progress; opacity: .7; }
+.save.error { background: #dc2626; }
+.collapse { flex: none; width: 24px; height: 24px; border-radius: 50%; text-align: center; color: #6b7280; }
+.collapse:hover { background: #f3f4f6; color: #111827; }
+.expand { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 700;
+  background: #2563eb; box-shadow: 0 4px 16px rgba(0,0,0,.25); }
+`;
+
+export interface PillState {
+  result: MatchResult | null;
+  collapsed: boolean;
+  onSave?: () => Promise<void>;
+  onCollapse: (collapsed: boolean) => void;
+}
+
+function element<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className: string,
+  text = '',
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function matchSummary(result: MatchResult): HTMLElement {
+  const { best } = result;
+  const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
+  const text = element('div', 'text');
+  text.append(
+    element('div', 'label', `${MATCH_LABELS[result.level]} · ${formatAppliedDate(best.appliedAt)}${status}`),
+    element('div', 'offer', `${best.company} · ${best.title}`),
+  );
+  text.title = matchDetails(result);
+  return text;
+}
+
+function saveButton(onSave: () => Promise<void>): HTMLButtonElement {
+  const button = element('button', 'save', '+ Save this offer');
+  button.title = 'Save this offer as applied today';
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Saving…';
+    try {
+      await onSave();
+    } catch (error) {
+      button.disabled = false;
+      button.classList.add('error');
+      button.textContent = 'Not saved, try again';
+      button.title = error instanceof Error ? error.message : String(error);
+    }
+  });
+  return button;
+}
+
+function pillContent({ result, collapsed, onSave, onCollapse }: PillState): HTMLElement {
+  if (collapsed) {
+    const expand = element('button', `expand ${result?.level ?? ''}`, result ? MATCH_SYMBOLS[result.level] : '+');
+    if (result) expand.classList.add('symbol');
+    expand.title = result ? `DejaApply: ${MATCH_LABELS[result.level]}` : 'DejaApply: save this offer';
+    expand.addEventListener('click', () => onCollapse(false));
+    return expand;
+  }
+  const pill = element('div', `pill ${result?.level ?? ''}`);
+  if (result) pill.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), matchSummary(result));
+  else if (onSave) pill.append(saveButton(onSave));
+  const collapse = element('button', 'collapse', '–');
+  collapse.title = 'Collapse';
+  collapse.addEventListener('click', () => onCollapse(true));
+  pill.append(collapse);
+  return pill;
+}
+
+function pillHost(): HTMLElement {
+  const existing = document.querySelector<HTMLElement>(`[${PILL_ATTR}]`);
+  if (existing?.shadowRoot) return existing;
+  existing?.remove();
+  const host = document.createElement('div');
+  host.setAttribute(UI_ATTR, '');
+  host.setAttribute(PILL_ATTR, '');
+  host.style.cssText =
+    'all: initial !important; position: fixed !important; z-index: 2147483646 !important; right: 16px !important; bottom: 16px !important; display: block !important;';
+  host.attachShadow({ mode: 'open' });
+  document.documentElement.append(host);
+  return host;
+}
+
+export function renderPill(state: PillState): void {
+  if (!state.result && !state.onSave) return removePill();
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  pillHost().shadowRoot!.replaceChildren(style, pillContent(state));
+}
+
+export function removePill(): void {
+  document.querySelector(`[${PILL_ATTR}]`)?.remove();
+}

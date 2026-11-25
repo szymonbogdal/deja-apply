@@ -1,5 +1,5 @@
 import type { CalendarDate } from '../dates';
-import type { AppSummary, MatchResult, Status } from './types';
+import type { AppSummary, MatchLevel, MatchResult, Status } from './types';
 
 export const STATUS_LABELS: Record<Status, string> = {
   applied: 'Applied',
@@ -8,6 +8,18 @@ export const STATUS_LABELS: Record<Status, string> = {
   rejected: 'Rejected',
   offer: 'Offer',
   withdrawn: 'Withdrawn',
+};
+
+export const MATCH_LABELS: Record<MatchLevel, string> = {
+  'same-offer': 'Already applied to this offer',
+  'likely-same': 'Possibly the same offer',
+  'same-company': 'Already applied to this company',
+};
+
+export const MATCH_SYMBOLS: Record<MatchLevel, string> = {
+  'same-offer': '✓',
+  'likely-same': '?',
+  'same-company': '•',
 };
 
 const DETAILS_APPS = 8;

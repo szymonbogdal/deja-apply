@@ -1,16 +1,18 @@
-import { browser } from 'wxt/browser';
+import { browser, type Browser } from 'wxt/browser';
 import type { MarkedOffer } from '@/lib/db/markers';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
 
 type BackgroundRequest =
   | { type: 'matchOffers'; offers: OfferData[] }
   | { type: 'importMarkers'; offers: MarkedOffer[] }
-  | { type: 'saveOffer'; offer: OfferData };
+  | { type: 'saveOffer'; offer: OfferData }
+  | { type: 'checkPage'; offer: OfferData };
 
 interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
   importMarkers: { created: number; updated: number };
   saveOffer: void;
+  checkPage: MatchResult | null;
 }
 
 type Envelope<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -27,14 +29,16 @@ export async function sendToBackground<T extends BackgroundRequest>(
 type Handlers = {
   [K in BackgroundRequest['type']]: (
     request: Extract<BackgroundRequest, { type: K }>,
+    sender: Browser.runtime.MessageSender,
   ) => Promise<BackgroundResponses[K]>;
 };
 
 export function handleBackgroundRequests(handlers: Handlers): void {
-  browser.runtime.onMessage.addListener((request: BackgroundRequest, _sender, sendResponse) => {
-    const handler = handlers[request?.type] as ((request: BackgroundRequest) => Promise<unknown>) | undefined;
+  browser.runtime.onMessage.addListener((request: BackgroundRequest, sender, sendResponse) => {
+    const handler = handlers[request?.type] as
+      ((request: BackgroundRequest, sender: Browser.runtime.MessageSender) => Promise<unknown>) | undefined;
     if (!handler) return false;
-    handler(request).then(
+    handler(request, sender).then(
       (data) => sendResponse({ ok: true, data }),
       (error: unknown) => sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
     );
