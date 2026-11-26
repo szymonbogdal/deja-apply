@@ -20,3 +20,7 @@ export async function registerContentScript(domains: string[]): Promise<void> {
   if (current) await browser.scripting.updateContentScripts([script]);
   else await browser.scripting.registerContentScripts([script]);
 }
+
+export async function injectContentScript(tabId: number): Promise<void> {
+  await browser.scripting.executeScript({ target: { tabId }, files: [`/${SCRIPT_FILE}` as const] });
+}
