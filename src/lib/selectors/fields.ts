@@ -30,13 +30,15 @@ function verdict(texts: string[], pick: Element | undefined): Verdict {
   return rest.every((text) => text === first) ? 'read' : 'guessed';
 }
 
+const excludedBy = (excluded: Element[]) => (el: Element) =>
+  excluded.some((other) => other === el || ((other.contains(el) || el.contains(other)) && sameText(el, other)));
+
 /** Scores a selector by what a config with it would read from each card, or rules it out. */
 function fieldReader(cards: Element[], picked: Element[], excluded: Element[]) {
   const doc = cards[0]!.ownerDocument;
   const index = cardIndex(cards);
   const picks = new Map(picked.flatMap((el) => (index.has(el) ? [[index.get(el)!, el] as const] : [])));
-  const isExcluded = (el: Element) =>
-    excluded.some((other) => other === el || ((other.contains(el) || el.contains(other)) && sameText(el, other)));
+  const isExcluded = excludedBy(excluded);
 
   return (selector: string): Evaluation<Element> | null => {
     const texts = cards.map(() => [] as string[]);
@@ -69,18 +71,67 @@ function sameValue(el: Element, card: Element): Element[] {
   return chain;
 }
 
+function candidatesIn(cards: Element[]) {
+  const isGenerated = generatedClasses(cards[0]!.ownerDocument);
+  return (el: Element) => {
+    const card = cards.find((card) => card.contains(el))!;
+    return sameValue(el, card).flatMap((node) => elementCandidates(node, card, isGenerated));
+  };
+}
+
 /**
  * A selector relative to the card that reads the picked elements and generalizes to the other cards, finding
  * exactly one element in as many of them as it can. It never matches an excluded element.
  */
 export function fieldSelector(cards: Element[], picked: Element[], excluded: Element[] = []): string | null {
-  const cardOf = (el: Element) => cards.find((card) => card.contains(el));
-  const first = picked.find(cardOf);
+  const first = picked.find((el) => cards.some((card) => card.contains(el)));
   if (!first) return null;
-  const isGenerated = generatedClasses(cards[0]!.ownerDocument);
-  const candidatesFor = (el: Element) => {
-    const card = cardOf(el)!;
-    return sameValue(el, card).flatMap((node) => elementCandidates(node, card, isGenerated));
+  return searchSelector(first, candidatesIn(cards), fieldReader(cards, picked, excluded));
+}
+
+function markerWord(el: Element): string | undefined {
+  const label = elementText(el) || el.getAttribute('aria-label') || el.getAttribute('title') || '';
+  return /\p{L}{3,}/u.exec(label.toLowerCase())?.[0];
+}
+
+/**
+ * The job board's own "applied" marker is on some cards only, and every card it matches gets imported as applied.
+ * So the selector may match nothing in the cards but elements that say the same word as the picked marker.
+ */
+export function markerSelector(cards: Element[], picked: Element[], excluded: Element[] = []): string | null {
+  const first = picked.find((el) => cards.some((card) => card.contains(el)));
+  const word = first && markerWord(first);
+  if (!first || !word) return null;
+  const doc = first.ownerDocument;
+  const index = cardIndex(cards);
+  const isExcluded = excludedBy(excluded);
+
+  const evaluate = (selector: string): Evaluation<Element> | null => {
+    const matches = queryAll(doc, selector).filter((el) => index.has(el));
+    if (matches.some((el) => isExcluded(el) || markerWord(el) !== word)) return null;
+    const marked = new Set(matches.map((el) => index.get(el)));
+    const uncovered = picked.filter((el) => !marked.has(index.get(el)));
+    return { score: [picked.length - uncovered.length, marked.size], perfect: uncovered.length === 0, uncovered };
   };
-  return searchSelector(first, candidatesFor, fieldReader(cards, picked, excluded));
+  return searchSelector(first, candidatesIn(cards), evaluate);
+}
+
+/**
+ * A selector for a field of an offer page, read from its first visible match. With one page at hand, the fewer
+ * elements it matches, the likelier it finds the same field on other offers.
+ */
+export function pageFieldSelector(picked: Element): string | null {
+  const doc = picked.ownerDocument;
+  const text = elementText(picked);
+  if (!text || !doc.body.contains(picked)) return null;
+  const isGenerated = generatedClasses(doc);
+  const candidatesFor = (el: Element) =>
+    sameValue(el, doc.body).flatMap((node) => elementCandidates(node, doc.body, isGenerated));
+
+  const evaluate = (selector: string): Evaluation<Element> | null => {
+    const visible = queryAll(doc, selector).filter((el) => el.checkVisibility());
+    if (elementText(visible[0]) !== text) return null;
+    return { score: [-visible.length], perfect: visible.length === 1, uncovered: [] };
+  };
+  return searchSelector(picked, candidatesFor, evaluate);
 }
