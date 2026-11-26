@@ -44,7 +44,9 @@ function unknownFields(entry: Record<string, unknown>, allowed: readonly string[
 export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValidSelector): string[] {
   if (!isObject(raw)) return ['the config must be an object with selectors'];
   const errors = unknownFields(raw, [...LIST_FIELDS, 'offer']);
-  for (const field of REQUIRED_FIELDS) if (!(field in raw)) errors.push(`"${field}" is required`);
+  if (LIST_FIELDS.some((field) => field in raw)) {
+    for (const field of REQUIRED_FIELDS) if (!(field in raw)) errors.push(`"${field}" is required`);
+  }
   for (const field of LIST_FIELDS) {
     if (!(field in raw)) continue;
     const error = selectorError(raw[field], field === 'card', check);

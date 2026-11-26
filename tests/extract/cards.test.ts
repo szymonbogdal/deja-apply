@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
+import { BUILTIN_PORTALS, listSelectors, type ListSelectors } from '@/lib/config/portals';
 import { findCards, readCard } from '@/lib/extract/cards';
 import { UI_ATTR } from '@/lib/extract/dom';
 
@@ -14,7 +14,7 @@ function load(html: string) {
 
 const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
 
-const readAll = (entry: PortalEntry, base: string) =>
+const readAll = (entry: ListSelectors, base: string) =>
   findCards(document, entry, base).map((card) => readCard(card, entry, base));
 
 function addOwnUi(card: Element, html: string) {
@@ -25,7 +25,7 @@ function addOwnUi(card: Element, html: string) {
 }
 
 describe('pracuj.pl list', () => {
-  const entry = BUILTIN_PORTALS['pracuj.pl']!;
+  const entry = listSelectors(BUILTIN_PORTALS['pracuj.pl']!)!;
   const base = 'https://it.pracuj.pl/praca?et=17%2C4&sc=0&itth=40';
   beforeEach(() => load(fixture('pracuj-list.html')));
 
@@ -91,7 +91,7 @@ describe('pracuj.pl list', () => {
 });
 
 describe('justjoin.it list', () => {
-  const entry = BUILTIN_PORTALS['justjoin.it']!;
+  const entry = listSelectors(BUILTIN_PORTALS['justjoin.it']!)!;
   const base = 'https://justjoin.it/job-offers/all-locations/php';
   beforeEach(() => load(fixture('justjoin-list.html')));
 
@@ -156,7 +156,7 @@ describe('justjoin.it list', () => {
 });
 
 describe('closest: cards', () => {
-  const entry: PortalEntry = {
+  const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",
     title: 'h3',
     company: 'p:first-of-type',
@@ -184,7 +184,7 @@ describe('closest: cards', () => {
   });
 
   it('tells apart offers that share a path and differ in the query, as on indeed', () => {
-    const indeed: PortalEntry = {
+    const indeed: ListSelectors = {
       card: "closest:a[href*='/rc/clk']",
       title: 'h3',
       company: 'p',
@@ -228,7 +228,7 @@ describe('readCard', () => {
     load(
       '<body><div class="card"><h3>PHP Developer</h3><span class="firm">Acme</span><a href="/o/1">Apply</a></div></body>',
     );
-    const entry: PortalEntry = { card: '.card', title: 'h3', company: '.company', link: 'a.offer' };
+    const entry: ListSelectors = { card: '.card', title: 'h3', company: '.company', link: 'a.offer' };
     expect(readCard(findCards(document, entry, base)[0]!, entry, base)).toEqual({
       title: 'PHP Developer',
       company: '',
@@ -239,7 +239,7 @@ describe('readCard', () => {
 
   it('uses the card itself as the link when it is one', () => {
     load('<body><a class="card" href="/o/1?utm_campaign=x"><h3> PHP\n  Developer </h3><p>Acme</p></a></body>');
-    const entry: PortalEntry = { card: '.card', title: 'h3', company: 'p' };
+    const entry: ListSelectors = { card: '.card', title: 'h3', company: 'p' };
     expect(readCard(findCards(document, entry, base)[0]!, entry, base)).toMatchObject({
       title: 'PHP Developer',
       url: 'https://example.com/o/1',
@@ -248,7 +248,7 @@ describe('readCard', () => {
 
   it('reads a field that the card itself matches', () => {
     load('<body><h3 class="card" data-company="Acme">PHP Developer</h3></body>');
-    const entry: PortalEntry = { card: '.card', title: '.card', company: 'p' };
+    const entry: ListSelectors = { card: '.card', title: '.card', company: 'p' };
     expect(readCard(findCards(document, entry, base)[0]!, entry, base).title).toBe('PHP Developer');
   });
 });

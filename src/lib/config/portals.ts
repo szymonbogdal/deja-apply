@@ -2,18 +2,29 @@ import builtinPortals from './builtin-portals.json';
 
 export const CLOSEST_PREFIX = 'closest:';
 
-export interface PortalEntry {
+export interface ListSelectors {
   card: string;
   title: string;
   company: string;
   link?: string;
   applied?: string;
-  offer?: { title: string; company: string };
 }
+
+export interface OfferSelectors {
+  title: string;
+  company: string;
+}
+
+type NoList = { [K in keyof ListSelectors]?: never };
+
+export type PortalEntry = (ListSelectors | NoList) & { offer?: OfferSelectors };
 
 export type PortalConfig = Record<string, PortalEntry>;
 
 export const BUILTIN_PORTALS: PortalConfig = builtinPortals;
+
+export const listSelectors = (entry: PortalEntry | null): ListSelectors | null =>
+  entry?.card === undefined ? null : entry;
 
 export function findPortal(config: PortalConfig, hostname: string): PortalEntry | null {
   const host = hostname.toLowerCase().replace(/\.$/, '');

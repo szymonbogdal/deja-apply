@@ -28,6 +28,8 @@ describe('validatePortalEntry', () => {
     ['attribute selectors with Polish text', { ...minimal, applied: "[aria-label='Zaaplikowano']" }],
     ['pseudo-classes', { ...minimal, company: 'p:first-of-type', title: 'li:nth-child(2) > span' }],
     ['the :has() pseudo-class', { ...minimal, company: 'div:has(> h1) h2' }],
+    ['a site of offer pages read from JSON-LD', {}],
+    ['a site of offer pages with selectors', { offer: { title: 'h1', company: '.employer' } }],
   ])('accepts %s', (_, entry) => {
     expect(validatePortalEntry(entry)).toEqual([]);
   });
@@ -39,6 +41,8 @@ describe('validatePortalEntry', () => {
     ['a missing card', { title: 'h3', company: 'p' }, '"card" is required'],
     ['a missing title', { card: '.c', company: 'p' }, '"title" is required'],
     ['a missing company', { card: '.c', title: 'h3' }, '"company" is required'],
+    ['a link without the list', { link: 'a', offer: { title: 'h1', company: 'h2' } }, '"card" is required'],
+    ['a marker without the list', { applied: '.applied' }, '"title" is required'],
     ['an empty selector', { ...minimal, title: '' }, '"title": must be a non-empty string'],
     ['a blank selector', { ...minimal, company: '   ' }, '"company": must be a non-empty string'],
     ['a number', { ...minimal, title: 3 }, '"title": must be a non-empty string'],
@@ -198,6 +202,11 @@ describe('parseLocalPortals', () => {
 
   it.each([null, [], 'pracuj.pl', 42])('rejects %j as a whole', (raw) => {
     expect(parseLocalPortals(raw)).toEqual({ portals: {}, errors: ['must be an object: { "domain": { … } }.'] });
+  });
+
+  it('keeps a site of offer pages only', () => {
+    const raw = { 'www.pracuj.pl': {}, 'careers.acme.com': { offer: { title: 'h1', company: '.employer' } } };
+    expect(parseLocalPortals(raw)).toEqual({ portals: raw, errors: [] });
   });
 
   it('reads the config saved by the prototype', () => {

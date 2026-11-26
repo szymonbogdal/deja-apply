@@ -7,7 +7,7 @@ import {
   setLocalEntry,
   type LocalPortals,
 } from '@/lib/config/layers';
-import { findPortal, type PortalConfig, type PortalEntry } from '@/lib/config/portals';
+import { findPortal, listSelectors, type PortalConfig, type PortalEntry } from '@/lib/config/portals';
 
 const entry = (name: string, extra: Partial<PortalEntry> = {}): PortalEntry => ({
   card: `.${name}`,
@@ -204,7 +204,7 @@ describe('planPortalImport', () => {
     planPortalImport(builtin, local, incoming).map(({ domain, kind }) => [domain, kind]);
 
   it('skips entries identical to the built-in ones, whatever the field order and basedOn', () => {
-    const { card, title, company, link } = builtin['pracuj.pl']!;
+    const { card, title, company, link } = listSelectors(builtin['pracuj.pl']!)!;
     expect(
       plan({ 'pracuj.pl': { link, company, title, card, basedOn: 'old' }, 'justjoin.it': builtin['justjoin.it']! }),
     ).toEqual([]);

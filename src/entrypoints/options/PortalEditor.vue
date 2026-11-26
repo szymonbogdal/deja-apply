@@ -73,6 +73,9 @@ function save() {
         <li><code>applied</code> (optional): the job board's own “applied” marker, inside the card</li>
         <li><code>offer</code> (optional): <code>{ "title": …, "company": … }</code> on the page of a single offer</li>
       </ul>
+      Leave out <code>card</code>, <code>title</code> and <code>company</code> for a site where offers only open, such
+      as <code>{}</code>: its offer pages are then read from the data they give to search engines.
+      <br />
       Avoid generated class names such as <code>css-1abc</code> or <code>sc-…</code>: they change with every release of
       the site.
     </details>

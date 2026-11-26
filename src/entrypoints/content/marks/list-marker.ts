@@ -1,5 +1,5 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
-import type { PortalEntry } from '@/lib/config/portals';
+import { listSelectors, type PortalEntry } from '@/lib/config/portals';
 import { parseMarkerDate } from '@/lib/dates';
 import type { MarkedOffer } from '@/lib/db/markers';
 import { findCards, readCard, type CardData } from '@/lib/extract/cards';
@@ -43,7 +43,8 @@ export class ListMarker {
   }
 
   async scan(force: boolean): Promise<void> {
-    const { entry, generation } = this;
+    const { generation } = this;
+    const entry = listSelectors(this.entry);
     if (!entry) return;
     const base = location.href;
     const cards = findCards(document, entry, base);

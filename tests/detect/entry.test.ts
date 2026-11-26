@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
+import { BUILTIN_PORTALS, listSelectors, type ListSelectors } from '@/lib/config/portals';
 import { validatePortalEntry } from '@/lib/config/validate';
 import { detectList } from '@/lib/detect/detect';
 import { entryFromDetection } from '@/lib/detect/entry';
@@ -29,7 +29,7 @@ function entryFor(name: string) {
 }
 
 /** The offers a site config reads from the page, as the content script would. */
-const readOffers = (entry: Omit<PortalEntry, 'company'> & { company?: string }, page: string): Offer[] => {
+const readOffers = (entry: Omit<ListSelectors, 'company'> & { company?: string }, page: string): Offer[] => {
   const complete = { company: '', ...entry };
   return findCards(document, complete, page)
     .map((card) => readCard(card, complete, page))
@@ -98,7 +98,10 @@ describe('job boards (fixtures): a config from the detection reads every detecte
 
   it.each(['pracuj', 'justjoin'])('%s: reads what the built-in config reads', (name) => {
     const { expected, entry } = entryFor(name);
-    const builtIn = readOffers(BUILTIN_PORTALS[name === 'pracuj' ? 'pracuj.pl' : 'justjoin.it']!, expected.page);
+    const builtIn = readOffers(
+      listSelectors(BUILTIN_PORTALS[name === 'pracuj' ? 'pracuj.pl' : 'justjoin.it']!)!,
+      expected.page,
+    );
     expect(readOffers(entry!, expected.page)).toEqual(builtIn);
   });
 });

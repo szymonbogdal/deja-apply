@@ -1,4 +1,4 @@
-import { CLOSEST_PREFIX, type PortalEntry } from '../config/portals';
+import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
 import { cardsAroundLinks } from '../extract/cards';
 import { queryAll } from '../extract/dom';
 import { cleanUrl } from '../matching/url';
@@ -7,7 +7,7 @@ import { offerLinkSelector } from '../selectors/links';
 import type { DetectedOffer, ListDetection } from './types';
 
 /** Without a detected company the entry is incomplete: the user has to point at the company first. */
-type ProposedEntry = Omit<PortalEntry, 'company'> & { company?: string };
+type ProposedEntry = Omit<ListSelectors, 'company'> & { company?: string };
 
 const offerLinks = ({ card, url }: DetectedOffer, base: string) =>
   [card, ...card.querySelectorAll('[href]')].filter(

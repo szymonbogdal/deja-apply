@@ -1,4 +1,4 @@
-import { CLOSEST_PREFIX, type PortalEntry } from '../config/portals';
+import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
 import { cleanUrl, urlKey } from '../matching/url';
 import { cleanText, queryAll } from './dom';
 
@@ -46,7 +46,7 @@ export function cardsAroundLinks(links: Element[], boundary: Element, base: stri
 }
 
 /** Nothing stops the climb on a page with a single offer, so take the smallest ancestor with title and company. */
-function singleOfferCards(links: Element[], boundary: Element, entry: PortalEntry): Element[] {
+function singleOfferCards(links: Element[], boundary: Element, entry: ListSelectors): Element[] {
   const cards = links.map((link) => {
     let card: Element | null = link;
     while (card && card !== boundary && !(queryIn(card, entry.title) && queryIn(card, entry.company))) {
@@ -57,7 +57,7 @@ function singleOfferCards(links: Element[], boundary: Element, entry: PortalEntr
   return outermost(cards.filter((card) => card !== null));
 }
 
-function closestCards(root: Document | Element, selector: string, entry: PortalEntry, base: string): Element[] {
+function closestCards(root: Document | Element, selector: string, entry: ListSelectors, base: string): Element[] {
   const boundary = root.nodeType === Node.DOCUMENT_NODE ? (root as Document).body : (root as Element);
   const links = queryAll(root, selector);
   const offers = new Set(links.map((link, i) => offerKey(link, base) ?? `#${i}`));
@@ -65,7 +65,7 @@ function closestCards(root: Document | Element, selector: string, entry: PortalE
   return cardsAroundLinks(links, boundary, base);
 }
 
-export function findCards(root: Document | Element, entry: PortalEntry, base: string): Element[] {
+export function findCards(root: Document | Element, entry: ListSelectors, base: string): Element[] {
   const card = entry.card.trim();
   if (card.startsWith(CLOSEST_PREFIX)) {
     return closestCards(root, card.slice(CLOSEST_PREFIX.length).trim(), entry, base);
@@ -73,7 +73,7 @@ export function findCards(root: Document | Element, entry: PortalEntry, base: st
   return queryAll(root, card);
 }
 
-export function readCard(card: Element, entry: PortalEntry, base: string): CardData {
+export function readCard(card: Element, entry: ListSelectors, base: string): CardData {
   const linkEl = queryIn(card, entry.link) ?? (card.matches('a[href]') ? card : null);
   const href = hrefOf(linkEl);
   const appliedEl = queryIn(card, entry.applied);
