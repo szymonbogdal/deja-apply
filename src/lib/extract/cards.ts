@@ -1,5 +1,5 @@
 import { CLOSEST_PREFIX, type PortalEntry } from '../config/portals';
-import { cleanUrl } from '../matching/url';
+import { cleanUrl, urlKey } from '../matching/url';
 import { cleanText, queryAll } from './dom';
 
 export interface CardData {
@@ -23,13 +23,7 @@ function hrefOf(el: Element | null): string | null {
 
 function offerKey(el: Element, base: string): string | null {
   const href = hrefOf(el);
-  if (!href) return null;
-  try {
-    const url = new URL(href, base);
-    return url.origin + url.pathname;
-  } catch {
-    return null;
-  }
+  return href ? urlKey(href, base) : null;
 }
 
 function closestCards(root: Document | Element, selector: string, entry: PortalEntry, base: string): Element[] {

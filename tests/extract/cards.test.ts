@@ -183,6 +183,24 @@ describe('closest: cards', () => {
     ]);
   });
 
+  it('tells apart offers that share a path and differ in the query, as on indeed', () => {
+    const indeed: PortalEntry = {
+      card: "closest:a[href*='/rc/clk']",
+      title: 'h3',
+      company: 'p',
+      link: 'h3 a',
+      applied: '.applied',
+    };
+    const offer = (jk: string, title: string) =>
+      `<li><div><h3><a href="/rc/clk?jk=${jk}&utm_source=x">${title}</a></h3><p>Acme</p></div><span class="applied">Applied</span></li>`;
+    load(`<body><ul>${offer('a1', 'PHP Developer')}${offer('b2', 'Tester')}</ul></body>`);
+    const base = 'https://pl.indeed.com/jobs?q=php';
+    expect(findCards(document, indeed, base).map((c) => readCard(c, indeed, base))).toEqual([
+      { title: 'PHP Developer', company: 'Acme', url: 'https://pl.indeed.com/rc/clk?jk=a1', appliedText: 'Applied' },
+      { title: 'Tester', company: 'Acme', url: 'https://pl.indeed.com/rc/clk?jk=b2', appliedText: 'Applied' },
+    ]);
+  });
+
   it('takes the smallest ancestor with title and company when the page has a single offer', () => {
     load(`<body><div id="app"><header>Logo</header><main>${card('a', 'A', 'X')}</main></div></body>`);
     const cards = findCards(document, entry, base);
