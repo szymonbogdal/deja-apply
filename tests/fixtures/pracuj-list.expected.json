@@ -1,0 +1,75 @@
+{
+  "page": "https://it.pracuj.pl/praca?et=17%2C4&sc=0&itth=40",
+  "offers": [
+    {
+      "title": "PHP Developer (m/k)",
+      "company": "UNITY-T GROUP sp. z o.o. sp.k.",
+      "url": "https://www.pracuj.pl/praca/php-developer-m-k-warszawa-aleje-jerozolimskie-212a,oferta,1005211808"
+    },
+    {
+      "title": "Fullstack Developer (m/f)",
+      "company": "cyber_Folks S.A.",
+      "url": "https://www.pracuj.pl/praca/fullstack-developer-m-f-krakow-ul-pawia-9,oferta,1005239472"
+    },
+    {
+      "title": "Programista / Programistka PHP",
+      "company": "IWACOM Sp. z o.o.",
+      "url": "https://www.pracuj.pl/praca/programista-programistka-php-lodz-lakowa-11,oferta,1005193698"
+    },
+    {
+      "title": "Backend Developer",
+      "company": "OMINIMO POLAND sp. z o.o.",
+      "url": "https://www.pracuj.pl/praca/backend-developer-warszawa,oferta,1005239088"
+    },
+    {
+      "title": "Fullstack Developer (m/f)",
+      "company": "cyber_Folks S.A.",
+      "url": "https://www.pracuj.pl/praca/fullstack-developer-m-f-poznan-wierzbiecice-1b,oferta,1005238806"
+    },
+    {
+      "title": "C++ / C Developer",
+      "company": "Cyclad",
+      "url": "https://www.pracuj.pl/praca/c%2b%2b-c-developer-warszawa,oferta,1005218760"
+    },
+    {
+      "title": "Backend Developer",
+      "company": "Wyższa Szkoła Kształcenia Zawodowego",
+      "url": "https://www.pracuj.pl/praca/backend-developer-wroclaw-plac-powstancow-slaskich-1,oferta,1005237734"
+    },
+    {
+      "title": "Frontend Developer (HTML / JavaScript / PHP)",
+      "company": "GRUPA ESPRZEDAŻ Ł. SADŁOWSKI, M. WIEKIERA SPÓŁKA KOMANDYTOWA",
+      "url": "https://www.pracuj.pl/praca/frontend-developer-html-javascript-php-warszawa-trawiasta-58,oferta,1005209101"
+    },
+    {
+      "title": "Programista PHP Laravel (k/m)",
+      "company": "RUBLON sp. z o.o.",
+      "url": "https://www.pracuj.pl/praca/programista-php-laravel-k-m-zielona-gora-stanislawa-wyspianskiego-11,oferta,1005227538"
+    },
+    {
+      "title": "Fullstack Developer",
+      "company": "Strive Sp. z o.o.",
+      "url": "https://www.pracuj.pl/praca/fullstack-developer-gdansk,oferta,1005201054"
+    },
+    {
+      "title": "AI Automatization Engineer",
+      "company": "Wyższa Szkoła Kształcenia Zawodowego",
+      "url": "https://www.pracuj.pl/praca/ai-automatization-engineer-wroclaw-plac-powstancow-slaskich-1-3,oferta,1005219789"
+    },
+    {
+      "title": "Senior AI Engineer",
+      "company": "STRIX POLAND SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ",
+      "url": "https://www.pracuj.pl/praca/senior-ai-engineer-krakow,oferta,1005181402"
+    },
+    {
+      "title": "Fullstack Developer (Java + Angular)",
+      "company": "Scalo Sp. z o.o.",
+      "url": "https://www.pracuj.pl/praca/fullstack-developer-java-%2b-angular-warszawa,oferta,1005238523"
+    },
+    {
+      "title": "Fullstack PHP Developer / Developerka",
+      "company": "SORIGO Sp. z o.o.",
+      "url": "https://www.pracuj.pl/praca/fullstack-php-developer-developerka-warszawa-lucka-15,oferta,1005213410"
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "page": "https://solid.jobs/offers/it",
+  "offers": [
+    {
+      "title": "Power BI Specialist",
+      "company": "Verita HR",
+      "url": "https://solid.jobs/offer/34187/verita-hr-power-bi-specialist"
+    },
+    {
+      "title": "Analityk Biznesowy",
+      "company": "Pekao CoNext",
+      "url": "https://solid.jobs/offer/37290/pekao-conext-analityk-biznesowy"
+    },
+    {
+      "title": "Delivery Manager",
+      "company": "Pekao CoNext",
+      "url": "https://solid.jobs/offer/37291/pekao-conext-delivery-manager"
+    },
+    {
+      "title": "Senior DBA PostgreSQL",
+      "company": "Verita HR",
+      "url": "https://solid.jobs/offer/34184/verita-hr-senior-dba-postgresql"
+    },
+    {
+      "title": "System Analyst",
+      "company": "Scalo",
+      "url": "https://solid.jobs/offer/34178/scalo-system-analyst"
+    },
+    {
+      "title": "AI/MLOps Engineer",
+      "company": "ITFS",
+      "url": "https://solid.jobs/offer/40331/itfs-ai-mlops-engineer"
+    },
+    {
+      "title": "AI Architect",
+      "company": "ITFS",
+      "url": "https://solid.jobs/offer/40330/itfs-ai-architect"
+    },
+    {
+      "title": "Programista AI (Java Developer)",
+      "company": "apreel",
+      "url": "https://solid.jobs/offer/35922/apreel-programista-ai-java-developer"
+    },
+    {
+      "title": "DevOps Engineer",
+      "company": "apreel",
+      "url": "https://solid.jobs/offer/35918/apreel-devops-engineer"
+    },
+    {
+      "title": "Senior AI Engineer",
+      "company": "Scalo",
+      "url": "https://solid.jobs/offer/34177/scalo-senior-ai-engineer"
+    },
+    {
+      "title": "Project Manager/ Program Manager",
+      "company": "Scalo",
+      "url": "https://solid.jobs/offer/34171/scalo-project-manager-program-manager"
+    },
+    {
+      "title": "Java Developer",
+      "company": "apreel",
+      "url": "https://solid.jobs/offer/35920/apreel-java-developer"
+    },
+    {
+      "title": "Project Manager (Cybersecurity)",
+      "company": "Scalo",
+      "url": "https://solid.jobs/offer/35929/scalo-project-manager-cybersecurity"
+    },
+    {
+      "title": "DevSecOps Architect / Technical Lead",
+      "company": "Andersen Lab",
+      "url": "https://solid.jobs/offer/38466/andersen-lab-devsecops-architect-technical-lead"
+    },
+    {
+      "title": "Senior Backend Engineer Go (Identity & Access Management)",
+      "company": "Andersen Lab",
+      "url": "https://solid.jobs/offer/38465/andersen-lab-senior-backend-engineer-go-identity--access-management"
+    },
+    {
+      "title": "Embedded Developer (Nrf / Stm32 / Esp32)",
+      "company": "Power Media",
+      "url": "https://solid.jobs/offer/37246/power-media-embedded-developer-nrf-stm32-esp32"
+    }
+  ]
+}
