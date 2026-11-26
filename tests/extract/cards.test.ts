@@ -246,6 +246,20 @@ describe('readCard', () => {
     });
   });
 
+  it.each([
+    ['a logo', '<img class="logo" src="acme.png" alt=" Acme\n S.A. ">', 'Acme S.A.'],
+    ['a logo without alternative text', '<img class="logo" src="acme.png">', ''],
+    [
+      'a wrapper of a logo, which has no text of its own',
+      '<a class="logo" href="/firma/acme"><img alt="Acme"></a>',
+      '',
+    ],
+  ])('reads the company from %s', (_, logo, company) => {
+    load(`<body><div class="card"><h3>PHP Developer</h3>${logo}</div></body>`);
+    const entry: ListSelectors = { card: '.card', title: 'h3', company: '.logo' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).company).toBe(company);
+  });
+
   it('reads a field that the card itself matches', () => {
     load('<body><h3 class="card" data-company="Acme">PHP Developer</h3></body>');
     const entry: ListSelectors = { card: '.card', title: '.card', company: 'p' };

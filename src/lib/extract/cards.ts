@@ -1,6 +1,6 @@
 import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
 import { cleanUrl, urlKey } from '../matching/url';
-import { cleanText, queryAll } from './dom';
+import { elementText, queryAll } from './dom';
 
 export interface CardData {
   title: string;
@@ -78,9 +78,9 @@ export function readCard(card: Element, entry: ListSelectors, base: string): Car
   const href = hrefOf(linkEl);
   const appliedEl = queryIn(card, entry.applied);
   return {
-    title: cleanText(queryIn(card, entry.title)?.textContent),
-    company: cleanText(queryIn(card, entry.company)?.textContent),
+    title: elementText(queryIn(card, entry.title)),
+    company: elementText(queryIn(card, entry.company)),
     url: (href && cleanUrl(href, base)) || undefined,
-    appliedText: appliedEl ? cleanText(appliedEl.textContent) : undefined,
+    appliedText: appliedEl ? elementText(appliedEl) : undefined,
   };
 }

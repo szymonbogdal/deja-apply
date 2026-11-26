@@ -1,4 +1,4 @@
-import { cleanText, queryAll } from '../extract/dom';
+import { elementText, queryAll } from '../extract/dom';
 import { generatedClasses } from './generated';
 import { searchSelector, type Evaluation } from './search';
 import { elementCandidates } from './steps';
@@ -12,8 +12,7 @@ function cardIndex(cards: Element[]): Map<Element, number> {
   return index;
 }
 
-const textOf = (el: Element) => cleanText(el.textContent);
-const sameText = (a: Element, b: Element) => textOf(a) === textOf(b);
+const sameText = (a: Element, b: Element) => elementText(a) === elementText(b);
 
 type Verdict = 'read' | 'wrong' | 'missed' | 'guessed' | 'empty';
 
@@ -25,7 +24,7 @@ function verdict(texts: string[], pick: Element | undefined): Verdict {
   const [first, ...rest] = texts;
   if (pick) {
     if (first === undefined) return 'missed';
-    return first === textOf(pick) ? 'read' : 'wrong';
+    return first === elementText(pick) ? 'read' : 'wrong';
   }
   if (first === undefined) return 'empty';
   return rest.every((text) => text === first) ? 'read' : 'guessed';
@@ -44,7 +43,7 @@ function fieldReader(cards: Element[], picked: Element[], excluded: Element[]) {
     for (const el of queryAll(doc, selector)) {
       if (isExcluded(el)) return null;
       const i = index.get(el);
-      if (i !== undefined) texts[i]!.push(textOf(el));
+      if (i !== undefined) texts[i]!.push(elementText(el));
     }
     const verdicts = texts.map((cardTexts, i) => verdict(cardTexts, picks.get(i)));
     if (verdicts.includes('wrong')) return null;
