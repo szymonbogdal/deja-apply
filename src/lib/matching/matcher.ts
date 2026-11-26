@@ -10,7 +10,7 @@ import type {
   MatchThresholds,
   OfferData,
 } from './types';
-import { urlKey } from './url';
+import { cleanUrl, urlKey } from './url';
 
 export const DEFAULT_THRESHOLDS: MatchThresholds = { high: 0.8, low: 0.6 };
 
@@ -24,7 +24,10 @@ function companyPrefixMatch(a: string, b: string): boolean {
 }
 
 function summarize(app: Application): AppSummary {
-  return { id: app.id, company: app.company, title: app.title, status: app.status, appliedAt: app.appliedAt };
+  const { id, company, title, status, appliedAt } = app;
+  // Backups are imported as they are: only an http(s) address may become a link on the page.
+  const url = app.urls.find((u) => cleanUrl(u));
+  return { id, company, title, status, appliedAt, ...(url && { url }) };
 }
 
 const LEVEL_RANK: Record<MatchLevel, number> = { 'same-offer': 3, 'likely-same': 2, 'same-company': 1 };

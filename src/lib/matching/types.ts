@@ -42,6 +42,7 @@ export interface AppSummary {
   title: string;
   status: Status;
   appliedAt: CalendarDate;
+  url?: string;
 }
 
 export interface MatchResult {
