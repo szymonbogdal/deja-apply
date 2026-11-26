@@ -1,5 +1,12 @@
 import { UI_ATTR } from '@/lib/extract/dom';
-import { formatAppliedDate, MATCH_LABELS, MATCH_SYMBOLS, matchDetails, STATUS_LABELS } from '@/lib/matching/describe';
+import {
+  formatAppliedDate,
+  MATCH_LABELS,
+  MATCH_SYMBOLS,
+  matchDetails,
+  OPEN_OFFER_HINT,
+  STATUS_LABELS,
+} from '@/lib/matching/describe';
 import type { MatchResult } from '@/lib/matching/types';
 import { HOST_DISPLAY } from '../own-ui';
 
@@ -21,6 +28,8 @@ const CSS = `
 .text div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .label { font-weight: 600; }
 .offer { color: #4b5563; }
+a.offer { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; cursor: pointer; }
+a.offer:hover { color: #111827; }
 button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
 .save { padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
 .save:hover { background: #1d4ed8; }
@@ -55,13 +64,25 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+function offerLine(result: MatchResult): HTMLElement {
+  const { best } = result;
+  const text = `${best.company} · ${best.title}`;
+  if (!best.url || result.level === 'same-offer') return element('div', 'offer', text);
+  const link = element('a', 'offer', text);
+  link.href = best.url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.title = `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}`;
+  return link;
+}
+
 function matchSummary(result: MatchResult): HTMLElement {
   const { best } = result;
   const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
   const text = element('div', 'text');
   text.append(
     element('div', 'label', `${MATCH_LABELS[result.level]} · ${formatAppliedDate(best.appliedAt)}${status}`),
-    element('div', 'offer', `${best.company} · ${best.title}`),
+    offerLine(result),
   );
   text.title = matchDetails(result);
   return text;

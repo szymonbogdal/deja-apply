@@ -196,6 +196,20 @@ describe('Matcher best application', () => {
     ]).match({ company: 'Acme', title: 'PHP Developer' });
     expect(m?.best.id).toBe('new');
   });
+
+  it.each([
+    [
+      ['https://justjoin.it/job-offer/acme-php', 'https://nofluffjobs.com/pl/job/php-acme'],
+      'https://justjoin.it/job-offer/acme-php',
+    ],
+    [['javascript:alert(1)', 'https://justjoin.it/job-offer/acme-php'], 'https://justjoin.it/job-offer/acme-php'],
+    [['javascript:alert(1)', 'not a url'], undefined],
+    [[], undefined],
+  ])('links the best application to its first web address: %j', (urls, expected) => {
+    const m = matcher([app('Acme', 'Java Developer', { urls })]).match({ company: 'Acme', title: 'PHP Developer' });
+    expect(m?.level).toBe('same-company');
+    expect(m?.best.url).toBe(expected);
+  });
 });
 
 describe('Matcher companies', () => {

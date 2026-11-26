@@ -22,6 +22,8 @@ export const MATCH_SYMBOLS: Record<MatchLevel, string> = {
   'same-company': '•',
 };
 
+export const OPEN_OFFER_HINT = 'Click to open the offer you applied to.';
+
 const DETAILS_APPS = 8;
 
 export function formatAppliedDate(date: CalendarDate, now = new Date()): string {
