@@ -1,5 +1,5 @@
 import { CLOSEST_PREFIX, type PortalEntry } from '../config/portals';
-import { cleanUrl } from '../matching/url';
+import { cleanUrl, urlKey } from '../matching/url';
 import { cleanText, queryAll } from './dom';
 
 export interface CardData {
@@ -23,42 +23,46 @@ function hrefOf(el: Element | null): string | null {
 
 function offerKey(el: Element, base: string): string | null {
   const href = hrefOf(el);
-  if (!href) return null;
-  try {
-    const url = new URL(href, base);
-    return url.origin + url.pathname;
-  } catch {
-    return null;
-  }
+  return href ? urlKey(href, base) : null;
 }
 
-function closestCards(root: Document | Element, selector: string, entry: PortalEntry, base: string): Element[] {
-  const doc = root.nodeType === Node.DOCUMENT_NODE ? (root as Document) : (root as Element).ownerDocument;
-  const boundary = root === doc ? doc.body : (root as Element);
-  const isTop = (el: Element) => !el.parentElement || el.parentElement === boundary || el === doc.documentElement;
-  const anchors = queryAll(root, selector);
-  const keys = anchors.map((a, i) => offerKey(a, base) ?? `#${i}`);
-  const onlyOneOffer = new Set(keys).size === 1;
-  const holdsOtherOffer = (container: Element, key: string) =>
-    anchors.some((a, i) => keys[i] !== key && container.contains(a));
+const outermost = (cards: Element[]) =>
+  cards.filter((card) => !cards.some((other) => other !== card && other.contains(card)));
 
+/** Climbs from each link to its largest ancestor that holds no link to another offer. */
+export function cardsAroundLinks(links: Element[], boundary: Element, base: string): Element[] {
+  const keys = links.map((link, i) => offerKey(link, base) ?? `#${i}`);
+  const holdsOtherOffer = (container: Element, key: string) =>
+    links.some((link, i) => keys[i] !== key && container.contains(link));
   const cards = new Set<Element>();
-  anchors.forEach((anchor, i) => {
-    let card = anchor;
-    while (!isTop(card) && !holdsOtherOffer(card.parentElement!, keys[i]!)) card = card.parentElement!;
-    if (onlyOneOffer) {
-      // Nothing stopped the climb at the body, so take the smallest ancestor with title and company.
-      let small: Element | null = anchor;
-      while (small && small !== boundary && !(queryIn(small, entry.title) && queryIn(small, entry.company))) {
-        small = small.parentElement;
-      }
-      if (!small || small === boundary) return;
-      card = small;
+  links.forEach((link, i) => {
+    let card = link;
+    while (card.parentElement && card.parentElement !== boundary && !holdsOtherOffer(card.parentElement, keys[i]!)) {
+      card = card.parentElement;
     }
     cards.add(card);
   });
-  const list = [...cards];
-  return list.filter((card) => !list.some((other) => other !== card && other.contains(card)));
+  return outermost([...cards]);
+}
+
+/** Nothing stops the climb on a page with a single offer, so take the smallest ancestor with title and company. */
+function singleOfferCards(links: Element[], boundary: Element, entry: PortalEntry): Element[] {
+  const cards = links.map((link) => {
+    let card: Element | null = link;
+    while (card && card !== boundary && !(queryIn(card, entry.title) && queryIn(card, entry.company))) {
+      card = card.parentElement;
+    }
+    return card === boundary ? null : card;
+  });
+  return outermost(cards.filter((card) => card !== null));
+}
+
+function closestCards(root: Document | Element, selector: string, entry: PortalEntry, base: string): Element[] {
+  const boundary = root.nodeType === Node.DOCUMENT_NODE ? (root as Document).body : (root as Element);
+  const links = queryAll(root, selector);
+  const offers = new Set(links.map((link, i) => offerKey(link, base) ?? `#${i}`));
+  if (offers.size === 1) return singleOfferCards(links, boundary, entry);
+  return cardsAroundLinks(links, boundary, base);
 }
 
 export function findCards(root: Document | Element, entry: PortalEntry, base: string): Element[] {
