@@ -3,8 +3,11 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detectList } from '@/lib/detect/detect';
+import { listSelectors, BUILTIN_PORTALS } from '@/lib/config/portals';
+import { findCards, readCard } from '@/lib/extract/cards';
 import { cleanText } from '@/lib/extract/dom';
-import { fieldSelector } from '@/lib/selectors/fields';
+import { extractPageOffer } from '@/lib/extract/offer';
+import { fieldSelector, markerSelector, pageFieldSelector } from '@/lib/selectors/fields';
 
 function load(html: string) {
   document.open();
@@ -225,5 +228,118 @@ describe('cards built in two ways', () => {
     document.body.innerHTML = `<ul>${[1, 2, 3].map((i) => `<a class="offer" href="/job/${i}">Developer ${i}</a>`).join('')}</ul>`;
     const all = [...document.querySelectorAll('a')];
     expect(fieldSelector(all, [all[0]!])).toBe("a[href*='/job/']");
+  });
+});
+
+describe('markerSelector', () => {
+  const read = (cards: Element[], selector: string | null) =>
+    cards.map((card) => (selector ? (card.querySelector(selector)?.textContent ?? null) : null));
+
+  it('pracuj.pl: the marker shown to a logged-in user, on the cards that have it only (2026-11-25)', () => {
+    load(fixture('pracuj-list.html'));
+    const base = 'https://it.pracuj.pl/praca?et=17%2C4&sc=0&itth=40';
+    const pracuj = listSelectors(BUILTIN_PORTALS['pracuj.pl']!)!;
+    const cards = findCards(document, pracuj, base);
+    const marker = '<div class="offer-tile_s5CP-" data-test="applied-text"><span>Zaaplikowano</span><svg></svg></div>';
+    for (const i of [2, 5]) cards[i]!.querySelector(pracuj.title)!.insertAdjacentHTML('afterend', marker);
+    const selector = markerSelector(cards, [cards[2]!.querySelector('[data-test="applied-text"] span')!]);
+    expect(selector).toBe("[data-test='applied-text']");
+    expect(cards.map((card) => readCard(card, { ...pracuj, applied: selector! }, base).appliedText)).toEqual(
+      cards.map((_, i) => ([2, 5].includes(i) ? 'Zaaplikowano' : undefined)),
+    );
+  });
+
+  it.each([
+    [
+      'by its place next to another text, never by a place that other cards fill with something else',
+      (i: number) => `<h3>Developer ${i}</h3><p>Acme</p><span>Applied ${i}.11</span><div><span>Remote</span></div>`,
+      (i: number) => `<h3>Developer ${i}</h3><p>Acme</p><div><span>Remote</span></div>`,
+      'p + span',
+    ],
+    [
+      'by its label when it is an icon',
+      (i: number) => `<h3>Developer ${i}</h3><svg aria-label="Applied" class="icon"></svg>`,
+      (i: number) => `<h3>Developer ${i}</h3><svg aria-label="Save" class="icon"></svg>`,
+      "[aria-label='Applied']",
+    ],
+    [
+      'whatever date follows the word',
+      (i: number) => `<h3>Developer ${i}</h3><em>Zaaplikowano ${i + 1}.10.2026</em>`,
+      (i: number) => `<h3>Developer ${i}</h3>`,
+      'em',
+    ],
+  ])('finds the marker %s', (_, applied, other, expected) => {
+    const cards = list(applied, 3, other, 3);
+    const selector = markerSelector(cards, [cards[1]!.querySelector('span, svg, em')!]);
+    expect(selector).toBe(expected);
+    expect(read(cards, selector).map((text) => text !== null)).toEqual([true, true, true, false, false, false]);
+  });
+
+  it('none when the only selectors that find the marker find other texts too', () => {
+    const cards = list(
+      (i) => `<h3>Developer ${i}</h3><span>Acme</span><span>Applied</span>`,
+      2,
+      (i) => `<h3>Developer ${i}</h3><span>Acme</span><span>Remote</span>`,
+      2,
+    );
+    expect(markerSelector(cards, [cards[0]!.querySelectorAll('span')[1]!])).toBeNull();
+  });
+
+  it('skips an element the user excluded, though it says the same word', () => {
+    const cards = list(
+      (i) => `<h3>Developer ${i}</h3><b>Applied</b>`,
+      3,
+      (i) => `<h3>Developer ${i}</h3><p>Promoted</p><b>Applied before? See our tips</b>`,
+      1,
+    );
+    const picked = [cards[0]!.querySelector('b')!];
+    expect(markerSelector(cards, picked)).toBe('b');
+    expect(markerSelector(cards, picked, [cards[3]!.querySelector('b')!])).toBe('h3 + b');
+  });
+
+  it.each([
+    ['an icon without any text or label', '<svg class="applied"></svg>', 'svg'],
+    ['an element outside the cards', '', 'nav a'],
+  ])('none for %s', (_, marker, picked) => {
+    const cards = list((i) => `<h3>Developer ${i}</h3>${marker}`);
+    expect(markerSelector(cards, [document.querySelector(picked)!])).toBeNull();
+  });
+});
+
+describe('pageFieldSelector: offer pages (fixtures)', () => {
+  it('pracuj.pl: the test attributes of the title and the employer', () => {
+    load(fixture('pracuj-offer.html'));
+    expect(pageFieldSelector(document.querySelector('h1')!)).toBe("[data-test='text-positionName']");
+    expect(pageFieldSelector(document.querySelector('h2')!)).toBe("[data-test='text-employerName']");
+  });
+
+  it('justjoin.it: fields that read the visible offer, not the one the page keeps hidden (2026-11-25)', () => {
+    load(fixture('justjoin-offer.html'));
+    const visible = [...document.querySelectorAll('main')].find((main) => main.checkVisibility())!;
+    const title = pageFieldSelector(visible.querySelector('h1')!)!;
+    const company = pageFieldSelector(visible.querySelector('h2')!)!;
+    expect({ title, company }).toEqual({ title: 'h1', company: 'h2' });
+    const entry = { offer: { title, company } };
+    expect(extractPageOffer(document, entry)).toEqual({
+      title: 'Senior Fullstack PHP Developer',
+      company: 'P&P Solutions',
+    });
+  });
+
+  it('prefers a selector that matches the picked element alone', () => {
+    load(
+      '<body><main><h2>About</h2><div class="employer"><h2>Acme</h2><a href="/acme">Website</a></div></main></body>',
+    );
+    expect(pageFieldSelector(document.querySelector('.employer h2')!)).toBe('.employer > h2');
+  });
+
+  it('a logo, read by its alternative text', () => {
+    load('<body><h1>QA</h1><img class="logo" src="acme.png" alt="Acme"></body>');
+    expect(pageFieldSelector(document.querySelector('img')!)).toBe('.logo');
+  });
+
+  it('none for an element without text', () => {
+    load('<body><h1>QA</h1><div class="logo"></div></body>');
+    expect(pageFieldSelector(document.querySelector('.logo')!)).toBeNull();
   });
 });

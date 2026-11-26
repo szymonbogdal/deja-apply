@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
-import { createApplication, deleteApplication } from '@/lib/db/applications';
+import { createApplication, deleteApplication, listApplications } from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
@@ -80,6 +80,13 @@ export default defineBackground(() => {
       const [result = null] = await matchOffers(db, [offer], await thresholds());
       if (sender.tab?.id !== undefined) await showMatchOnIcon(sender.tab.id, result);
       return result;
+    },
+    listCompanies: async () => [...new Set((await listApplications(db)).map((app) => app.company))],
+    // A content script cannot ask for a permission: the Sites tab of the options can, with one click.
+    openSiteAccess: async ({ domain }) => {
+      if (coveredByBuiltIn(domain) || (await hasHostAccess(domain))) return true;
+      await browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}#sites` });
+      return false;
     },
   });
 

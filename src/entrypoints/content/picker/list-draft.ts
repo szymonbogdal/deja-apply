@@ -1,0 +1,135 @@
+import { CLOSEST_PREFIX, type ListSelectors } from '@/lib/config/portals';
+import { detectList } from '@/lib/detect/detect';
+import { entryFromDetection, listAroundTitles } from '@/lib/detect/entry';
+import type { Confidence } from '@/lib/detect/types';
+import { fieldElement, findCards, readCard, type CardData } from '@/lib/extract/cards';
+import { fieldSelector, markerSelector } from '@/lib/selectors/fields';
+
+export type ListField = 'title' | 'company' | 'applied';
+
+interface Field {
+  selector?: string;
+  picked: Element[];
+  excluded: Element[];
+  proposed?: boolean;
+}
+
+type Proposal = Partial<ListSelectors> & { card: string };
+
+const FIELDS: ListField[] = ['title', 'company', 'applied'];
+
+const CONFIDENCE_ORDER: Confidence[] = ['low', 'medium', 'high'];
+
+export class ListDraft {
+  private card = '';
+  private link?: string;
+  private cards: Element[] = [];
+  private fields: Record<ListField, Field> = {
+    title: { picked: [], excluded: [] },
+    company: { picked: [], excluded: [] },
+    applied: { picked: [], excluded: [] },
+  };
+
+  private constructor(
+    private base: string,
+    proposal: Proposal | null,
+    readonly confidence: Confidence | null,
+  ) {
+    if (!proposal) return;
+    this.card = proposal.card;
+    this.link = proposal.link;
+    this.cards = findCards(document, { title: '', company: '', ...proposal }, base);
+    for (const field of FIELDS) {
+      const selector = proposal[field];
+      if (selector) this.fields[field] = { selector, picked: this.read(field, selector), excluded: [], proposed: true };
+    }
+  }
+
+  static fromPage(base: string, current: ListSelectors | null, knownCompanies: string[]): ListDraft {
+    if (current) {
+      const draft = new ListDraft(base, current, null);
+      if (draft.offers().length > 0) return draft;
+    }
+    const detection = detectList(document, base, knownCompanies);
+    const proposal = detection && entryFromDetection(detection, base);
+    if (!detection || !proposal) return new ListDraft(base, null, null);
+    const levels = Object.values(detection.confidence).map((level) => CONFIDENCE_ORDER.indexOf(level ?? 'low'));
+    return new ListDraft(base, proposal, CONFIDENCE_ORDER[Math.min(...levels)]!);
+  }
+
+  cardElements(): Element[] {
+    return this.cards;
+  }
+
+  read(field: ListField, selector = this.fields[field].selector): Element[] {
+    return selector ? this.cards.map((card) => fieldElement(card, selector)).filter((el) => el !== null) : [];
+  }
+
+  offers(): CardData[] {
+    const selectors = this.selectors();
+    return this.cards.map((card) => readCard(card, selectors, this.base)).filter((offer) => offer.title);
+  }
+
+  /**
+   * A click on what the field reads leaves it out. A click elsewhere in a card picks it, even if left out before: in
+   * place of a proposal, or of the user's pick in that card. A title outside the cards adds the list around it.
+   * Returns why nothing changed.
+   */
+  click(field: ListField, el: Element): string | null {
+    const current = this.fields[field];
+    const hit = this.read(field).find((read) => read === el || read.contains(el));
+    if (hit) {
+      current.excluded.push(hit);
+      current.picked = current.picked.filter((pick) => !hit.contains(pick) && !pick.contains(hit));
+      return this.update(field) ? null : 'Nothing else reads this field now: pick the right element.';
+    }
+    current.excluded = current.excluded.filter((other) => !other.contains(el) && !el.contains(other));
+    const outside = !this.cards.some((card) => card.contains(el));
+    if (outside) {
+      if (field !== 'title') return 'Pick it inside one of the offers outlined in blue.';
+      const list = listAroundTitles([...current.picked, el], this.base);
+      if (!list) return 'No link to an offer found around this text. Pick the title of an offer.';
+      this.card = `${CLOSEST_PREFIX}${list.link}`;
+      this.link = list.link;
+      this.cards = list.cards;
+    }
+    const card = this.cards.find((c) => c.contains(el));
+    if (current.proposed && !outside) current.picked = [];
+    current.picked = [...current.picked.filter((pick) => !card?.contains(pick)), el];
+    current.proposed = current.proposed && outside;
+    for (const other of outside ? FIELDS.filter((f) => f !== field) : []) this.update(other);
+    return this.update(field) ? null : 'No selector reads this element in the offers. Try a wider outline (↑).';
+  }
+
+  entry(): ListSelectors | null {
+    const { title, company, applied } = this.fields;
+    if (!title.selector || !company.selector) return null;
+    return {
+      card: this.card,
+      title: title.selector,
+      company: company.selector,
+      ...(this.link && { link: this.link }),
+      ...(applied.selector && { applied: applied.selector }),
+    };
+  }
+
+  private selectors(): ListSelectors {
+    const { title, company, applied } = this.fields;
+    return {
+      card: this.card,
+      link: this.link,
+      title: title.selector ?? '',
+      company: company.selector ?? '',
+      applied: applied.selector,
+    };
+  }
+
+  private update(field: ListField): boolean {
+    const current = this.fields[field];
+    current.picked = current.picked.filter((pick) => this.cards.some((card) => card.contains(pick)));
+    const select = field === 'applied' ? markerSelector : fieldSelector;
+    current.selector =
+      current.picked.length > 0 ? (select(this.cards, current.picked, current.excluded) ?? undefined) : undefined;
+    return current.selector !== undefined;
+  }
+}

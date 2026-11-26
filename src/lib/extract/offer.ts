@@ -1,6 +1,6 @@
 import type { PortalEntry } from '../config/portals';
 import type { OfferData } from '../matching/types';
-import { cleanText, queryAll } from './dom';
+import { cleanText, elementText, queryAll } from './dom';
 
 type JsonObject = Record<string, unknown>;
 
@@ -53,7 +53,7 @@ function readJsonLd(doc: Document): OfferData | null {
 }
 
 function visibleText(doc: Document, selector: string): string {
-  return cleanText(queryAll(doc, selector).find((el) => el.checkVisibility())?.textContent);
+  return elementText(queryAll(doc, selector).find((el) => el.checkVisibility()));
 }
 
 /**
