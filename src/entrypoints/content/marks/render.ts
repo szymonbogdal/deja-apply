@@ -1,5 +1,5 @@
 import { UI_ATTR } from '@/lib/extract/dom';
-import { formatAppliedDate, matchDetails, STATUS_LABELS } from '@/lib/matching/describe';
+import { formatAppliedDate, matchDetails, OPEN_OFFER_HINT, STATUS_LABELS } from '@/lib/matching/describe';
 import type { MatchLevel, MatchResult } from '@/lib/matching/types';
 import { HOST_DISPLAY } from '../own-ui';
 
@@ -24,6 +24,8 @@ const SHADOW_CSS = `
 .wrap { display: flex; gap: 4px; align-items: center; font: 600 12px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .badge { display: inline-flex; max-width: 340px; padding: 3px 8px; border-radius: 999px; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); white-space: nowrap; cursor: help; }
 .badge span { overflow: hidden; text-overflow: ellipsis; }
+a.badge { text-decoration: none; cursor: pointer; }
+a.badge:hover span { text-decoration: underline; }
 .same-offer { background: #16a34a; }
 .likely-same { background: #d97706; }
 .same-company { background: #2563eb; }
@@ -39,13 +41,26 @@ function badgeText(result: MatchResult): string {
   const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
   const texts: Record<MatchLevel, () => string> = {
     'same-offer': () => `✓ Applied ${date}${status}`,
-    'likely-same': () => `? Possibly the same offer · ${date}`,
+    'likely-same': () => `? Possibly the same offer · ${date}: ${best.title}`,
     'same-company': () => {
       const more = result.companyApps.length > 1 ? ` (+${result.companyApps.length - 1})` : '';
-      return `Applied here ${date}: ${best.title}${more}`;
+      return `• Applied to this company · ${date}: ${best.title}${more}`;
     },
   };
   return texts[result.level]();
+}
+
+function badge(result: MatchResult): HTMLElement {
+  const url = result.level === 'same-offer' ? undefined : result.best.url;
+  const el = url
+    ? Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener noreferrer' })
+    : document.createElement('div');
+  el.className = `badge ${result.level}`;
+  const text = document.createElement('span');
+  text.textContent = badgeText(result);
+  el.append(text);
+  el.title = url ? `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}` : matchDetails(result);
+  return el;
 }
 
 interface Action {
@@ -142,13 +157,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
   shadow.append(style, wrap);
 
   if (result) {
-    const badge = document.createElement('div');
-    badge.className = `badge ${result.level}`;
-    const text = document.createElement('span');
-    text.textContent = badgeText(result);
-    badge.append(text);
-    badge.title = matchDetails(result);
-    wrap.append(badge);
+    wrap.append(badge(result));
   }
   if (onSave) {
     wrap.append(
@@ -177,7 +186,10 @@ export function renderMark(card: Element, signature: string, result: MatchResult
   for (const type of ['click', 'auxclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart']) {
     host.addEventListener(type, (event) => {
       event.stopPropagation();
-      if (type === 'click' || type === 'auxclick') event.preventDefault();
+      const ownLink = event
+        .composedPath()
+        .some((target) => target instanceof HTMLAnchorElement && shadow.contains(target));
+      if ((type === 'click' || type === 'auxclick') && !ownLink) event.preventDefault();
     });
   }
   card.append(host);
