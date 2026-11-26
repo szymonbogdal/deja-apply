@@ -39,7 +39,8 @@ function canonicalJson(value: unknown): string {
   return `{${fields.join(',')}}`;
 }
 
-const sameContent = (a: LocalEntry, b: LocalEntry) => canonicalJson(withoutBase(a)) === canonicalJson(withoutBase(b));
+export const sameContent = (a: LocalEntry, b: LocalEntry) =>
+  canonicalJson(withoutBase(a)) === canonicalJson(withoutBase(b));
 
 /** FNV-1a over the entry with sorted keys, so reordering fields in the JSON file does not count as a change. */
 function entryHash(entry: PortalEntry): string {

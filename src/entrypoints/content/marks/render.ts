@@ -1,6 +1,7 @@
 import { UI_ATTR } from '@/lib/extract/dom';
 import { formatAppliedDate, matchDetails, STATUS_LABELS } from '@/lib/matching/describe';
 import type { MatchLevel, MatchResult } from '@/lib/matching/types';
+import { HOST_DISPLAY } from '../own-ui';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.
 const SIG_ATTR = 'data-deja-apply-sig';
@@ -132,8 +133,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
   host.setAttribute(UI_ATTR, '');
   // Inline and !important against the portal's styles. Top left keeps clear of the portals' icons on the right;
   // the z-index is above a card's overlay link (justjoin.it) but below sticky page headers.
-  host.style.cssText =
-    'all: initial !important; position: absolute !important; z-index: 5 !important; top: 0 !important; left: 12px !important; transform: translateY(-50%) !important; display: block !important; max-width: calc(100% - 24px) !important;';
+  host.style.cssText = `all: initial !important; position: absolute !important; z-index: 5 !important; top: 0 !important; left: 12px !important; transform: translateY(-50%) !important; ${HOST_DISPLAY} max-width: calc(100% - 24px) !important;`;
   const shadow = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = SHADOW_CSS;

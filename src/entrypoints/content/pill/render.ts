@@ -1,6 +1,7 @@
 import { UI_ATTR } from '@/lib/extract/dom';
 import { formatAppliedDate, MATCH_LABELS, MATCH_SYMBOLS, matchDetails, STATUS_LABELS } from '@/lib/matching/describe';
 import type { MatchResult } from '@/lib/matching/types';
+import { HOST_DISPLAY } from '../own-ui';
 
 const PILL_ATTR = 'data-deja-apply-pill';
 
@@ -138,8 +139,7 @@ function pillHost(): HTMLElement {
   const host = document.createElement('div');
   host.setAttribute(UI_ATTR, '');
   host.setAttribute(PILL_ATTR, '');
-  host.style.cssText =
-    'all: initial !important; position: fixed !important; z-index: 2147483646 !important; right: 16px !important; bottom: 16px !important; display: block !important;';
+  host.style.cssText = `all: initial !important; position: fixed !important; z-index: 2147483646 !important; right: 16px !important; bottom: 16px !important; ${HOST_DISPLAY}`;
   host.attachShadow({ mode: 'open' });
   document.documentElement.append(host);
   return host;

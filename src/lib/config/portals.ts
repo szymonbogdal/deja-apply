@@ -26,16 +26,28 @@ export const BUILTIN_PORTALS: PortalConfig = builtinPortals;
 export const listSelectors = (entry: PortalEntry | null): ListSelectors | null =>
   entry?.card === undefined ? null : entry;
 
-export function findPortal(config: PortalConfig, hostname: string): PortalEntry | null {
+function portalDomain(config: PortalConfig, hostname: string): string | null {
   const host = hostname.toLowerCase().replace(/\.$/, '');
-  let best: { domain: string; entry: PortalEntry } | null = null;
-  for (const [domain, entry] of Object.entries(config)) {
+  let best: string | null = null;
+  for (const domain of Object.keys(config)) {
     const key = domain.toLowerCase();
     const matches = host === key || host.endsWith(`.${key}`);
-    if (matches && (!best || key.length > best.domain.length)) best = { domain: key, entry };
+    if (matches && (best === null || key.length > best.length)) best = domain;
   }
-  return best?.entry ?? null;
+  return best;
 }
+
+export function findPortal(config: PortalConfig, hostname: string): PortalEntry | null {
+  const domain = portalDomain(config, hostname);
+  return domain === null ? null : config[domain]!;
+}
+
+export const siteDomain = (config: PortalConfig, hostname: string) =>
+  portalDomain(config, hostname) ??
+  hostname
+    .toLowerCase()
+    .replace(/\.$/, '')
+    .replace(/^www\./, '');
 
 /** The manifest grants access to these domains, so only other domains need a permission and a registered script. */
 export const coveredByBuiltIn = (domain: string) => findPortal(BUILTIN_PORTALS, domain) !== null;

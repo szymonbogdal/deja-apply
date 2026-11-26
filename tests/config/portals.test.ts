@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PORTALS, findPortal, type PortalEntry } from '@/lib/config/portals';
+import { BUILTIN_PORTALS, findPortal, siteDomain, type PortalEntry } from '@/lib/config/portals';
 
 const entry = (name: string): PortalEntry => ({ card: `.${name}`, title: 'h3', company: 'p' });
 
@@ -45,5 +45,19 @@ describe('findPortal', () => {
   it('uses the built-in entry on both pracuj.pl lists', () => {
     expect(findPortal(BUILTIN_PORTALS, 'it.pracuj.pl')).toBe(BUILTIN_PORTALS['pracuj.pl']);
     expect(findPortal(BUILTIN_PORTALS, 'www.pracuj.pl')).toBe(BUILTIN_PORTALS['pracuj.pl']);
+  });
+});
+
+describe('siteDomain', () => {
+  it.each([
+    ['the key of the entry that covers the host', 'www.pracuj.pl', 'pracuj.pl'],
+    ['the longest key', 'a.it.pracuj.pl', 'it.pracuj.pl'],
+    ['the key whatever the case of the host', 'JOBS.Example.co.uk.', 'example.co.uk'],
+    ['a new host without "www."', 'www.nofluffjobs.com', 'nofluffjobs.com'],
+    ['a new host, whole', 'pl.indeed.com', 'pl.indeed.com'],
+    ['a new host in lower case', 'Bulldogjob.PL', 'bulldogjob.pl'],
+    ['"www" only at the start', 'jobs.www.example.com', 'jobs.www.example.com'],
+  ])('%s', (_, host, domain) => {
+    expect(siteDomain(config, host)).toBe(domain);
   });
 });

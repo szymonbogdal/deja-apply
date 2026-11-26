@@ -7,7 +7,9 @@ type BackgroundRequest =
   | { type: 'importMarkers'; offers: MarkedOffer[] }
   | { type: 'saveOffer'; offer: OfferData }
   | { type: 'deleteApplication'; id: string }
-  | { type: 'checkPage'; offer: OfferData };
+  | { type: 'checkPage'; offer: OfferData }
+  | { type: 'listCompanies' }
+  | { type: 'openSiteAccess'; domain: string };
 
 interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
@@ -15,35 +17,62 @@ interface BackgroundResponses {
   saveOffer: string;
   deleteApplication: void;
   checkPage: MatchResult | null;
+  listCompanies: string[];
+  openSiteAccess: boolean;
+}
+
+type TabRequest = { type: 'openPicker' };
+
+interface TabResponses {
+  openPicker: void;
 }
 
 type Envelope<T> = { ok: true; data: T } | { ok: false; error: string };
 
-export async function sendToBackground<T extends BackgroundRequest>(
-  request: T,
-): Promise<BackgroundResponses[T['type']]> {
-  const response = (await browser.runtime.sendMessage(request)) as Envelope<BackgroundResponses[T['type']]> | undefined;
+function unwrap<T>(response: Envelope<T> | undefined): T {
   if (!response) throw new Error('No response from the extension.');
   if (!response.ok) throw new Error(response.error);
   return response.data;
 }
 
-type Handlers = {
-  [K in BackgroundRequest['type']]: (
-    request: Extract<BackgroundRequest, { type: K }>,
+export async function sendToBackground<T extends BackgroundRequest>(
+  request: T,
+): Promise<BackgroundResponses[T['type']]> {
+  return unwrap(await browser.runtime.sendMessage(request));
+}
+
+export async function sendToTab<T extends TabRequest>(tabId: number, request: T): Promise<TabResponses[T['type']]> {
+  return unwrap(await browser.tabs.sendMessage(tabId, request));
+}
+
+type Handlers<Request extends { type: string }, Responses extends Record<Request['type'], unknown>> = {
+  [K in Request['type']]: (
+    request: Extract<Request, { type: K }>,
     sender: Browser.runtime.MessageSender,
-  ) => Promise<BackgroundResponses[K]>;
+  ) => Promise<Responses[K]>;
 };
 
-export function handleBackgroundRequests(handlers: Handlers): void {
-  browser.runtime.onMessage.addListener((request: BackgroundRequest, sender, sendResponse) => {
+function handle<Request extends { type: string }>(handlers: Record<string, unknown>): () => void {
+  const listener = (
+    request: Request,
+    sender: Browser.runtime.MessageSender,
+    sendResponse: (response: Envelope<unknown>) => void,
+  ) => {
     const handler = handlers[request?.type] as
-      ((request: BackgroundRequest, sender: Browser.runtime.MessageSender) => Promise<unknown>) | undefined;
+      ((request: Request, sender: Browser.runtime.MessageSender) => Promise<unknown>) | undefined;
     if (!handler) return false;
     handler(request, sender).then(
       (data) => sendResponse({ ok: true, data }),
       (error: unknown) => sendResponse({ ok: false, error: error instanceof Error ? error.message : String(error) }),
     );
     return true;
-  });
+  };
+  browser.runtime.onMessage.addListener(listener);
+  return () => browser.runtime.onMessage.removeListener(listener);
 }
+
+export function handleBackgroundRequests(handlers: Handlers<BackgroundRequest, BackgroundResponses>): void {
+  handle<BackgroundRequest>(handlers);
+}
+
+export const handleTabRequests = (handlers: Handlers<TabRequest, TabResponses>) => handle<TabRequest>(handlers);

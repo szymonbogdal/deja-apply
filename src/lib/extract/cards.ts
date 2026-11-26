@@ -9,7 +9,7 @@ export interface CardData {
   appliedText?: string;
 }
 
-function queryIn(container: Element, selector: string | undefined): Element | null {
+export function fieldElement(container: Element, selector: string | undefined): Element | null {
   if (!selector) return null;
   if (container.matches(selector)) return container;
   return queryAll(container, selector)[0] ?? null;
@@ -49,7 +49,7 @@ export function cardsAroundLinks(links: Element[], boundary: Element, base: stri
 function singleOfferCards(links: Element[], boundary: Element, entry: ListSelectors): Element[] {
   const cards = links.map((link) => {
     let card: Element | null = link;
-    while (card && card !== boundary && !(queryIn(card, entry.title) && queryIn(card, entry.company))) {
+    while (card && card !== boundary && !(fieldElement(card, entry.title) && fieldElement(card, entry.company))) {
       card = card.parentElement;
     }
     return card === boundary ? null : card;
@@ -74,12 +74,12 @@ export function findCards(root: Document | Element, entry: ListSelectors, base: 
 }
 
 export function readCard(card: Element, entry: ListSelectors, base: string): CardData {
-  const linkEl = queryIn(card, entry.link) ?? (card.matches('a[href]') ? card : null);
+  const linkEl = fieldElement(card, entry.link) ?? (card.matches('a[href]') ? card : null);
   const href = hrefOf(linkEl);
-  const appliedEl = queryIn(card, entry.applied);
+  const appliedEl = fieldElement(card, entry.applied);
   return {
-    title: elementText(queryIn(card, entry.title)),
-    company: elementText(queryIn(card, entry.company)),
+    title: elementText(fieldElement(card, entry.title)),
+    company: elementText(fieldElement(card, entry.company)),
     url: (href && cleanUrl(href, base)) || undefined,
     appliedText: appliedEl ? elementText(appliedEl) : undefined,
   };

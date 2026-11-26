@@ -1,0 +1,366 @@
+import { mergePortals, sameContent, setLocalEntry } from '@/lib/config/layers';
+import {
+  BUILTIN_PORTALS,
+  findPortal,
+  listSelectors,
+  siteDomain,
+  type PortalConfig,
+  type PortalEntry,
+} from '@/lib/config/portals';
+import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
+import { elementText } from '@/lib/extract/dom';
+import { sendToBackground } from '@/platform/messages';
+import { loadLocalPortals, saveLocalPortals } from '@/platform/storage';
+import { Highlights, type HighlightKind } from './highlights';
+import { createPickerHost, type PickerHost } from './host';
+import { ListDraft, type ListField } from './list-draft';
+import { OfferDraft, type OfferField } from './offer-draft';
+import { renderPanel, type PanelAction, type PanelView } from './panel';
+import { Pointer } from './pointer';
+
+type Step =
+  | { name: 'loading' }
+  | { name: 'list' }
+  | { name: 'list-pick'; field: ListField }
+  | { name: 'offer' }
+  | { name: 'offer-pick'; field: OfferField }
+  | { name: 'saved'; list: boolean; otherDomain: string | null };
+
+type Note = NonNullable<PanelView['notes']>[number];
+
+const LIST_STEPS: { field: ListField; title: string; text: string }[] = [
+  { field: 'title', title: 'Job title', text: 'Click the job title in any offer.' },
+  { field: 'company', title: 'Company', text: 'Click the company name, or its logo, in any offer.' },
+  {
+    field: 'applied',
+    title: '“Applied” marker (optional)',
+    text: 'If the site marks offers you have applied to, click that marker on one of them. DejaApply imports those offers. Skip when there is none.',
+  },
+];
+
+const OFFER_STEPS: { field: OfferField; title: string; text: string }[] = [
+  { field: 'title', title: 'Job title', text: 'Click the job title of this offer.' },
+  { field: 'company', title: 'Company', text: 'Click the company name, or its logo.' },
+];
+
+const LIST_HINT = '↑ ↓ widen or narrow the outline · click something highlighted to leave it out · Esc cancels';
+const OFFER_HINT = '↑ ↓ widen or narrow the outline · Esc cancels';
+
+function offerDomain(urls: (string | undefined)[], domain: string, config: PortalConfig): string | null {
+  const counts = new Map<string, number>();
+  for (const url of urls) {
+    const host = url ? new URL(url).hostname : '';
+    if (host && host !== domain && !host.endsWith(`.${domain}`)) counts.set(host, (counts.get(host) ?? 0) + 1);
+  }
+  const [host, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? [];
+  if (!host || count! * 2 < urls.length || findPortal(config, host)) return null;
+  const other = siteDomain(config, host);
+  return isPortalDomain(other) ? other : null;
+}
+
+export class SitePicker {
+  private ui: PickerHost;
+  private highlights: Highlights;
+  private pointer: Pointer;
+  private step: Step = { name: 'loading' };
+  private domain = '';
+  private list: ListDraft | null = null;
+  private offer: OfferDraft | null = null;
+  private notes: Note[] = [];
+  private left = false;
+
+  constructor(private onClose: () => void) {
+    this.ui = createPickerHost();
+    this.highlights = new Highlights(this.ui.layer);
+    this.pointer = new Pointer({
+      onHover: (el) => this.highlights.set('hover', el ? [el] : []),
+      onPick: (el) => this.pick(el),
+      onCancel: () => this.close(),
+    });
+    this.render();
+  }
+
+  async open(): Promise<void> {
+    try {
+      const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
+      this.domain = siteDomain(config, location.hostname);
+      const current = config[this.domain] ?? null;
+      const known = await sendToBackground({ type: 'listCompanies' }).catch(() => []);
+      this.offer = new OfferDraft(current?.offer);
+      this.list = ListDraft.fromPage(location.href, listSelectors(current), known);
+    } catch (error) {
+      this.fail('Could not start', error);
+      return;
+    }
+    if (this.offer.offer()) this.go({ name: 'offer' });
+    else this.startList();
+  }
+
+  close(): void {
+    this.pointer.destroy();
+    this.highlights.destroy();
+    this.ui.remove();
+    this.onClose();
+  }
+
+  private startList(): void {
+    this.go(this.list!.offers().length > 0 ? { name: 'list' } : { name: 'list-pick', field: 'title' });
+  }
+
+  private startOffer(): void {
+    this.go(this.offer!.offer() ? { name: 'offer' } : { name: 'offer-pick', field: 'title' });
+  }
+
+  private fail(what: string, error: unknown): void {
+    this.notes = [{ text: `${what}: ${error instanceof Error ? error.message : String(error)}`, tone: 'err' }];
+    this.render();
+  }
+
+  private go(step: Step): void {
+    this.step = step;
+    this.notes = [];
+    this.render();
+  }
+
+  private pick(el: Element): void {
+    const { step } = this;
+    let error: string | null = null;
+    if (step.name === 'list-pick') error = this.list!.click(step.field, el);
+    else if (step.name === 'offer-pick') error = this.offer!.click(step.field, el);
+    this.notes = error ? [{ text: error, tone: 'err' }] : [];
+    this.render();
+  }
+
+  private render(): void {
+    const view = this.view();
+    const picking = this.step.name === 'list-pick' || this.step.name === 'offer-pick';
+    this.pointer.setPicking(picking);
+    this.ui.hideOwnUi(this.step.name !== 'saved');
+    this.ui.panel.classList.toggle('left', this.left);
+    renderPanel(
+      this.ui.panel,
+      { ...view, notes: [...(view.notes ?? []), ...this.notes] },
+      () => this.close(),
+      () => {
+        this.left = !this.left;
+        this.render();
+      },
+    );
+  }
+
+  private highlight(kinds: Partial<Record<HighlightKind, Element[]>>): HighlightKind[] {
+    this.highlights.clear();
+    for (const [kind, elements] of Object.entries(kinds)) this.highlights.set(kind as HighlightKind, elements);
+    return (Object.keys(kinds) as HighlightKind[]).filter((kind) => kinds[kind]!.length > 0);
+  }
+
+  private view(): PanelView {
+    const { step } = this;
+    switch (step.name) {
+      case 'loading':
+        return { title: 'Looking for offers…', actions: [] };
+      case 'list':
+        return this.listView();
+      case 'list-pick':
+        return this.listPickView(step.field);
+      case 'offer':
+        return this.offerView();
+      case 'offer-pick':
+        return this.offerPickView(step.field);
+      case 'saved':
+        return this.savedView(step.list, step.otherDomain);
+    }
+  }
+
+  private builtInNote(): Note[] {
+    return this.domain in BUILTIN_PORTALS
+      ? [
+          {
+            text: 'Your version replaces the built-in one; the options tell you when the built-in one changes.',
+            tone: 'warn',
+          },
+        ]
+      : [];
+  }
+
+  private listView(): PanelView {
+    const list = this.list!;
+    const offers = list.offers();
+    const legend = this.highlight({
+      card: list.cardElements(),
+      title: list.read('title'),
+      company: list.read('company'),
+      applied: list.read('applied'),
+    });
+    const notes: Note[] = [];
+    if (list.confidence === 'low') notes.push({ text: 'Not sure this is the list of offers: check it.', tone: 'warn' });
+    if (!list.read('company').length) notes.push({ text: 'No company name found: pick it by hand.', tone: 'warn' });
+    return {
+      title: 'Offers on this page',
+      text: `Found ${offers.length} offers. Check that the highlighted titles and companies are right.`,
+      notes: [...notes, ...this.builtInNote()],
+      legend,
+      offers,
+      actions: [
+        { label: 'Looks right, save', primary: true, disabled: !list.entry(), run: () => void this.save() },
+        { label: 'Fix manually', run: () => this.go({ name: 'list-pick', field: 'title' }) },
+      ],
+      links: [{ label: 'This page shows a single offer', run: () => this.startOffer() }],
+    };
+  }
+
+  private listPickView(field: ListField): PanelView {
+    const list = this.list!;
+    const index = LIST_STEPS.findIndex((s) => s.field === field);
+    const { title, text } = LIST_STEPS[index]!;
+    const read = list.read(field);
+    const found = field === 'applied' && read.length > 0;
+    const cards = list.cardElements();
+    const legend = this.highlight({ card: cards, [field]: read });
+    const next = LIST_STEPS[index + 1];
+    const forward: PanelAction = next
+      ? {
+          label: 'Next',
+          primary: true,
+          disabled: field !== 'applied' && !read.length,
+          run: () => this.go({ name: 'list-pick', field: next.field }),
+        }
+      : { label: read.length ? 'Next' : 'Skip', primary: true, run: () => this.go({ name: 'list' }) };
+    const previous = LIST_STEPS[index - 1];
+    return {
+      title: `${index + 1}/${LIST_STEPS.length} · ${title}`,
+      text: found
+        ? 'The highlighted markers are what DejaApply imports. Click one only if it is not that marker.'
+        : text,
+      notes: cards.length ? [{ text: `Found in ${read.length} of ${cards.length} offers.`, tone: 'ok' }] : [],
+      legend,
+      offers: field === 'applied' ? undefined : list.offers(),
+      hint: LIST_HINT,
+      actions: [
+        {
+          label: 'Back',
+          run: () => this.go(previous ? { name: 'list-pick', field: previous.field } : { name: 'list' }),
+          disabled: !previous && !list.offers().length,
+        },
+        forward,
+      ],
+    };
+  }
+
+  private offerView(): PanelView {
+    const draft = this.offer!;
+    const offer = draft.offer();
+    const legend = this.highlight({
+      title: [draft.read('title')].filter((el) => el !== null),
+      company: [draft.read('company')].filter((el) => el !== null),
+    });
+    return {
+      title: 'This offer',
+      text: draft.fromJsonLd
+        ? 'Read from the description of the offer the page gives to search engines.'
+        : 'Read from the highlighted title and company.',
+      notes: this.builtInNote(),
+      legend,
+      offers: offer ? [offer] : [],
+      actions: [
+        { label: 'Looks right, save', primary: true, disabled: !draft.entry(), run: () => void this.save() },
+        { label: 'Fix manually', run: () => this.go({ name: 'offer-pick', field: 'title' }) },
+      ],
+      links: [{ label: 'This page shows a list of offers', run: () => this.startList() }],
+    };
+  }
+
+  private offerPickView(field: OfferField): PanelView {
+    const draft = this.offer!;
+    const index = OFFER_STEPS.findIndex((s) => s.field === field);
+    const { title, text } = OFFER_STEPS[index]!;
+    const read = draft.read(field);
+    const legend = this.highlight({ [field]: read ? [read] : [] });
+    const next = OFFER_STEPS[index + 1];
+    const previous = OFFER_STEPS[index - 1];
+    return {
+      title: `${index + 1}/${OFFER_STEPS.length} · ${title}`,
+      text,
+      notes: read ? [{ text: `Reads “${elementText(read)}”.`, tone: 'ok' }] : [],
+      legend,
+      hint: OFFER_HINT,
+      actions: [
+        {
+          label: 'Back',
+          run: () => {
+            if (previous) return this.go({ name: 'offer-pick', field: previous.field });
+            draft.reset();
+            this.startOffer();
+          },
+        },
+        {
+          label: 'Next',
+          primary: true,
+          disabled: !read,
+          run: () => this.go(next ? { name: 'offer-pick', field: next.field } : { name: 'offer' }),
+        },
+      ],
+    };
+  }
+
+  private savedView(list: boolean, otherDomain: string | null): PanelView {
+    this.highlight({});
+    return {
+      title: 'Saved',
+      text: `${list ? 'Offers on the lists' : 'Offer pages'} of ${this.domain} get marked now.`,
+      notes: otherDomain
+        ? [{ text: `The offers of this list open on ${otherDomain}. Mark them there too?`, tone: 'warn' }]
+        : [],
+      actions: otherDomain
+        ? [
+            { label: `Add ${otherDomain}`, primary: true, run: () => void this.addDomain(list, otherDomain) },
+            { label: 'Close', run: () => this.close() },
+          ]
+        : [{ label: 'Close', primary: true, run: () => this.close() }],
+    };
+  }
+
+  private async save(): Promise<void> {
+    const listMode = this.step.name === 'list';
+    try {
+      const local = await loadLocalPortals();
+      const config = mergePortals(BUILTIN_PORTALS, local);
+      const current = config[this.domain] ?? null;
+      const list = listMode ? this.list!.entry() : listSelectors(current);
+      const offer = listMode ? { ...(current?.offer && { offer: current.offer }) } : this.offer!.entry();
+      const entry = { ...list, ...offer } as PortalEntry;
+      const errors = validatePortalEntry(entry);
+      if (errors.length > 0) {
+        this.notes = errors.map((text) => ({ text, tone: 'err' }));
+        this.render();
+        return;
+      }
+      if (!current || !sameContent(entry, current)) {
+        await saveLocalPortals(setLocalEntry(BUILTIN_PORTALS, local, this.domain, entry));
+      }
+      const urls = listMode ? this.list!.offers().map((o) => o.url) : [];
+      this.go({ name: 'saved', list: listMode, otherDomain: offerDomain(urls, this.domain, config) });
+    } catch (error) {
+      this.fail('Could not save', error);
+    }
+  }
+
+  private async addDomain(list: boolean, domain: string): Promise<void> {
+    try {
+      const local = await loadLocalPortals();
+      if (!findPortal(mergePortals(BUILTIN_PORTALS, local), domain)) {
+        await saveLocalPortals(setLocalEntry(BUILTIN_PORTALS, local, domain, {}));
+      }
+      const granted = await sendToBackground({ type: 'openSiteAccess', domain });
+      this.go({ name: 'saved', list, otherDomain: null });
+      this.notes = [
+        granted
+          ? { text: `Added ${domain}.`, tone: 'ok' }
+          : { text: `Added ${domain}. Allow access to it in the DejaApply tab that has just opened.`, tone: 'warn' },
+      ];
+      this.render();
+    } catch (error) {
+      this.fail(`Could not add ${domain}`, error);
+    }
+  }
+}
