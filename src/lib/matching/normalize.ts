@@ -146,6 +146,8 @@ export function normalizeCompany(name: string): string {
   return result.join(' ');
 }
 
+export const hasLegalForm = (name: string) => normalizeCompany(name) !== tokenize(fold(name)).join(' ');
+
 const GENDER_WORD = '(?:[kmfdnxwh*]|div|inna|inne|she|he|they|her|him|them)';
 /** "(k/m)", "(K/M/N)", "(m/f/d)", "(she/he/they)", "(m/w/div)" */
 const GENDER_PAREN = new RegExp(`\\(\\s*${GENDER_WORD}(?:\\s*[/|,\\\\]\\s*${GENDER_WORD})+\\s*\\)`, 'gu');
@@ -164,6 +166,11 @@ function replaceTech(text: string): string {
 
 function removeGenderMarkers(text: string): string {
   return text.replace(GENDER_PHRASES, ' ').replace(GENDER_PAREN, ' ').replace(GENDER_BARE, '$1 ');
+}
+
+export function hasGenderMarker(title: string): boolean {
+  const text = fold(title);
+  return removeGenderMarkers(text) !== text;
 }
 
 export function normalizeTitle(title: string): string {
