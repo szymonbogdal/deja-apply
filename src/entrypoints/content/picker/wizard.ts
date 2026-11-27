@@ -44,6 +44,8 @@ const OFFER_STEPS: { field: OfferField; title: string; text: string }[] = [
   { field: 'company', title: 'Company', text: 'Click the company name, or its logo.' },
 ];
 
+const AUTO_CLOSE_MS = 3000;
+
 const LIST_HINT = '↑ ↓ widen or narrow the outline · click something highlighted to leave it out · Esc cancels';
 const OFFER_HINT = '↑ ↓ widen or narrow the outline · Esc cancels';
 
@@ -69,6 +71,7 @@ export class SitePicker {
   private offer: OfferDraft | null = null;
   private notes: Note[] = [];
   private left = false;
+  private autoClose: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private onClose: () => void,
@@ -102,6 +105,7 @@ export class SitePicker {
   }
 
   close(): void {
+    clearTimeout(this.autoClose);
     this.pointer.destroy();
     this.highlights.destroy();
     this.ui.remove();
@@ -397,10 +401,23 @@ export class SitePicker {
       }
       if (entry.applied) await clearDismissedMarkers(this.domain);
       const urls = listMode && !this.marker ? this.list!.offers().map((o) => o.url) : [];
-      this.go({ name: 'saved', list: listMode, otherDomain: offerDomain(urls, this.domain, config) });
+      const otherDomain = offerDomain(urls, this.domain, config);
+      this.go({ name: 'saved', list: listMode, otherDomain });
+      if (!otherDomain) this.closeSoon();
     } catch (error) {
       this.fail('Could not save', error);
     }
+  }
+
+  private closeSoon(): void {
+    const panel = this.ui.panel;
+    const schedule = () => {
+      clearTimeout(this.autoClose);
+      this.autoClose = setTimeout(() => this.close(), AUTO_CLOSE_MS);
+    };
+    panel.addEventListener('mouseenter', () => clearTimeout(this.autoClose));
+    panel.addEventListener('mouseleave', schedule);
+    schedule();
   }
 
   private async addDomain(list: boolean, domain: string): Promise<void> {
@@ -417,6 +434,7 @@ export class SitePicker {
           : { text: `Added ${domain}. Allow access to it in the DejaApply tab that has just opened.`, tone: 'warn' },
       ];
       this.render();
+      if (granted) this.closeSoon();
     } catch (error) {
       this.fail(`Could not add ${domain}`, error);
     }
