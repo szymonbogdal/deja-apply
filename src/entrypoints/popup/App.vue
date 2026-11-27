@@ -2,22 +2,24 @@
 import { onMounted, ref } from 'vue';
 import { browser } from 'wxt/browser';
 import { mergePortals } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, coveredByBuiltIn, findPortal, siteDomain } from '@/lib/config/portals';
+import { BUILTIN_PORTALS, coveredByBuiltIn, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
 import { isPortalDomain } from '@/lib/config/validate';
 import { injectContentScript } from '@/platform/content-scripts';
 import { sendToTab } from '@/platform/messages';
 import { requestHostAccess } from '@/platform/permissions';
-import { loadLocalPortals } from '@/platform/storage';
+import { loadLocalPortals, loadSettings } from '@/platform/storage';
 
 interface Site {
   tabId: number;
   domain: string;
   known: boolean;
+  markerMissing: boolean;
 }
 
 const site = ref<Site | null>(null);
 const busy = ref(false);
 const error = ref('');
+const markerProposed = ref(false);
 
 onMounted(async () => {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
@@ -26,15 +28,32 @@ onMounted(async () => {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
   const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
   const domain = siteDomain(config, url.hostname);
-  if (isPortalDomain(domain)) site.value = { tabId: tab.id, domain, known: !!findPortal(config, url.hostname) };
+  if (!isPortalDomain(domain)) return;
+  const entry = findPortal(config, url.hostname);
+  const list = listSelectors(entry);
+  const markerMissing = !!list && !list.applied && (await loadSettings()).autoImportPortalMarker;
+  site.value = { tabId: tab.id, domain, known: !!entry, markerMissing };
+  if (markerMissing) {
+    markerProposed.value = await sendToTab(tab.id, { type: 'hasMarkerProposal' }).catch(() => false);
+  }
 });
 
-async function openPicker(tabId: number) {
+async function openPicker(tabId: number, appliedOnly = false) {
   try {
-    await sendToTab(tabId, { type: 'openPicker' });
+    await sendToTab(tabId, { type: 'openPicker', appliedOnly });
   } catch {
     await injectContentScript(tabId);
-    await sendToTab(tabId, { type: 'openPicker' });
+    await sendToTab(tabId, { type: 'openPicker', appliedOnly });
+  }
+}
+
+async function pickMarker({ tabId }: Site) {
+  error.value = '';
+  try {
+    await openPicker(tabId, true);
+    window.close();
+  } catch (e) {
+    error.value = `Could not start on this page: ${e instanceof Error ? e.message : String(e)}`;
   }
 }
 
@@ -75,7 +94,22 @@ async function openApplications() {
       </button>
       <p v-if="error" class="err small">{{ error }}</p>
     </section>
-    <button :class="{ primary: site?.known ?? true }" type="button" @click="openApplications">Your applications</button>
+    <section v-if="site?.markerMissing" class="site">
+      <p class="small">
+        <span v-if="markerProposed" class="count">1</span>
+        {{
+          markerProposed
+            ? 'DejaApply found what looks like the “Applied” marker of this site.'
+            : 'The “Applied” marker of this site is not set up. Once you apply to an offer here, pick it, and DejaApply saves such offers on its own.'
+        }}
+      </p>
+      <button :class="{ primary: markerProposed }" type="button" :disabled="busy" @click="pickMarker(site)">
+        {{ markerProposed ? 'Check the marker' : 'Pick the marker' }}
+      </button>
+    </section>
+    <button :class="{ primary: (site?.known ?? true) && !markerProposed }" type="button" @click="openApplications">
+      Your applications
+    </button>
   </main>
 </template>
 
@@ -99,5 +133,17 @@ h1 {
 
 .site p {
   margin: 0;
+}
+
+.count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  border-radius: 9px;
+  background: #ea580c;
+  color: #fff;
+  font-weight: 700;
 }
 </style>
