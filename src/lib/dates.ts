@@ -1,3 +1,5 @@
+import { fold } from './matching/normalize';
+
 /**
  * A day in the calendar, "YYYY-MM-DD", with no time or time zone. It stays a string so it survives
  * messages, JSON backups and IndexedDB unchanged and sorts chronologically. The brand stops a plain,
@@ -23,11 +25,76 @@ export function parseCalendarDate(text: string): CalendarDate | null {
 }
 
 /** "12.11.2026" or "12.11"; a day without a year that is still ahead (e.g. "28.12" in January) is last year. */
-export function parseMarkerDate(text: string, now = new Date()): CalendarDate | null {
+function absoluteDate(text: string, now: Date): CalendarDate | null {
   const m = /(?<![\d.])(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?(?!\.?\d)/.exec(text);
   if (!m) return null;
   const [day, month] = [Number(m[1]), Number(m[2])];
   let year = m[3] ? Number(m[3]) : now.getFullYear();
   if (!m[3] && month * 100 + day > (now.getMonth() + 1) * 100 + now.getDate()) year--;
   return parseCalendarDate(`${pad(year, 4)}-${pad(month)}-${pad(day)}`);
+}
+
+interface MarkerDate {
+  date: CalendarDate;
+  approximate: boolean;
+}
+
+const DAYS_BACK: Record<string, number> = {
+  dzis: 0,
+  dzisiaj: 0,
+  today: 0,
+  wczoraj: 1,
+  yesterday: 1,
+  przedwczoraj: 2,
+};
+
+type Unit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+
+const UNITS: [RegExp, Unit][] = [
+  [/^minut/, 'minute'],
+  [/^(godzin|hour)/, 'hour'],
+  [/^(dzien|dni|days?$)/, 'day'],
+  [/^(tydzien|tygodni|week)/, 'week'],
+  [/^(miesiac|miesiec|month)/, 'month'],
+  [/^(rok|lat|years?$)/, 'year'],
+];
+
+const daysBefore = (now: Date, days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
+
+function monthsBefore(now: Date, months: number): Date {
+  const first = new Date(now.getFullYear(), now.getMonth() - months, 1);
+  const lastDay = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  return new Date(first.getFullYear(), first.getMonth(), Math.min(now.getDate(), lastDay));
+}
+
+/** Boards round weeks and months ("2 tygodnie temu" may be 14 to 20 days), so those dates are approximate. */
+function relativeDate(text: string, now: Date): MarkerDate | null {
+  const folded = fold(text);
+  for (const [w] of folded.matchAll(/\p{L}+/gu)) {
+    if (w in DAYS_BACK) return { date: today(daysBefore(now, DAYS_BACK[w]!)), approximate: false };
+  }
+  const m = /(?:^|[^\p{L}\d])(\d+|an?|jeden|jedna)?\s*(\p{L}+)\s+(?:temu|ago)(?![\p{L}\d])/u.exec(folded);
+  const unit = m && UNITS.find(([pattern]) => pattern.test(m[2]!))?.[1];
+  if (!m || !unit) return null;
+  const count = m[1] && /\d/.test(m[1]) ? Number(m[1]) : 1;
+  switch (unit) {
+    case 'minute':
+      return { date: today(new Date(now.getTime() - count * 60_000)), approximate: false };
+    case 'hour':
+      return { date: today(new Date(now.getTime() - count * 3_600_000)), approximate: false };
+    case 'day':
+      return { date: today(daysBefore(now, count)), approximate: false };
+    case 'week':
+      return { date: today(daysBefore(now, count * 7)), approximate: true };
+    case 'month':
+      return { date: today(monthsBefore(now, count)), approximate: true };
+    case 'year':
+      return { date: today(monthsBefore(now, count * 12)), approximate: true };
+  }
+}
+
+/** The date of the job board's "applied" marker: "12.11", "8 dni temu", "wczoraj", "2 months ago". */
+export function parseMarkerDate(text: string, now = new Date()): MarkerDate | null {
+  const date = absoluteDate(text, now);
+  return date ? { date, approximate: false } : relativeDate(text, now);
 }

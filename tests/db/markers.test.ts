@@ -37,6 +37,15 @@ describe('importPortalMarkers', () => {
     expect(app.notes).not.toMatch(/did not show/);
   });
 
+  it('says the date is approximate when the marker gave it roughly', async () => {
+    await run([
+      { ...ideamotive, appliedAt: '2026-10-25' as CalendarDate, approximateDate: 'Zaaplikowano miesiąc temu' },
+    ]);
+    const app = await onlyApplication();
+    expect(app.appliedAt).toBe('2026-10-25');
+    expect(app.notes).toMatch(/"Zaaplikowano miesiąc temu", so the date is approximate/);
+  });
+
   it('creates no duplicates on repeated scans of the same list', async () => {
     const other = {
       company: 'Rublon sp. z o.o.',

@@ -45,11 +45,14 @@ export class ListDraft {
     }
   }
 
+  static fromConfig(base: string, current: ListSelectors): ListDraft | null {
+    const draft = new ListDraft(base, current, null);
+    return draft.offers().length > 0 ? draft : null;
+  }
+
   static fromPage(base: string, current: ListSelectors | null, knownCompanies: string[]): ListDraft {
-    if (current) {
-      const draft = new ListDraft(base, current, null);
-      if (draft.offers().length > 0) return draft;
-    }
+    const configured = current && ListDraft.fromConfig(base, current);
+    if (configured) return configured;
     const detection = detectList(document, base, knownCompanies);
     const proposal = detection && entryFromDetection(detection, base);
     if (!detection || !proposal) return new ListDraft(base, null, null);

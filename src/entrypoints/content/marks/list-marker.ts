@@ -90,7 +90,14 @@ export class ListMarker {
     if (!this.settings.autoImportPortalMarker) return;
     const offers: MarkedOffer[] = cards
       .filter((data) => data.appliedText !== undefined)
-      .map((data) => ({ ...offerOf(data), appliedAt: parseMarkerDate(data.appliedText!) ?? undefined }));
+      .map((data) => {
+        const marker = parseMarkerDate(data.appliedText!);
+        return {
+          ...offerOf(data),
+          appliedAt: marker?.date,
+          ...(marker?.approximate && { approximateDate: data.appliedText }),
+        };
+      });
     if (offers.length > 0) await sendToBackground({ type: 'importMarkers', offers });
   }
 }

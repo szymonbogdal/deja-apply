@@ -1,38 +1,56 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { mergePortals } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, findPortal, matchPatterns } from '@/lib/config/portals';
+import { BUILTIN_PORTALS, findPortal, matchPatterns, siteDomain } from '@/lib/config/portals';
 import { handleTabRequests } from '@/platform/messages';
 import { loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
+import { ActionIcon } from './action-icon';
+import { AppliedMarkerHint } from './hint/applied-hint';
 import { ListMarker } from './marks/list-marker';
 import { PageWatcher } from './page-watcher';
 import { SitePicker } from './picker/wizard';
 import { OfferPill } from './pill/offer-pill';
+
+async function findSite() {
+  const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
+  return { domain: siteDomain(config, location.hostname), entry: findPortal(config, location.hostname) };
+}
 
 export default defineContentScript({
   matches: matchPatterns(Object.keys(BUILTIN_PORTALS)),
   runAt: 'document_idle',
   async main(ctx) {
     let picker: SitePicker | null = null;
+    let hint: AppliedMarkerHint | null = null;
+    const proposal = () => hint?.current ?? null;
+    const openPicker = (marker: { proposal: string | null } | null) => {
+      picker?.close();
+      const opened = new SitePicker(() => {
+        if (picker === opened) picker = null;
+        watcher.refresh();
+      }, marker);
+      picker = opened;
+      void opened.open();
+    };
+
     ctx.onInvalidated(
       handleTabRequests({
-        openPicker: async () => {
-          picker?.close();
-          const opened = new SitePicker(() => {
-            if (picker === opened) picker = null;
-          });
-          picker = opened;
-          void opened.open();
-        },
+        openPicker: async ({ appliedOnly }) => openPicker(appliedOnly ? { proposal: proposal() } : null),
+        hasMarkerProposal: async () => proposal() !== null,
       }),
     );
     ctx.onInvalidated(() => picker?.close());
-    const findEntry = async () =>
-      findPortal(mergePortals(BUILTIN_PORTALS, await loadLocalPortals()), location.hostname);
-    const entry = await findEntry();
-    const marker = new ListMarker(ctx, entry, await loadSettings());
-    const pill = new OfferPill(ctx, entry);
+    const site = await findSite();
+    const settings = await loadSettings();
+    const icon = new ActionIcon();
+    const marker = new ListMarker(ctx, site.entry, settings);
+    const markerHint = new AppliedMarkerHint(ctx, site.domain, site.entry, settings, icon, (proposal) =>
+      openPicker({ proposal }),
+    );
+    hint = markerHint;
+    const pill = new OfferPill(ctx, site.entry, icon);
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
+      await markerHint.check();
       await pill.check(force);
     });
     ctx.onInvalidated(
@@ -40,12 +58,14 @@ export default defineContentScript({
         onSettingsChange: () =>
           void loadSettings().then((settings) => {
             marker.updateSettings(settings);
+            markerHint.updateSettings(settings);
             watcher.refresh();
           }),
         onDataChange: () => watcher.refresh(),
         onPortalsChange: () =>
-          void findEntry().then((entry) => {
+          void findSite().then(({ domain, entry }) => {
             marker.updateEntry(entry);
+            markerHint.updateEntry(domain, entry);
             pill.updateEntry(entry);
             watcher.refresh();
           }),

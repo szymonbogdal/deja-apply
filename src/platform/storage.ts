@@ -8,6 +8,7 @@ const SETTINGS_KEY = 'settings';
 const DATA_VERSION_KEY = 'dataVersion';
 const COLLAPSED_PILLS_KEY = 'collapsedPills';
 const PORTALS_KEY = 'portals';
+const DISMISSED_MARKERS_KEY = 'dismissedMarkers';
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await browser.storage.local.get(SETTINGS_KEY);
@@ -47,6 +48,28 @@ export async function setPillCollapsed(hostname: string, collapsed: boolean): Pr
   if (collapsed) pills[hostname] = true;
   else delete pills[hostname];
   await browser.storage.local.set({ [COLLAPSED_PILLS_KEY]: pills });
+}
+
+async function dismissedMarkers(): Promise<Record<string, string[]>> {
+  const stored = (await browser.storage.local.get(DISMISSED_MARKERS_KEY))[DISMISSED_MARKERS_KEY];
+  return stored && typeof stored === 'object' ? (stored as Record<string, string[]>) : {};
+}
+
+export async function isMarkerDismissed(domain: string, selector: string): Promise<boolean> {
+  return (await dismissedMarkers())[domain]?.includes(selector) ?? false;
+}
+
+export async function dismissMarker(domain: string, selector: string): Promise<void> {
+  const markers = await dismissedMarkers();
+  markers[domain] = [...new Set([...(markers[domain] ?? []), selector])];
+  await browser.storage.local.set({ [DISMISSED_MARKERS_KEY]: markers });
+}
+
+export async function clearDismissedMarkers(domain: string): Promise<void> {
+  const markers = await dismissedMarkers();
+  if (!(domain in markers)) return;
+  delete markers[domain];
+  await browser.storage.local.set({ [DISMISSED_MARKERS_KEY]: markers });
 }
 
 interface StorageListeners {

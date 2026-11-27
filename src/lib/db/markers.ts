@@ -7,10 +7,17 @@ import type { DejaApplyDb } from './schema';
 
 export interface MarkedOffer extends OfferData {
   appliedAt?: CalendarDate;
+  approximateDate?: string;
 }
 
 const NOTE_DATED = 'Saved automatically from the portal\'s "applied" marker.';
 const NOTE_UNDATED = `${NOTE_DATED} The portal did not show the application date; this is the day it was detected.`;
+
+function note({ appliedAt, approximateDate }: MarkedOffer): string {
+  if (!appliedAt) return NOTE_UNDATED;
+  if (approximateDate) return `${NOTE_DATED} The portal showed "${approximateDate}", so the date is approximate.`;
+  return NOTE_DATED;
+}
 
 /** Runs on every scan of a list, so an offer already saved may at most gain its URL, never a duplicate. */
 export async function importPortalMarkers(
@@ -44,7 +51,7 @@ export async function importPortalMarkers(
         urls: offer.url ? [offer.url] : [],
         source: 'portal-marker',
         appliedAt: offer.appliedAt,
-        notes: offer.appliedAt ? NOTE_DATED : NOTE_UNDATED,
+        notes: note(offer),
       });
       await db.applications.add(app);
       apps.push(app);

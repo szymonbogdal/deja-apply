@@ -7,7 +7,7 @@ type BackgroundRequest =
   | { type: 'importMarkers'; offers: MarkedOffer[] }
   | { type: 'saveOffer'; offer: OfferData }
   | { type: 'deleteApplication'; id: string }
-  | { type: 'checkPage'; offer: OfferData }
+  | { type: 'showOnIcon'; result: MatchResult | null; hints: number }
   | { type: 'listCompanies' }
   | { type: 'openSiteAccess'; domain: string };
 
@@ -16,15 +16,16 @@ interface BackgroundResponses {
   importMarkers: { created: number; updated: number };
   saveOffer: string;
   deleteApplication: void;
-  checkPage: MatchResult | null;
+  showOnIcon: void;
   listCompanies: string[];
   openSiteAccess: boolean;
 }
 
-type TabRequest = { type: 'openPicker' };
+type TabRequest = { type: 'openPicker'; appliedOnly?: boolean } | { type: 'hasMarkerProposal' };
 
 interface TabResponses {
   openPicker: void;
+  hasMarkerProposal: boolean;
 }
 
 type Envelope<T> = { ok: true; data: T } | { ok: false; error: string };

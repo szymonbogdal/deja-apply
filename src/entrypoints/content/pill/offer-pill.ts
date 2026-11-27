@@ -4,6 +4,7 @@ import { extractPageOffer } from '@/lib/extract/offer';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
 import { sendToBackground } from '@/platform/messages';
 import { isPillCollapsed, setPillCollapsed } from '@/platform/storage';
+import type { ActionIcon } from '../action-icon';
 import { removePill, renderPill } from './render';
 
 export class OfferPill {
@@ -16,6 +17,7 @@ export class OfferPill {
   constructor(
     private ctx: ContentScriptContext,
     private entry: PortalEntry | null,
+    private icon: ActionIcon,
   ) {
     ctx.onInvalidated(removePill);
   }
@@ -34,11 +36,12 @@ export class OfferPill {
     const check = [location.href, offer?.company, offer?.title].join('\u0001');
     if (!force && check === this.lastCheck) return;
     this.lastCheck = check;
-    const result = await sendToBackground({
-      type: 'checkPage',
-      offer: { company: offer?.company ?? '', title: offer?.title ?? '', url: location.href },
+    const [result = null] = await sendToBackground({
+      type: 'matchOffers',
+      offers: [{ company: offer?.company ?? '', title: offer?.title ?? '', url: location.href }],
     });
     if (this.ctx.isInvalid) return;
+    await this.icon.showMatch(result);
     this.offer = offer;
     this.result = result;
     await this.render();
