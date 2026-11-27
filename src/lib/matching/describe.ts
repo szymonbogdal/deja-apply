@@ -8,16 +8,19 @@ export const STATUS_LABELS: Record<Status, string> = {
   rejected: 'Rejected',
   offer: 'Offer',
   withdrawn: 'Withdrawn',
+  'not-interested': 'Not interested',
 };
 
 export const MATCH_LABELS: Record<MatchLevel, string> = {
   'same-offer': 'Already applied to this offer',
+  'not-interested': 'Not interested in this offer',
   'likely-same': 'Possibly the same offer',
   'same-company': 'Already applied to this company',
 };
 
 export const MATCH_SYMBOLS: Record<MatchLevel, string> = {
   'same-offer': '✓',
+  'not-interested': '✕',
   'likely-same': '?',
   'same-company': '•',
 };
@@ -43,8 +46,15 @@ export function matchDetails(result: MatchResult): string {
   const reason = result.viaUrl
     ? 'The same offer address.'
     : `Job title similarity: ${Math.round(result.similarity * 100)}%.`;
-  const apps = result.companyApps.slice(0, DETAILS_APPS).map((app) => `• ${describeApp(app)}`);
-  const hidden = result.companyApps.length - DETAILS_APPS;
-  if (hidden > 0) apps.push(`…and ${hidden} more`);
-  return [reason, '', `Applications to ${result.best.company}:`, ...apps].join('\n');
+  const lines = [reason];
+  if (result.level === 'not-interested') {
+    lines.push(`Marked as not interested on ${formatAppliedDate(result.best.appliedAt)}: ${result.best.title}`);
+  }
+  if (result.companyApps.length > 0) {
+    lines.push('', `Applications to ${result.best.company}:`);
+    lines.push(...result.companyApps.slice(0, DETAILS_APPS).map((app) => `• ${describeApp(app)}`));
+    const hidden = result.companyApps.length - DETAILS_APPS;
+    if (hidden > 0) lines.push(`…and ${hidden} more`);
+  }
+  return lines.join('\n');
 }

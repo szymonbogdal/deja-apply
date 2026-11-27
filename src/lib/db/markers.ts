@@ -1,4 +1,4 @@
-import type { CalendarDate } from '../dates';
+import { today, type CalendarDate } from '../dates';
 import { Matcher } from '../matching/matcher';
 import { normalizeCompany, normalizeTitle } from '../matching/normalize';
 import type { MatchThresholds, OfferData } from '../matching/types';
@@ -42,6 +42,23 @@ export async function importPortalMarkers(
         if (urls.length === app.urls.length) continue;
         Object.assign(app, { urls, updatedAt: new Date().toISOString() });
         await db.applications.put(app);
+        updated++;
+        continue;
+      }
+      // The portal knows better: the user applied after all, so the record becomes the application.
+      if (match?.level === 'not-interested') {
+        const app = apps.find((a) => a.id === match.best.id);
+        if (!app) continue;
+        Object.assign(app, {
+          status: 'applied',
+          source: 'portal-marker',
+          appliedAt: offer.appliedAt ?? today(),
+          urls: offer.url ? mergeUrls(app.urls, [offer.url]) : app.urls,
+          notes: [app.notes, note(offer)].filter(Boolean).join('\n\n'),
+          updatedAt: new Date().toISOString(),
+        });
+        await db.applications.put(app);
+        matcher = new Matcher(apps, aliases, thresholds);
         updated++;
         continue;
       }

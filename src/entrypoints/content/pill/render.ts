@@ -18,10 +18,12 @@ const CSS = `
   background: #fff; color: #111827; border: 1px solid #d1d5db; box-shadow: 0 4px 16px rgba(0,0,0,.18);
   font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .pill.same-offer { border-color: #16a34a; }
+.pill.not-interested { border-color: #6b7280; }
 .pill.likely-same { border-color: #d97706; }
 .pill.same-company { border-color: #2563eb; }
 .symbol { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-weight: 700; }
 .same-offer .symbol, .symbol.same-offer { background: #16a34a; }
+.not-interested .symbol, .symbol.not-interested { background: #4b5563; }
 .likely-same .symbol, .symbol.likely-same { background: #d97706; }
 .same-company .symbol, .symbol.same-company { background: #2563eb; }
 .text { min-width: 0; cursor: help; }
@@ -35,10 +37,10 @@ button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
 .save:hover { background: #1d4ed8; }
 .save:disabled { cursor: progress; opacity: .7; }
 .save.error { background: #dc2626; }
-.undo { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
-.undo:hover { background: #f3f4f6; }
-.undo:disabled { cursor: progress; opacity: .7; }
-.undo.error { border-color: #dc2626; color: #dc2626; }
+.undo, .not-interested-button { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
+.undo:hover, .not-interested-button:hover { background: #f3f4f6; }
+.undo:disabled, .not-interested-button:disabled { cursor: progress; opacity: .7; }
+.undo.error, .not-interested-button.error { border-color: #dc2626; color: #dc2626; }
 .collapse { flex: none; width: 24px; height: 24px; border-radius: 50%; text-align: center; color: #6b7280; }
 .collapse:hover { background: #f3f4f6; color: #111827; }
 .expand { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 700;
@@ -49,6 +51,7 @@ export interface PillState {
   result: MatchResult | null;
   collapsed: boolean;
   onSave?: () => Promise<void>;
+  onNotInterested?: () => Promise<void>;
   onUndo?: () => Promise<void>;
   onCollapse: (collapsed: boolean) => void;
 }
@@ -67,7 +70,9 @@ function element<K extends keyof HTMLElementTagNameMap>(
 function offerLine(result: MatchResult): HTMLElement {
   const { best } = result;
   const text = `${best.company} · ${best.title}`;
-  if (!best.url || result.level === 'same-offer') return element('div', 'offer', text);
+  if (!best.url || result.level === 'same-offer' || result.level === 'not-interested') {
+    return element('div', 'offer', text);
+  }
   const link = element('a', 'offer', text);
   link.href = best.url;
   link.target = '_blank';
@@ -78,7 +83,8 @@ function offerLine(result: MatchResult): HTMLElement {
 
 function matchSummary(result: MatchResult): HTMLElement {
   const { best } = result;
-  const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
+  const status =
+    best.status === 'applied' || best.status === 'not-interested' ? '' : ` · ${STATUS_LABELS[best.status]}`;
   const text = element('div', 'text');
   text.append(
     element('div', 'label', `${MATCH_LABELS[result.level]} · ${formatAppliedDate(best.appliedAt)}${status}`),
@@ -114,7 +120,7 @@ function actionButton({ className, text, title, busyText, run }: Action): HTMLBu
   return button;
 }
 
-function pillContent({ result, collapsed, onSave, onUndo, onCollapse }: PillState): HTMLElement {
+function pillContent({ result, collapsed, onSave, onNotInterested, onUndo, onCollapse }: PillState): HTMLElement {
   if (collapsed) {
     const expand = element('button', `expand ${result?.level ?? ''}`, result ? MATCH_SYMBOLS[result.level] : '+');
     if (result) expand.classList.add('symbol');
@@ -124,23 +130,36 @@ function pillContent({ result, collapsed, onSave, onUndo, onCollapse }: PillStat
   }
   const pill = element('div', `pill ${result?.level ?? ''}`);
   if (result) pill.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), matchSummary(result));
-  else if (onSave) {
-    pill.append(
-      actionButton({
-        className: 'save',
-        text: '+ Save this offer',
-        title: 'Save this offer as applied today',
-        busyText: 'Saving…',
-        run: onSave,
-      }),
-    );
+  else {
+    if (onSave) {
+      pill.append(
+        actionButton({
+          className: 'save',
+          text: '+ Save this offer',
+          title: 'Save this offer as applied today',
+          busyText: 'Saving…',
+          run: onSave,
+        }),
+      );
+    }
+    if (onNotInterested) {
+      pill.append(
+        actionButton({
+          className: 'not-interested-button',
+          text: 'Not interested',
+          title: 'Mark this offer as not interested, so you can skip it on other job boards too',
+          busyText: 'Saving…',
+          run: onNotInterested,
+        }),
+      );
+    }
   }
   if (result && onUndo) {
     pill.append(
       actionButton({
         className: 'undo',
         text: 'Undo',
-        title: 'Remove the application you have just saved',
+        title: 'Remove what you have just saved',
         busyText: 'Removing…',
         run: onUndo,
       }),
@@ -167,7 +186,7 @@ function pillHost(): HTMLElement {
 }
 
 export function renderPill(state: PillState): void {
-  if (!state.result && !state.onSave) return removePill();
+  if (!state.result && !state.onSave && !state.onNotInterested) return removePill();
   const style = document.createElement('style');
   style.textContent = CSS;
   pillHost().shadowRoot!.replaceChildren(style, pillContent(state));

@@ -12,7 +12,8 @@ const STYLE_ID = 'deja-apply-style';
 
 const PAGE_CSS = `
 [${LEVEL_ATTR}="same-offer"] { outline: 3px solid #16a34a !important; outline-offset: -3px !important; }
-[${LEVEL_ATTR}="likely-same"] { outline: 3px solid #f59e0b !important; outline-offset: -3px !important; }
+[${LEVEL_ATTR}="not-interested"] { outline: 3px solid #6b7280 !important; outline-offset: -3px !important; }
+[${LEVEL_ATTR}="likely-same"] { outline: 2px dashed #f59e0b !important; outline-offset: -2px !important; }
 [${LEVEL_ATTR}="same-company"] { outline: 2px dashed #2563eb !important; outline-offset: -2px !important; }
 [${POSITION_ATTR}] { position: relative !important; }
 [${DIM_ATTR}] > :not([${UI_ATTR}]) { opacity: .45 !important; filter: grayscale(.85) !important; transition: opacity .15s, filter .15s; }
@@ -27,6 +28,7 @@ const SHADOW_CSS = `
 a.badge { text-decoration: none; cursor: pointer; }
 a.badge:hover span { text-decoration: underline; }
 .same-offer { background: #16a34a; }
+.not-interested { background: #4b5563; }
 .likely-same { background: #d97706; }
 .same-company { background: #2563eb; }
 button { all: unset; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: #fff; color: #111827; border: 1px solid #9ca3af; box-shadow: 0 1px 2px rgba(0,0,0,.15); font: inherit; }
@@ -41,6 +43,7 @@ function badgeText(result: MatchResult): string {
   const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
   const texts: Record<MatchLevel, () => string> = {
     'same-offer': () => `✓ Applied ${date}${status}`,
+    'not-interested': () => `✕ Not interested · ${date}`,
     'likely-same': () => `? Possibly the same offer · ${date}: ${best.title}`,
     'same-company': () => {
       const more = result.companyApps.length > 1 ? ` (+${result.companyApps.length - 1})` : '';
@@ -50,8 +53,10 @@ function badgeText(result: MatchResult): string {
   return texts[result.level]();
 }
 
+const isSettled = (result: MatchResult | null) => result?.level === 'same-offer' || result?.level === 'not-interested';
+
 function badge(result: MatchResult): HTMLElement {
-  const url = result.level === 'same-offer' ? undefined : result.best.url;
+  const url = isSettled(result) ? undefined : result.best.url;
   const el = url
     ? Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener noreferrer' })
     : document.createElement('div');
@@ -130,18 +135,21 @@ export function markedCards(): Element[] {
 interface MarkOptions {
   dimApplied: boolean;
   onSave?: () => Promise<void>;
+  onNotInterested?: () => Promise<void>;
   onUndo?: () => Promise<void>;
 }
 
 export function renderMark(card: Element, signature: string, result: MatchResult | null, options: MarkOptions): void {
   clearMark(card);
   card.setAttribute(SIG_ATTR, signature);
-  const onSave = result?.level === 'same-offer' ? undefined : options.onSave;
-  if (!result && !onSave) return;
+  const settled = isSettled(result);
+  const onSave = settled ? undefined : options.onSave;
+  const onNotInterested = settled ? undefined : options.onNotInterested;
+  if (!result && !onSave && !onNotInterested) return;
 
   ensurePageStyle();
   if (result) card.setAttribute(LEVEL_ATTR, result.level);
-  if (result?.level === 'same-offer' && options.dimApplied) card.setAttribute(DIM_ATTR, '');
+  if (settled && options.dimApplied) card.setAttribute(DIM_ATTR, '');
   if (getComputedStyle(card).position === 'static') card.setAttribute(POSITION_ATTR, '');
 
   const host = document.createElement('div');
@@ -170,11 +178,22 @@ export function renderMark(card: Element, signature: string, result: MatchResult
       }),
     );
   }
+  if (onNotInterested) {
+    wrap.append(
+      actionButton({
+        text: '✕ Not interested',
+        title: 'Mark this offer as not interested, so you can skip it on other job boards too',
+        busyText: 'Saving…',
+        doneText: 'Not interested',
+        run: onNotInterested,
+      }),
+    );
+  }
   if (result && options.onUndo) {
     wrap.append(
       actionButton({
         text: 'Undo',
-        title: 'Remove the application you have just saved',
+        title: 'Remove what you have just saved',
         busyText: 'Removing…',
         doneText: 'Removed',
         run: options.onUndo,

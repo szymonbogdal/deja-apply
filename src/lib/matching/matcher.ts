@@ -30,21 +30,29 @@ function summarize(app: Application): AppSummary {
   return { id, company, title, status, appliedAt, ...(url && { url }) };
 }
 
-const LEVEL_RANK: Record<MatchLevel, number> = { 'same-offer': 3, 'likely-same': 2, 'same-company': 1 };
+type TitleLevel = Exclude<MatchLevel, 'not-interested'>;
+
+const LEVEL_RANK: Record<TitleLevel, number> = { 'same-offer': 3, 'likely-same': 2, 'same-company': 1 };
 
 const byDateDesc = (a: Application, b: Application) =>
   b.appliedAt.localeCompare(a.appliedAt) || b.updatedAt.localeCompare(a.updatedAt);
 
-interface CompanyMatch {
+interface Records {
+  byRoot: Map<string, Application[]>;
+  byUrl: Map<string, Application>;
+}
+
+interface Found {
   app: Application;
-  level: MatchLevel;
+  level: TitleLevel;
   similarity: number;
+  viaUrl: boolean;
 }
 
 /** Indexes applications once, so a whole list of offers can be matched cheaply. */
 export class Matcher {
-  private byRoot = new Map<string, Application[]>();
-  private byUrl = new Map<string, Application>();
+  private applied: Records = { byRoot: new Map(), byUrl: new Map() };
+  private notInterested: Records = { byRoot: new Map(), byUrl: new Map() };
   /** Company keys of applications and aliases with their alias roots, for prefix matching. */
   private companyKeys = new Map<string, string>();
   private resolver: CompanyResolver;
@@ -59,14 +67,15 @@ export class Matcher {
       for (const key of [a.aliasKey, a.canonicalKey]) if (key) this.companyKeys.set(key, this.resolver.root(key));
     }
     for (const app of [...apps].sort(byDateDesc)) {
+      const records = app.status === 'not-interested' ? this.notInterested : this.applied;
       const root = this.resolver.root(app.companyKey);
       this.companyKeys.set(app.companyKey, root);
-      const group = this.byRoot.get(root);
+      const group = records.byRoot.get(root);
       if (group) group.push(app);
-      else this.byRoot.set(root, [app]);
+      else records.byRoot.set(root, [app]);
       for (const u of app.urls) {
         const key = urlKey(u);
-        if (key && !this.byUrl.has(key)) this.byUrl.set(key, app);
+        if (key && !records.byUrl.has(key)) records.byUrl.set(key, app);
       }
     }
   }
@@ -84,22 +93,22 @@ export class Matcher {
     return false;
   }
 
-  /** Applications to the company, through aliases and name prefixes, newest first. */
-  private companyApps(companyKey: string): Application[] {
-    return [...this.companyRoots(companyKey)].flatMap((r) => this.byRoot.get(r) ?? []).sort(byDateDesc);
+  /** Records of the company, through aliases and name prefixes, newest first. */
+  private companyApps(records: Records, companyKey: string): Application[] {
+    return [...this.companyRoots(companyKey)].flatMap((r) => records.byRoot.get(r) ?? []).sort(byDateDesc);
   }
 
-  private levelFor(similarity: number, seniorityDiffers: boolean): MatchLevel {
+  private levelFor(similarity: number, seniorityDiffers: boolean): TitleLevel {
     if (similarity >= this.thresholds.high && !seniorityDiffers) return 'same-offer';
     if (similarity >= this.thresholds.low) return 'likely-same';
     return 'same-company';
   }
 
-  private bestForCompany(companyKey: string, titleKey: string): CompanyMatch | null {
+  private bestForCompany(records: Records, companyKey: string, titleKey: string): Found | null {
     if (!companyKey) return null;
     const offerTokens = titleTokens(titleKey);
-    let best: CompanyMatch | null = null;
-    for (const app of this.companyApps(companyKey)) {
+    let best: Found | null = null;
+    for (const app of this.companyApps(records, companyKey)) {
       const appTokens = titleTokens(app.titleKey);
       const similarity = titleKey === app.titleKey ? 1 : jaccard(offerTokens, appTokens);
       const level = this.levelFor(similarity, seniorityConflict(offerTokens, appTokens));
@@ -108,37 +117,40 @@ export class Matcher {
         LEVEL_RANK[level] > LEVEL_RANK[best.level] ||
         (level === best.level && similarity > best.similarity)
       ) {
-        best = { app, level, similarity };
+        best = { app, level, similarity, viaUrl: false };
       }
     }
     return best;
+  }
+
+  private find(records: Records, companyKey: string, titleKey: string, offerUrlKey: string | null): Found | null {
+    // A known URL is the same offer (e.g. revisiting the page), but only if the company agrees: when the
+    // page names a different company, the address is shared by many offers, like a list.
+    const byUrl = offerUrlKey ? records.byUrl.get(offerUrlKey) : undefined;
+    if (byUrl && (!companyKey || this.sameCompany(companyKey, byUrl.companyKey))) {
+      const similarity = titleKey ? jaccard(titleTokens(titleKey), titleTokens(byUrl.titleKey)) : 1;
+      return { app: byUrl, level: 'same-offer', similarity, viaUrl: true };
+    }
+    return this.bestForCompany(records, companyKey, titleKey);
   }
 
   match(offer: OfferData): MatchResult | null {
     const companyKey = normalizeCompany(offer.company);
     const titleKey = normalizeTitle(offer.title);
     const offerUrlKey = offer.url ? urlKey(offer.url) : null;
+    const result = ({ app, similarity, viaUrl }: Found, level: MatchLevel): MatchResult => ({
+      level,
+      best: summarize(app),
+      similarity,
+      viaUrl,
+      companyApps: this.companyApps(this.applied, viaUrl ? app.companyKey : companyKey).map(summarize),
+    });
 
-    // A known URL is the same offer (e.g. revisiting the page), but only if the company agrees: when the
-    // page names a different company, the address is shared by many offers, like a list.
-    const byUrl = offerUrlKey ? this.byUrl.get(offerUrlKey) : undefined;
-    if (byUrl && (!companyKey || this.sameCompany(companyKey, byUrl.companyKey))) {
-      return {
-        level: 'same-offer',
-        best: summarize(byUrl),
-        similarity: titleKey ? jaccard(titleTokens(titleKey), titleTokens(byUrl.titleKey)) : 1,
-        viaUrl: true,
-        companyApps: this.companyApps(byUrl.companyKey).map(summarize),
-      };
-    }
-    const best = this.bestForCompany(companyKey, titleKey);
-    if (!best) return null;
-    return {
-      level: best.level,
-      best: summarize(best.app),
-      similarity: best.similarity,
-      viaUrl: false,
-      companyApps: this.companyApps(companyKey).map(summarize),
-    };
+    const applied = this.find(this.applied, companyKey, titleKey, offerUrlKey);
+    if (applied?.level === 'same-offer') return result(applied, applied.level);
+    // Marking an offer as not interested hides it from view, so it never matches less than the same offer.
+    const notInterested = this.find(this.notInterested, companyKey, titleKey, offerUrlKey);
+    if (notInterested?.level === 'same-offer') return result(notInterested, 'not-interested');
+    return applied && result(applied, applied.level);
   }
 }

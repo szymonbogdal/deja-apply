@@ -20,7 +20,11 @@ describe('backup from the prototype', () => {
     expect(warnings).toEqual([]);
     expect(backup.applications).toEqual(prototypeBackup.applications);
     expect(backup.companyAliases).toEqual(prototypeBackup.companyAliases);
-    expect(backup.settings).toEqual({ ...prototypeBackup.settings, highThreshold: 0.85 });
+    expect(backup.settings).toEqual({
+      ...prototypeBackup.settings,
+      highThreshold: 0.85,
+      showNotInterestedButton: true,
+    });
   });
 
   it('imports into an empty database and matches as before', async () => {
@@ -74,7 +78,7 @@ describe('export and import', () => {
       salary: '10k',
       urls: ['https://a.com/1'],
     });
-    await createApplication(t.db, { company: 'Baz', title: 'Qux' });
+    await createApplication(t.db, { company: 'Baz', title: 'Qux', status: 'not-interested' });
     await addAlias(t.db, 'Foo', 'Foo Group');
     const before = { apps: await listApplications(t.db), aliases: await listAliases(t.db) };
     const portals = {
