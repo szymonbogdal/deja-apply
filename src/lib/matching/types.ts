@@ -1,6 +1,6 @@
 import type { CalendarDate } from '../dates';
 
-export const STATUSES = ['applied', 'interview', 'task', 'rejected', 'offer', 'withdrawn'] as const;
+export const STATUSES = ['applied', 'interview', 'task', 'rejected', 'offer', 'withdrawn', 'not-interested'] as const;
 
 export type Status = (typeof STATUSES)[number];
 
@@ -34,7 +34,7 @@ export interface OfferData {
   url?: string;
 }
 
-export type MatchLevel = 'same-offer' | 'likely-same' | 'same-company';
+export type MatchLevel = 'same-offer' | 'not-interested' | 'likely-same' | 'same-company';
 
 export interface AppSummary {
   id: string;

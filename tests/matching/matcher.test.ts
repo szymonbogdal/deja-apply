@@ -343,3 +343,98 @@ describe('Matcher URL hits', () => {
     expect(m?.similarity).toBeCloseTo(0.5);
   });
 });
+
+describe('Matcher offers marked as not interested', () => {
+  const skip = (company: string, title: string, extra: Partial<Application> = {}) =>
+    app(company, title, { status: 'not-interested', ...extra });
+
+  it.each([
+    [
+      'Ideamotive',
+      'Mid PHP Developer (k/m) - e-commerce / SaaS',
+      'Ideamotive',
+      'Mid PHP Developer (k/m), e-commerce / SaaS',
+    ],
+    [
+      'RANDLAB SOFTWARE sp. z o.o.',
+      'Fullstack Developer – PHP / React (K/M/N)',
+      'Randlab',
+      'Fullstack Developer – PHP / React (K/M/N)',
+    ],
+    ['UNITY-T GROUP sp. z o.o. sp.k.', 'PHP Developer (m/k)', 'Unity-T Group', 'PHP Developer (K/M/N)'],
+    ['Allegro', 'Senior Java Developer', 'ALLEGRO SP. Z O.O.', 'senior java developer'],
+  ])('matches the same offer: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
+    const m = matcher([skip(company, title)]).match({ company: offerCompany, title: offerTitle });
+    expect(m?.level).toBe('not-interested');
+    expect(m?.best.title).toBe(title);
+  });
+
+  it('matches the same offer through a company alias', () => {
+    const m = matcher([skip('Hays', 'Java Developer')], [alias('Hays', 'Ideamotive')]).match({
+      company: 'Ideamotive',
+      title: 'Java Developer',
+    });
+    expect(m?.level).toBe('not-interested');
+  });
+
+  it('matches the stored URL', () => {
+    const url = 'https://justjoin.it/job-offer/acme-php-developer';
+    const m = matcher([skip('Acme', 'PHP Developer', { urls: [url] })]).match({
+      company: 'Acme',
+      title: 'Backend Engineer',
+      url: `${url}?utm_source=x`,
+    });
+    expect(m?.level).toBe('not-interested');
+    expect(m?.viaUrl).toBe(true);
+  });
+
+  it.each([
+    ['a likely-same title', 'Mid PHP Developer (k/m) - e-commerce / SaaS', 'Acme', 'Mid PHP Developer (k/m)'],
+    ['another title', 'PHP Developer', 'Acme', 'Java Developer'],
+    ['another seniority', 'Senior PHP Developer', 'Acme', 'Junior PHP Developer'],
+    ['another company', 'PHP Developer', 'Globex', 'PHP Developer'],
+    ['an empty title', 'PHP Developer', 'Acme', ''],
+    ['an empty company', 'PHP Developer', '', 'PHP Developer'],
+  ])('does not match %s', (_, title, offerCompany, offerTitle) => {
+    expect(matcher([skip('Acme', title)]).match({ company: offerCompany, title: offerTitle })).toBeNull();
+  });
+
+  it('does not match its URL when the page names another company', () => {
+    const url = 'https://ats.example.com/apply';
+    const m = matcher([skip('Acme', 'PHP Developer', { urls: [url] })]).match({
+      company: 'Globex',
+      title: 'PHP Developer',
+      url,
+    });
+    expect(m).toBeNull();
+  });
+
+  it('is left out of the applications to the company', () => {
+    const m = matcher([
+      skip('Acme', 'PHP Developer', { appliedAt: day('2026-03-01') }),
+      app('Acme', 'Go Developer', { appliedAt: day('2026-01-01') }),
+    ]).match({ company: 'Acme', title: 'Rust Developer' });
+    expect(m?.level).toBe('same-company');
+    expect(m?.best.title).toBe('Go Developer');
+    expect(m?.companyApps.map((a) => a.title)).toEqual(['Go Developer']);
+  });
+
+  it('wins over a weaker match with an application', () => {
+    const m = matcher([
+      skip('Acme', 'PHP Developer', { appliedAt: day('2026-01-01') }),
+      app('Acme', 'PHP Developer Symfony Laravel', { appliedAt: day('2026-03-01') }),
+    ]).match({ company: 'Acme', title: 'PHP Developer' });
+    expect(m?.level).toBe('not-interested');
+    expect(m?.best.title).toBe('PHP Developer');
+    expect(m?.companyApps.map((a) => a.title)).toEqual(['PHP Developer Symfony Laravel']);
+  });
+
+  it('loses to an application to the same offer', () => {
+    const m = matcher([
+      skip('Acme', 'PHP Developer', { appliedAt: day('2026-03-01') }),
+      app('Acme', 'PHP Developer', { appliedAt: day('2026-01-01') }),
+    ]).match({ company: 'Acme', title: 'PHP Developer' });
+    expect(m?.level).toBe('same-offer');
+    expect(m?.best.status).toBe('applied');
+  });
+});

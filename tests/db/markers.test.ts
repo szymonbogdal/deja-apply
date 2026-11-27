@@ -110,6 +110,39 @@ describe('importPortalMarkers', () => {
     expect(await listApplications(t.db)).toHaveLength(2);
   });
 
+  it('turns an offer marked as not interested into the application, keeping its notes', async () => {
+    const skipped = await createApplication(t.db, {
+      company: 'IDEAMOTIVE sp. z o.o.',
+      title: 'Mid PHP Developer (k/m), e-commerce / SaaS',
+      status: 'not-interested',
+      appliedAt: '2026-09-15' as CalendarDate,
+      notes: 'Too far from home',
+    });
+    t.onChange.mockClear();
+    expect(await run([{ ...ideamotive, appliedAt: '2026-10-01' as CalendarDate }])).toEqual({ created: 0, updated: 1 });
+    const app = await onlyApplication();
+    expect(app).toMatchObject({
+      id: skipped.id,
+      status: 'applied',
+      source: 'portal-marker',
+      appliedAt: '2026-10-01',
+      urls: [ideamotive.url],
+    });
+    expect(app.notes).toMatch(/^Too far from home\n\nSaved automatically/);
+    expect(t.onChange).toHaveBeenCalledTimes(1);
+    expect(await run([ideamotive, ideamotive])).toEqual({ created: 0, updated: 0 });
+  });
+
+  it.each([
+    ['a likely-same title', 'Mid PHP Developer (k/m)'],
+    ['another title at the same company', 'QA Engineer'],
+  ])('keeps an offer marked as not interested apart from %s', async (_, title) => {
+    await createApplication(t.db, { company: 'Ideamotive', title, status: 'not-interested' });
+    expect(await run([ideamotive])).toEqual({ created: 1, updated: 0 });
+    const statuses = (await listApplications(t.db)).map((app) => app.status).sort();
+    expect(statuses).toEqual(['applied', 'not-interested']);
+  });
+
   it.each([
     ['no company', { company: '' }],
     ['a company of symbols', { company: '—' }],

@@ -15,6 +15,7 @@ import { bumpDataVersion, loadLocalPortals, loadSettings, watchStorage } from '@
 
 const BADGE_COLORS: Record<MatchLevel, string> = {
   'same-offer': '#16a34a',
+  'not-interested': '#4b5563',
   'likely-same': '#d97706',
   'same-company': '#2563eb',
 };
@@ -77,10 +78,11 @@ export default defineBackground(() => {
   handleBackgroundRequests({
     matchOffers: async ({ offers }) => matchOffers(db, offers, await thresholds()),
     importMarkers: async ({ offers }) => importPortalMarkers(db, offers, await thresholds()),
-    saveOffer: async ({ offer }) => {
+    saveOffer: async ({ offer, status }) => {
       const app = await createApplication(db, {
         company: offer.company,
         title: offer.title,
+        status,
         urls: offer.url ? [offer.url] : [],
       });
       return app.id;

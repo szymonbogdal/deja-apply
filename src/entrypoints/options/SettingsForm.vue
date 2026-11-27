@@ -63,11 +63,15 @@ const save = () =>
       </label>
       <label class="check">
         <input v-model="draft.dimApplied" type="checkbox" />
-        Grey out offers you have already applied to
+        Grey out offers you have already applied to or are not interested in
       </label>
       <label class="check">
         <input v-model="draft.showSaveButton" type="checkbox" />
         Show “+ Save” buttons on offer lists
+      </label>
+      <label class="check">
+        <input v-model="draft.showNotInterestedButton" type="checkbox" />
+        Show “Not interested” buttons on offer lists
       </label>
     </section>
 

@@ -3,7 +3,7 @@ import { listSelectors, type PortalEntry } from '@/lib/config/portals';
 import { parseMarkerDate } from '@/lib/dates';
 import type { MarkedOffer } from '@/lib/db/markers';
 import { findCards, readCard, type CardData } from '@/lib/extract/cards';
-import type { OfferData } from '@/lib/matching/types';
+import type { OfferData, Status } from '@/lib/matching/types';
 import type { Settings } from '@/lib/settings/settings';
 import { sendToBackground } from '@/platform/messages';
 import { clearAllMarks, clearMark, isRendered, markedCards, renderMark } from './render';
@@ -66,19 +66,20 @@ export class ListMarker {
     await this.importMarkers(todo.map((t) => t.data));
     const results = await sendToBackground({ type: 'matchOffers', offers: todo.map((t) => offerOf(t.data)) });
     if (this.ctx.isInvalid || generation !== this.generation) return;
-    const { dimApplied, showSaveButton } = this.settings;
+    const { dimApplied, showSaveButton, showNotInterestedButton } = this.settings;
     todo.forEach(({ card, data, signature }, i) => {
       if (!card.isConnected) return;
       const result = results[i] ?? null;
-      const onSave = showSaveButton ? () => this.save(offerOf(data)) : undefined;
+      const onSave = showSaveButton ? () => this.save(offerOf(data), 'applied') : undefined;
+      const onNotInterested = showNotInterestedButton ? () => this.save(offerOf(data), 'not-interested') : undefined;
       const savedId = result && this.savedIds.has(result.best.id) ? result.best.id : undefined;
       const onUndo = savedId ? () => this.undo(savedId) : undefined;
-      renderMark(card, signature, result, { dimApplied, onSave, onUndo });
+      renderMark(card, signature, result, { dimApplied, onSave, onNotInterested, onUndo });
     });
   }
 
-  private async save(offer: OfferData): Promise<void> {
-    this.savedIds.add(await sendToBackground({ type: 'saveOffer', offer }));
+  private async save(offer: OfferData, status: Status): Promise<void> {
+    this.savedIds.add(await sendToBackground({ type: 'saveOffer', offer, status }));
   }
 
   private async undo(id: string): Promise<void> {

@@ -1,11 +1,11 @@
 import { browser, type Browser } from 'wxt/browser';
 import type { MarkedOffer } from '@/lib/db/markers';
-import type { MatchResult, OfferData } from '@/lib/matching/types';
+import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
 
 type BackgroundRequest =
   | { type: 'matchOffers'; offers: OfferData[] }
   | { type: 'importMarkers'; offers: MarkedOffer[] }
-  | { type: 'saveOffer'; offer: OfferData }
+  | { type: 'saveOffer'; offer: OfferData; status: Status }
   | { type: 'deleteApplication'; id: string }
   | { type: 'showOnIcon'; result: MatchResult | null; hints: number }
   | { type: 'listCompanies' }

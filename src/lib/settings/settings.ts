@@ -6,6 +6,7 @@ export interface Settings {
   autoImportPortalMarker: boolean;
   dimApplied: boolean;
   showSaveButton: boolean;
+  showNotInterestedButton: boolean;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -14,6 +15,7 @@ const DEFAULT_SETTINGS: Settings = {
   autoImportPortalMarker: true,
   dimApplied: true,
   showSaveButton: true,
+  showNotInterestedButton: true,
 };
 
 const ratio = (value: unknown, fallback: number) =>
@@ -30,5 +32,6 @@ export function sanitizeSettings(raw: unknown): Settings {
     autoImportPortalMarker: flag(s.autoImportPortalMarker, DEFAULT_SETTINGS.autoImportPortalMarker),
     dimApplied: flag(s.dimApplied, DEFAULT_SETTINGS.dimApplied),
     showSaveButton: flag(s.showSaveButton, DEFAULT_SETTINGS.showSaveButton),
+    showNotInterestedButton: flag(s.showNotInterestedButton, DEFAULT_SETTINGS.showNotInterestedButton),
   };
 }

@@ -1,7 +1,7 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { PortalEntry } from '@/lib/config/portals';
 import { extractPageOffer } from '@/lib/extract/offer';
-import type { MatchResult, OfferData } from '@/lib/matching/types';
+import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
 import { sendToBackground } from '@/platform/messages';
 import { isPillCollapsed, setPillCollapsed } from '@/platform/storage';
 import type { ActionIcon } from '../action-icon';
@@ -53,7 +53,8 @@ export class OfferPill {
     renderPill({
       result,
       collapsed: await this.collapsed,
-      onSave: offer ? () => this.save({ ...offer, url: location.href }) : undefined,
+      onSave: offer ? () => this.save({ ...offer, url: location.href }, 'applied') : undefined,
+      onNotInterested: offer ? () => this.save({ ...offer, url: location.href }, 'not-interested') : undefined,
       onUndo: undoable ? () => this.undo(undoable.id) : undefined,
       onCollapse: (collapsed) => {
         this.collapsed = Promise.resolve(collapsed);
@@ -63,8 +64,8 @@ export class OfferPill {
     });
   }
 
-  private async save(offer: OfferData): Promise<void> {
-    const id = await sendToBackground({ type: 'saveOffer', offer });
+  private async save(offer: OfferData, status: Status): Promise<void> {
+    const id = await sendToBackground({ type: 'saveOffer', offer, status });
     this.saved = { id, url: location.href };
   }
 
