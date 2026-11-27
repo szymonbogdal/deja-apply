@@ -3,6 +3,7 @@ import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, findPortal, matchPatterns } from '@/lib/config/portals';
 import { handleTabRequests } from '@/platform/messages';
 import { loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
+import { ActionIcon } from './action-icon';
 import { ListMarker } from './marks/list-marker';
 import { PageWatcher } from './page-watcher';
 import { SitePicker } from './picker/wizard';
@@ -30,7 +31,7 @@ export default defineContentScript({
       findPortal(mergePortals(BUILTIN_PORTALS, await loadLocalPortals()), location.hostname);
     const entry = await findEntry();
     const marker = new ListMarker(ctx, entry, await loadSettings());
-    const pill = new OfferPill(ctx, entry);
+    const pill = new OfferPill(ctx, entry, new ActionIcon());
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
       await pill.check(force);

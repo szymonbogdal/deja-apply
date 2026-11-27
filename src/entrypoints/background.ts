@@ -19,30 +19,40 @@ const BADGE_COLORS: Record<MatchLevel, string> = {
   'same-company': '#2563eb',
 };
 
+const HINT_COLOR = '#ea580c';
+
 async function thresholds(): Promise<MatchThresholds> {
   const settings = await loadSettings();
   return { high: settings.highThreshold, low: settings.lowThreshold };
 }
 
-async function showMatchOnIcon(tabId: number, result: MatchResult | null): Promise<void> {
-  const name = browser.runtime.getManifest().name;
-  if (!result) {
-    await browser.action.setBadgeText({ tabId, text: '' });
-    await browser.action.setTitle({ tabId, title: name });
-    return;
+function iconState(result: MatchResult | null, hints: number): { text: string; color?: string; title: string[] } {
+  if (result) {
+    const { best } = result;
+    return {
+      text: MATCH_SYMBOLS[result.level],
+      color: BADGE_COLORS[result.level],
+      title: [
+        MATCH_LABELS[result.level],
+        `${best.company} · ${best.title}`,
+        `${formatAppliedDate(best.appliedAt)} · ${STATUS_LABELS[best.status]}`,
+      ],
+    };
   }
-  const { best } = result;
-  await browser.action.setBadgeText({ tabId, text: MATCH_SYMBOLS[result.level] });
-  await browser.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[result.level] });
-  await browser.action.setBadgeTextColor({ tabId, color: '#ffffff' });
-  await browser.action.setTitle({
-    tabId,
-    title: [
-      `${name}: ${MATCH_LABELS[result.level]}`,
-      `${best.company} · ${best.title}`,
-      `${formatAppliedDate(best.appliedAt)} · ${STATUS_LABELS[best.status]}`,
-    ].join('\n'),
-  });
+
+  if (hints > 0) return { text: String(hints), color: HINT_COLOR, title: ['finish setting up this site'] };
+  return { text: '', title: [] };
+}
+
+async function showOnIcon(tabId: number, result: MatchResult | null, hints: number): Promise<void> {
+  const { text, color, title } = iconState(result, hints);
+  const name = browser.runtime.getManifest().name;
+  await browser.action.setBadgeText({ tabId, text });
+  if (color) {
+    await browser.action.setBadgeBackgroundColor({ tabId, color });
+    await browser.action.setBadgeTextColor({ tabId, color: '#ffffff' });
+  }
+  await browser.action.setTitle({ tabId, title: title.length ? `${name}: ${title.join('\n')}` : name });
 }
 
 async function grantedCustomDomains(): Promise<string[]> {
@@ -76,10 +86,8 @@ export default defineBackground(() => {
       return app.id;
     },
     deleteApplication: ({ id }) => deleteApplication(db, id),
-    checkPage: async ({ offer }, sender) => {
-      const [result = null] = await matchOffers(db, [offer], await thresholds());
-      if (sender.tab?.id !== undefined) await showMatchOnIcon(sender.tab.id, result);
-      return result;
+    showOnIcon: async ({ result, hints }, sender) => {
+      if (sender.tab?.id !== undefined) await showOnIcon(sender.tab.id, result, hints);
     },
     listCompanies: async () => [...new Set((await listApplications(db)).map((app) => app.company))],
     // A content script cannot ask for a permission: the Sites tab of the options can, with one click.
