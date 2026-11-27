@@ -21,10 +21,11 @@ interface BackgroundResponses {
   openSiteAccess: boolean;
 }
 
-type TabRequest = { type: 'openPicker' };
+type TabRequest = { type: 'openPicker'; appliedOnly?: boolean } | { type: 'hasMarkerProposal' };
 
 interface TabResponses {
   openPicker: void;
+  hasMarkerProposal: boolean;
 }
 
 type Envelope<T> = { ok: true; data: T } | { ok: false; error: string };

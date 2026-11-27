@@ -10,7 +10,7 @@ import {
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
 import { elementText } from '@/lib/extract/dom';
 import { sendToBackground } from '@/platform/messages';
-import { loadLocalPortals, saveLocalPortals } from '@/platform/storage';
+import { clearDismissedMarkers, dismissMarker, loadLocalPortals, saveLocalPortals } from '@/platform/storage';
 import { Highlights, type HighlightKind } from './highlights';
 import { createPickerHost, type PickerHost } from './host';
 import { ListDraft, type ListField } from './list-draft';
@@ -24,6 +24,7 @@ type Step =
   | { name: 'list-pick'; field: ListField }
   | { name: 'offer' }
   | { name: 'offer-pick'; field: OfferField }
+  | { name: 'no-list' }
   | { name: 'saved'; list: boolean; otherDomain: string | null };
 
 type Note = NonNullable<PanelView['notes']>[number];
@@ -69,7 +70,10 @@ export class SitePicker {
   private notes: Note[] = [];
   private left = false;
 
-  constructor(private onClose: () => void) {
+  constructor(
+    private onClose: () => void,
+    private marker: { proposal: string | null } | null = null,
+  ) {
     this.ui = createPickerHost();
     this.highlights = new Highlights(this.ui.layer);
     this.pointer = new Pointer({
@@ -85,6 +89,7 @@ export class SitePicker {
       const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
       this.domain = siteDomain(config, location.hostname);
       const current = config[this.domain] ?? null;
+      if (this.marker) return this.startMarker(current);
       const known = await sendToBackground({ type: 'listCompanies' }).catch(() => []);
       this.offer = new OfferDraft(current?.offer);
       this.list = ListDraft.fromPage(location.href, listSelectors(current), known);
@@ -105,6 +110,16 @@ export class SitePicker {
 
   private startList(): void {
     this.go(this.list!.offers().length > 0 ? { name: 'list' } : { name: 'list-pick', field: 'title' });
+  }
+
+  private startMarker(current: PortalEntry | null): void {
+    const selectors = listSelectors(current);
+    const { proposal } = this.marker!;
+    this.list =
+      selectors && ListDraft.fromConfig(location.href, { ...selectors, ...(proposal && { applied: proposal }) });
+    if (!this.list) return this.go({ name: 'no-list' });
+    this.go({ name: 'list-pick', field: 'applied' });
+    this.list.read('applied')[0]?.scrollIntoView({ block: 'center' });
   }
 
   private startOffer(): void {
@@ -162,11 +177,17 @@ export class SitePicker {
       case 'list':
         return this.listView();
       case 'list-pick':
-        return this.listPickView(step.field);
+        return this.marker ? this.markerView() : this.listPickView(step.field);
       case 'offer':
         return this.offerView();
       case 'offer-pick':
         return this.offerPickView(step.field);
+      case 'no-list':
+        return {
+          title: '“Applied” marker',
+          text: 'No offers found on this page. Open a list of offers on this site and pick the marker there.',
+          actions: [{ label: 'Close', primary: true, run: () => this.close() }],
+        };
       case 'saved':
         return this.savedView(step.list, step.otherDomain);
     }
@@ -247,6 +268,41 @@ export class SitePicker {
     };
   }
 
+  private markerView(): PanelView {
+    const list = this.list!;
+    const read = list.read('applied');
+    const cards = list.cardElements();
+    const { proposal } = this.marker!;
+    const proposed = proposal !== null && list.entry()?.applied === proposal;
+    let text = 'Click the marker the site shows on the offers you have applied to.';
+    if (proposed) {
+      text =
+        'DejaApply found this marker on the highlighted offers. Save it if it marks the offers you have applied to, or click the right one.';
+    } else if (read.length) {
+      text = 'The highlighted markers are what DejaApply imports. Click one only if it is not that marker.';
+    }
+    return {
+      title: '“Applied” marker',
+      text,
+      notes: read.length ? [{ text: `Found in ${read.length} of ${cards.length} offers.`, tone: 'ok' }] : [],
+      legend: this.highlight({ card: cards, applied: read }),
+      hint: LIST_HINT,
+      actions: [
+        { label: 'Save', primary: true, disabled: !read.length, run: () => void this.save(true) },
+        ...(proposed ? [{ label: 'Not this', run: () => void this.dismiss(proposal) }] : []),
+      ],
+    };
+  }
+
+  private async dismiss(proposal: string): Promise<void> {
+    try {
+      await dismissMarker(this.domain, proposal);
+      this.close();
+    } catch (error) {
+      this.fail('Could not save your choice', error);
+    }
+  }
+
   private offerView(): PanelView {
     const draft = this.offer!;
     const offer = draft.offer();
@@ -307,7 +363,9 @@ export class SitePicker {
     this.highlight({});
     return {
       title: 'Saved',
-      text: `${list ? 'Offers on the lists' : 'Offer pages'} of ${this.domain} get marked now.`,
+      text: this.marker
+        ? `DejaApply now saves the offers that ${this.domain} marks as applied.`
+        : `${list ? 'Offers on the lists' : 'Offer pages'} of ${this.domain} get marked now.`,
       notes: otherDomain
         ? [{ text: `The offers of this list open on ${otherDomain}. Mark them there too?`, tone: 'warn' }]
         : [],
@@ -320,8 +378,7 @@ export class SitePicker {
     };
   }
 
-  private async save(): Promise<void> {
-    const listMode = this.step.name === 'list';
+  private async save(listMode = this.step.name === 'list'): Promise<void> {
     try {
       const local = await loadLocalPortals();
       const config = mergePortals(BUILTIN_PORTALS, local);
@@ -338,7 +395,8 @@ export class SitePicker {
       if (!current || !sameContent(entry, current)) {
         await saveLocalPortals(setLocalEntry(BUILTIN_PORTALS, local, this.domain, entry));
       }
-      const urls = listMode ? this.list!.offers().map((o) => o.url) : [];
+      if (entry.applied) await clearDismissedMarkers(this.domain);
+      const urls = listMode && !this.marker ? this.list!.offers().map((o) => o.url) : [];
       this.go({ name: 'saved', list: listMode, otherDomain: offerDomain(urls, this.domain, config) });
     } catch (error) {
       this.fail('Could not save', error);
