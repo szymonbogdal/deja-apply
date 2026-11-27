@@ -158,3 +158,35 @@ export function looksNumeric(text: string): boolean {
   const letters = text.replace(/[^\p{L}]/gu, '').length;
   return digits > 0 && (digits >= letters || /\d.*(zł|pln|eur|usd|gbp|€|\$|£)|(€|\$|£)\s*\d/i.test(text));
 }
+
+const APPLIED_PHRASES = [
+  'applied',
+  'you applied',
+  'already applied',
+  'application sent',
+  'application submitted',
+  'aplikowano',
+  'aplikowales',
+  'aplikowalas',
+  'zaaplikowano',
+  'zaaplikowales',
+  'zaaplikowalas',
+  'juz aplikowales',
+  'juz aplikowalas',
+  'aplikacja wyslana',
+  'aplikacja zlozona',
+  'zlozono aplikacje',
+  'wyslano aplikacje',
+  'cv wyslane',
+  'wyslano cv',
+].map((phrase) => phrase.split(' '));
+
+/** A few words may follow the phrase ("Applied 3 days ago"); more means a sentence or a title that merely starts so. */
+const APPLIED_TAIL_WORDS = 3;
+
+export function isAppliedLabel(text: string): boolean {
+  const letters = words(text).filter((word) => !/\d/.test(word));
+  return APPLIED_PHRASES.some(
+    (phrase) => letters.length <= phrase.length + APPLIED_TAIL_WORDS && phrase.every((word, i) => letters[i] === word),
+  );
+}
