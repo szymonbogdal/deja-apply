@@ -81,6 +81,11 @@ export default defineBackground(() => {
         urls: offer.url ? [offer.url] : [],
       });
     },
+    openApplication: async ({ id }) => {
+      await browser.tabs.create({
+        url: `${browser.runtime.getURL('/options.html')}#applications/${encodeURIComponent(id)}`,
+      });
+    },
     showOnIcon: async ({ result, hints }, sender) => {
       if (sender.tab?.id !== undefined) await showOnIcon(sender.tab.id, result, hints);
     },

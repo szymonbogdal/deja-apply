@@ -1,5 +1,11 @@
 import { UI_ATTR } from '@/lib/extract/dom';
-import { formatAppliedDate, matchDetails, OPEN_OFFER_HINT, STATUS_LABELS } from '@/lib/matching/describe';
+import {
+  formatAppliedDate,
+  matchDetails,
+  OPEN_APPLICATION_HINT,
+  OPEN_OFFER_HINT,
+  STATUS_LABELS,
+} from '@/lib/matching/describe';
 import type { MatchLevel, MatchResult } from '@/lib/matching/types';
 import { HOST_DISPLAY } from '../own-ui';
 
@@ -25,16 +31,17 @@ const SHADOW_CSS = `
 .wrap { display: flex; gap: 4px; align-items: center; font: 600 12px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .badge { display: inline-flex; max-width: 340px; padding: 3px 8px; border-radius: 999px; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); white-space: nowrap; cursor: help; }
 .badge span { overflow: hidden; text-overflow: ellipsis; }
-a.badge { text-decoration: none; cursor: pointer; }
-a.badge:hover span { text-decoration: underline; }
+a.badge, button.badge { text-decoration: none; cursor: pointer; }
+button.badge { border: 0; margin: 0; font: inherit; text-align: left; }
+a.badge:hover span, button.badge:hover span { text-decoration: underline; }
 .same-offer { background: #16a34a; }
 .not-interested { background: #4b5563; }
 .likely-same { background: #d97706; }
 .same-company { background: #2563eb; }
-button { all: unset; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: #fff; color: #111827; border: 1px solid #9ca3af; box-shadow: 0 1px 2px rgba(0,0,0,.15); font: inherit; }
-button:hover { background: #f3f4f6; border-color: #4b5563; }
-button:disabled { cursor: progress; opacity: .7; }
-button.error { border-color: #dc2626; color: #dc2626; }
+button:not(.badge) { all: unset; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: #fff; color: #111827; border: 1px solid #9ca3af; box-shadow: 0 1px 2px rgba(0,0,0,.15); font: inherit; }
+button:not(.badge):hover { background: #f3f4f6; border-color: #4b5563; }
+button:not(.badge):disabled { cursor: progress; opacity: .7; }
+button:not(.badge).error { border-color: #dc2626; color: #dc2626; }
 `;
 
 function badgeText(result: MatchResult): string {
@@ -55,16 +62,29 @@ function badgeText(result: MatchResult): string {
 
 const isSettled = (result: MatchResult | null) => result?.level === 'same-offer' || result?.level === 'not-interested';
 
-function badge(result: MatchResult): HTMLElement {
-  const url = isSettled(result) ? undefined : result.best.url;
-  const el = url
-    ? Object.assign(document.createElement('a'), { href: url, target: '_blank', rel: 'noopener noreferrer' })
-    : document.createElement('div');
-  el.className = `badge ${result.level}`;
+function badgeElement(result: MatchResult, onOpen: (id: string) => void): HTMLElement {
+  if (isSettled(result)) {
+    const button = Object.assign(document.createElement('button'), { type: 'button' });
+    button.addEventListener('click', () => onOpen(result.best.id));
+    button.title = `${matchDetails(result)}\n\n${OPEN_APPLICATION_HINT}`;
+    return button;
+  }
+  const { url } = result.best;
+  if (!url) return Object.assign(document.createElement('div'), { title: matchDetails(result) });
+  return Object.assign(document.createElement('a'), {
+    href: url,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    title: `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}`,
+  });
+}
+
+function badge(result: MatchResult, onOpen: (id: string) => void): HTMLElement {
+  const el = badgeElement(result, onOpen);
+  el.classList.add('badge', result.level);
   const text = document.createElement('span');
   text.textContent = badgeText(result);
   el.append(text);
-  el.title = url ? `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}` : matchDetails(result);
   return el;
 }
 
@@ -135,6 +155,7 @@ export function markedCards(): Element[] {
 interface MarkActions {
   onSave: () => Promise<void>;
   onNotInterested: () => Promise<void>;
+  onOpen: (id: string) => void;
 }
 
 export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: MarkActions): void {
@@ -160,7 +181,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
   shadow.append(style, wrap);
 
   if (result) {
-    wrap.append(badge(result));
+    wrap.append(badge(result, actions.onOpen));
   }
   if (!settled) {
     wrap.append(

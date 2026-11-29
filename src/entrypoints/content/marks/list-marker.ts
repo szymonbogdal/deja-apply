@@ -16,6 +16,8 @@ function hashText(text: string): string {
 const signature = (data: CardData) =>
   hashText([data.company, data.title, data.url ?? '', data.appliedText ?? '\u0000'].join('\u0001'));
 
+const openApplication = (id: string) => void sendToBackground({ type: 'openApplication', id });
+
 const offerOf = ({ company, title, url }: CardData): OfferData => ({ company, title, url });
 
 export class ListMarker {
@@ -63,7 +65,7 @@ export class ListMarker {
       const result = results[i] ?? null;
       const onSave = () => this.save(offerOf(data), 'applied');
       const onNotInterested = () => this.save(offerOf(data), 'not-interested');
-      renderMark(card, signature, result, { onSave, onNotInterested });
+      renderMark(card, signature, result, { onSave, onNotInterested, onOpen: openApplication });
     });
   }
 

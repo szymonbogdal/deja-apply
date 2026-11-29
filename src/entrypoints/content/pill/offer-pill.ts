@@ -63,6 +63,7 @@ export class OfferPill {
       onSave: offer ? () => this.save({ ...offer, url: location.href }, 'applied') : undefined,
       onNotInterested: offer ? () => this.save({ ...offer, url: location.href }, 'not-interested') : undefined,
       onSetUp: this.unread ? this.onSetUp : undefined,
+      onOpenApplication: (id) => void sendToBackground({ type: 'openApplication', id }),
       onCollapse: (collapsed) => {
         this.collapsed = Promise.resolve(collapsed);
         void setPillCollapsed(location.hostname, collapsed);

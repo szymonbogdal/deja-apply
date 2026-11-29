@@ -6,6 +6,7 @@ type BackgroundRequest =
   | { type: 'matchOffers'; offers: OfferData[] }
   | { type: 'importMarkers'; offers: MarkedOffer[] }
   | { type: 'saveOffer'; offer: OfferData; status: Status }
+  | { type: 'openApplication'; id: string }
   | { type: 'showOnIcon'; result: MatchResult | null; hints: number }
   | { type: 'listCompanies' }
   | { type: 'openSiteAccess'; domain: string };
@@ -14,6 +15,7 @@ interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
   importMarkers: { created: number; updated: number };
   saveOffer: void;
+  openApplication: void;
   showOnIcon: void;
   listCompanies: string[];
   openSiteAccess: boolean;
