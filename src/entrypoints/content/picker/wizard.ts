@@ -16,7 +16,6 @@ import {
   dismissMarker,
   isMarkerDismissed,
   loadLocalPortals,
-  loadSettings,
   saveLocalPortals,
 } from '@/platform/storage';
 import { Highlights, type HighlightKind } from './highlights';
@@ -135,7 +134,7 @@ export class SitePicker {
 
   private async findMarker(list: ListDraft): Promise<string | null> {
     const entry = list.entry();
-    if (!entry || entry.applied || !(await loadSettings()).autoImportPortalMarker) return null;
+    if (!entry || entry.applied) return null;
     const proposal = proposeAppliedMarker(list.cardElements(), entry);
     return proposal && !(await isMarkerDismissed(this.domain, proposal)) ? proposal : null;
   }

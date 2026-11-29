@@ -52,8 +52,3 @@ export interface MatchResult {
   viaUrl: boolean;
   companyApps: AppSummary[];
 }
-
-export interface MatchThresholds {
-  high: number;
-  low: number;
-}

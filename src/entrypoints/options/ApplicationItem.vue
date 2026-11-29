@@ -157,7 +157,7 @@ const remove = () => run(() => deleteApplication(db, props.app.id));
     <div v-else-if="panel === 'delete'" class="box panel">
       <p v-if="app.source === 'portal-marker'" class="warn">
         This application was saved from the job board's “applied” marker. It will come back the next time a list with
-        that marker is opened, unless automatic import is turned off in Settings.
+        that marker is opened.
       </p>
       <p>Delete the application to {{ app.company }}: {{ app.title }}?</p>
       <div class="row">

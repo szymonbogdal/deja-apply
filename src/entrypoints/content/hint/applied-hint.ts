@@ -2,7 +2,6 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { listSelectors, type PortalEntry } from '@/lib/config/portals';
 import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { findCards } from '@/lib/extract/cards';
-import type { Settings } from '@/lib/settings/settings';
 import { isMarkerDismissed } from '@/platform/storage';
 import type { ActionIcon } from '../action-icon';
 import { removeMarkerNotice, renderMarkerNotice } from './render';
@@ -15,7 +14,6 @@ export class AppliedMarkerHint {
     ctx: ContentScriptContext,
     private domain: string,
     private entry: PortalEntry | null,
-    private settings: Settings,
     private icon: ActionIcon,
     private onCheck: (proposal: string) => void,
   ) {
@@ -29,10 +27,6 @@ export class AppliedMarkerHint {
   updateEntry(domain: string, entry: PortalEntry | null): void {
     this.domain = domain;
     this.entry = entry;
-  }
-
-  updateSettings(settings: Settings): void {
-    this.settings = settings;
   }
 
   async check(): Promise<void> {
@@ -54,7 +48,7 @@ export class AppliedMarkerHint {
 
   private async find(): Promise<string | null> {
     const entry = listSelectors(this.entry);
-    if (!entry || entry.applied || !this.settings.autoImportPortalMarker) return null;
+    if (!entry || entry.applied) return null;
     const proposal = proposeAppliedMarker(findCards(document, entry, location.href), entry);
     return proposal && !(await isMarkerDismissed(this.domain, proposal)) ? proposal : null;
   }

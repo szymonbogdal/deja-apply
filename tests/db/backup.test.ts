@@ -6,11 +6,9 @@ import { createApplication, listApplications } from '@/lib/db/applications';
 import { listPortals, planPortalImport, setLocalEntry } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { exportBackup, importBackup, parseBackup } from '@/lib/db/backup';
-import { sanitizeSettings } from '@/lib/settings/settings';
 import { matchLevels, useTestDb } from './test-db';
 
 const t = useTestDb();
-const settings = sanitizeSettings({});
 const fileOf = (fields: Record<string, unknown>) => ({ app: 'deja-apply', version: 1, applications: [], ...fields });
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -20,11 +18,6 @@ describe('backup from the prototype', () => {
     expect(warnings).toEqual([]);
     expect(backup.applications).toEqual(prototypeBackup.applications);
     expect(backup.companyAliases).toEqual(prototypeBackup.companyAliases);
-    expect(backup.settings).toEqual({
-      ...prototypeBackup.settings,
-      highThreshold: 0.85,
-      showNotInterestedButton: true,
-    });
   });
 
   it('imports into an empty database and matches as before', async () => {
@@ -85,11 +78,10 @@ describe('export and import', () => {
       ...setLocalEntry(BUILTIN_PORTALS, {}, 'pracuj.pl', { disabled: true }),
       'nofluffjobs.com': { card: 'closest:a[href*="/job/"]', title: 'h3', company: '.company' },
     };
-    const file = clone(await exportBackup(t.db, settings, portals));
+    const file = clone(await exportBackup(t.db, portals));
     await createApplication(t.db, { company: 'Extra', title: 'Gone after replace' });
     const { backup, warnings } = parseBackup(file);
     expect(warnings).toEqual([]);
-    expect(backup.settings).toEqual(settings);
     expect(backup.portalConfig).toEqual(portals);
     expect(await importBackup(t.db, backup, 'replace')).toEqual({ added: 2, updated: 0, aliases: 1 });
     expect(await listApplications(t.db)).toEqual(before.apps);
@@ -223,19 +215,11 @@ describe('parseBackup', () => {
     expect(warnings).toEqual(['Company alias 1: invalid, skipped.']);
   });
 
-  it('accepts a file without aliases, settings or site configs', () => {
+  it('accepts a file without aliases or site configs', () => {
     const { backup, warnings } = parseBackup(fileOf({}));
     expect(backup.companyAliases).toEqual([]);
-    expect(backup.settings).toBeUndefined();
     expect(backup.portalConfig).toBeUndefined();
     expect(warnings).toEqual([]);
-  });
-
-  it('sanitizes settings from the file', () => {
-    const { backup } = parseBackup(
-      fileOf({ settings: { highThreshold: 7, lowThreshold: 0.9, dimApplied: 'no', evil: '<script>' } }),
-    );
-    expect(backup.settings).toEqual({ ...settings, lowThreshold: 0.8 });
   });
 
   it('keeps valid site configs and warns about the others', () => {

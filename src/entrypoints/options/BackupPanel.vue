@@ -5,7 +5,7 @@ import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
 import { today } from '@/lib/dates';
 import { exportBackup, importBackup, parseBackup, type Backup } from '@/lib/db/backup';
 import { requestHostAccess } from '@/platform/permissions';
-import { loadSettings, saveLocalPortals, saveSettings } from '@/platform/storage';
+import { saveLocalPortals } from '@/platform/storage';
 import { db } from './data';
 import { errorText, useFlash } from './flash';
 
@@ -20,7 +20,6 @@ interface PendingImport {
 
 const pending = shallowRef<PendingImport | null>(null);
 const mode = ref<'merge' | 'replace'>('merge');
-const withSettings = ref(false);
 const selectedSites = ref<string[]>([]);
 
 function siteLabel({ entry, kind }: PortalImport): string {
@@ -42,7 +41,7 @@ function download(fileName: string, content: string) {
 
 const exportFile = () =>
   run(async () => {
-    const backup = await exportBackup(db, await loadSettings(), props.portals);
+    const backup = await exportBackup(db, props.portals);
     download(`deja-apply-${today()}.json`, JSON.stringify(backup, null, 2));
     return `Exported ${backup.applications.length} applications and ${backup.companyAliases.length} company aliases.`;
   });
@@ -67,7 +66,6 @@ async function pickFile(event: Event) {
 function cancel() {
   pending.value = null;
   mode.value = 'merge';
-  withSettings.value = false;
   selectedSites.value = [];
   confirmReplace.value = false;
 }
@@ -79,7 +77,6 @@ async function importFile() {
     return;
   }
   const { backup, sites } = pending.value;
-  const restoreSettings = withSettings.value && backup.settings;
   const chosen = sites.filter((site) => selectedSites.value.includes(site.domain));
   const needAccess = chosen
     .filter((site) => !isDisabled(site.entry) && !coveredByBuiltIn(site.domain))
@@ -87,7 +84,6 @@ async function importFile() {
   const granted = needAccess.length > 0 ? requestHostAccess(needAccess) : Promise.resolve(true);
   const imported = await run(async () => {
     const result = await importBackup(db, backup, mode.value);
-    if (restoreSettings) await saveSettings(restoreSettings);
     if (chosen.length > 0) {
       await saveLocalPortals({
         ...props.portals,
@@ -96,7 +92,6 @@ async function importFile() {
     }
     const notes = [
       `Imported ${result.added} new and ${result.updated} updated applications, ${result.aliases} company aliases.`,
-      restoreSettings ? 'Settings restored.' : '',
       chosen.length > 0 ? `${chosen.length} site configs imported.` : '',
       (await granted) ? '' : 'Without access to the new sites they get no marks: allow it on the Sites tab.',
     ];
@@ -141,10 +136,6 @@ async function importFile() {
       <label class="check">
         <input v-model="mode" type="radio" value="replace" />
         Replace all current applications and aliases
-      </label>
-      <label v-if="pending.backup.settings" class="check">
-        <input v-model="withSettings" type="checkbox" />
-        Also restore settings from the file
       </label>
       <fieldset v-if="pending.sites.length" class="sites">
         <legend>Site configs from the file</legend>
