@@ -37,10 +37,10 @@ button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
 .save:hover { background: #1d4ed8; }
 .save:disabled { cursor: progress; opacity: .7; }
 .save.error { background: #dc2626; }
-.undo, .not-interested-button { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
-.undo:hover, .not-interested-button:hover { background: #f3f4f6; }
-.undo:disabled, .not-interested-button:disabled { cursor: progress; opacity: .7; }
-.undo.error, .not-interested-button.error { border-color: #dc2626; color: #dc2626; }
+.not-interested-button { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
+.not-interested-button:hover { background: #f3f4f6; }
+.not-interested-button:disabled { cursor: progress; opacity: .7; }
+.not-interested-button.error { border-color: #dc2626; color: #dc2626; }
 .collapse { flex: none; width: 24px; height: 24px; border-radius: 50%; text-align: center; color: #6b7280; }
 .collapse:hover { background: #f3f4f6; color: #111827; }
 .expand { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 700;
@@ -52,7 +52,6 @@ export interface PillState {
   collapsed: boolean;
   onSave?: () => Promise<void>;
   onNotInterested?: () => Promise<void>;
-  onUndo?: () => Promise<void>;
   onSetUp?: () => void;
   onCollapse: (collapsed: boolean) => void;
 }
@@ -135,15 +134,7 @@ function setUpPrompt(onSetUp: () => void): HTMLElement[] {
   return [text, button];
 }
 
-function pillContent({
-  result,
-  collapsed,
-  onSave,
-  onNotInterested,
-  onUndo,
-  onSetUp,
-  onCollapse,
-}: PillState): HTMLElement {
+function pillContent({ result, collapsed, onSave, onNotInterested, onSetUp, onCollapse }: PillState): HTMLElement {
   if (collapsed) {
     const expand = element('button', `expand ${result?.level ?? ''}`, result ? MATCH_SYMBOLS[result.level] : '+');
     if (result) expand.classList.add('symbol');
@@ -181,17 +172,6 @@ function pillContent({
         }),
       );
     }
-  }
-  if (result && onUndo) {
-    pill.append(
-      actionButton({
-        className: 'undo',
-        text: 'Undo',
-        title: 'Remove what you have just saved',
-        busyText: 'Removing…',
-        run: onUndo,
-      }),
-    );
   }
   const collapse = element('button', 'collapse', '–');
   collapse.title = 'Collapse';

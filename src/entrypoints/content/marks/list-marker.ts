@@ -20,7 +20,6 @@ const offerOf = ({ company, title, url }: CardData): OfferData => ({ company, ti
 
 export class ListMarker {
   private generation = 0;
-  private savedIds = new Set<string>();
 
   constructor(
     private ctx: ContentScriptContext,
@@ -64,19 +63,12 @@ export class ListMarker {
       const result = results[i] ?? null;
       const onSave = () => this.save(offerOf(data), 'applied');
       const onNotInterested = () => this.save(offerOf(data), 'not-interested');
-      const savedId = result && this.savedIds.has(result.best.id) ? result.best.id : undefined;
-      const onUndo = savedId ? () => this.undo(savedId) : undefined;
-      renderMark(card, signature, result, { onSave, onNotInterested, onUndo });
+      renderMark(card, signature, result, { onSave, onNotInterested });
     });
   }
 
   private async save(offer: OfferData, status: Status): Promise<void> {
-    this.savedIds.add(await sendToBackground({ type: 'saveOffer', offer, status }));
-  }
-
-  private async undo(id: string): Promise<void> {
-    await sendToBackground({ type: 'deleteApplication', id });
-    this.savedIds.delete(id);
+    await sendToBackground({ type: 'saveOffer', offer, status });
   }
 
   private async importMarkers(cards: CardData[]): Promise<void> {

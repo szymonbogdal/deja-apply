@@ -135,7 +135,6 @@ export function markedCards(): Element[] {
 interface MarkActions {
   onSave: () => Promise<void>;
   onNotInterested: () => Promise<void>;
-  onUndo?: () => Promise<void>;
 }
 
 export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: MarkActions): void {
@@ -178,17 +177,6 @@ export function renderMark(card: Element, signature: string, result: MatchResult
         busyText: 'Saving…',
         doneText: 'Not interested',
         run: actions.onNotInterested,
-      }),
-    );
-  }
-  if (result && actions.onUndo) {
-    wrap.append(
-      actionButton({
-        text: 'Undo',
-        title: 'Remove what you have just saved',
-        busyText: 'Removing…',
-        doneText: 'Removed',
-        run: actions.onUndo,
       }),
     );
   }

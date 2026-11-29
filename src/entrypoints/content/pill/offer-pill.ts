@@ -13,7 +13,6 @@ export class OfferPill {
   private offer: OfferData | null = null;
   private result: MatchResult | null = null;
   private collapsed: Promise<boolean> = isPillCollapsed(location.hostname);
-  private saved: { id: string; url: string } | null = null;
   private unread = false;
 
   constructor(
@@ -57,14 +56,12 @@ export class OfferPill {
   }
 
   private async render(): Promise<void> {
-    const { offer, result, saved } = this;
-    const undoable = saved && saved.url === location.href && result?.best.id === saved.id ? saved : null;
+    const { offer, result } = this;
     renderPill({
       result,
       collapsed: await this.collapsed,
       onSave: offer ? () => this.save({ ...offer, url: location.href }, 'applied') : undefined,
       onNotInterested: offer ? () => this.save({ ...offer, url: location.href }, 'not-interested') : undefined,
-      onUndo: undoable ? () => this.undo(undoable.id) : undefined,
       onSetUp: this.unread ? this.onSetUp : undefined,
       onCollapse: (collapsed) => {
         this.collapsed = Promise.resolve(collapsed);
@@ -75,12 +72,6 @@ export class OfferPill {
   }
 
   private async save(offer: OfferData, status: Status): Promise<void> {
-    const id = await sendToBackground({ type: 'saveOffer', offer, status });
-    this.saved = { id, url: location.href };
-  }
-
-  private async undo(id: string): Promise<void> {
-    await sendToBackground({ type: 'deleteApplication', id });
-    this.saved = null;
+    await sendToBackground({ type: 'saveOffer', offer, status });
   }
 }

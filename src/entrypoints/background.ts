@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
-import { createApplication, deleteApplication, listApplications } from '@/lib/db/applications';
+import { createApplication, listApplications } from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
@@ -74,15 +74,13 @@ export default defineBackground(() => {
     matchOffers: async ({ offers }) => matchOffers(db, offers),
     importMarkers: async ({ offers }) => importPortalMarkers(db, offers),
     saveOffer: async ({ offer, status }) => {
-      const app = await createApplication(db, {
+      await createApplication(db, {
         company: offer.company,
         title: offer.title,
         status,
         urls: offer.url ? [offer.url] : [],
       });
-      return app.id;
     },
-    deleteApplication: ({ id }) => deleteApplication(db, id),
     showOnIcon: async ({ result, hints }, sender) => {
       if (sender.tab?.id !== undefined) await showOnIcon(sender.tab.id, result, hints);
     },
