@@ -8,13 +8,13 @@ export interface PanelAction {
 }
 
 export interface PanelView {
+  scope?: string;
   title: string;
   text?: string;
   notes?: { text: string; tone: 'ok' | 'warn' | 'err' }[];
   legend?: HighlightKind[];
   offers?: { title: string; company: string }[];
   actions: PanelAction[];
-  links?: PanelAction[];
   hint?: string;
 }
 
@@ -61,6 +61,7 @@ export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => v
   const close = button({ label: '×', run: onClose }, 'icon');
   close.title = 'Close (Esc)';
   const body: Node[] = [el('header', '', el('h2', '', view.title), move, close)];
+  if (view.scope) body.unshift(el('p', 'scope small muted', view.scope));
   if (view.text) body.push(el('p', '', view.text));
   for (const note of view.notes ?? []) body.push(el('p', `small ${note.tone}`, note.text));
   if (view.legend?.length) {
@@ -68,7 +69,6 @@ export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => v
   }
   if (view.offers) body.push(preview(view.offers));
   body.push(el('div', 'row', ...view.actions.map((action) => button(action))));
-  if (view.links?.length) body.push(el('div', 'row small', ...view.links.map((link) => button(link, 'link'))));
   if (view.hint) body.push(el('p', 'small muted', view.hint));
   root.replaceChildren(...body);
 }

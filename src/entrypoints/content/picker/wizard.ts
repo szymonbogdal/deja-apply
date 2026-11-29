@@ -8,9 +8,17 @@ import {
   type PortalEntry,
 } from '@/lib/config/portals';
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
+import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { elementText } from '@/lib/extract/dom';
-import { sendToBackground } from '@/platform/messages';
-import { clearDismissedMarkers, dismissMarker, loadLocalPortals, saveLocalPortals } from '@/platform/storage';
+import { sendToBackground, type PickerMode } from '@/platform/messages';
+import {
+  clearDismissedMarkers,
+  dismissMarker,
+  isMarkerDismissed,
+  loadLocalPortals,
+  loadSettings,
+  saveLocalPortals,
+} from '@/platform/storage';
 import { Highlights, type HighlightKind } from './highlights';
 import { createPickerHost, type PickerHost } from './host';
 import { ListDraft, type ListField } from './list-draft';
@@ -44,6 +52,11 @@ const OFFER_STEPS: { field: OfferField; title: string; text: string }[] = [
   { field: 'company', title: 'Company', text: 'Click the company name, or its logo.' },
 ];
 
+const SCOPES: Partial<Record<PickerMode, string>> = {
+  list: 'Offer lists · use a page that lists many offers, like search results',
+  offer: 'Offer pages · use the page of a single offer',
+};
+
 const AUTO_CLOSE_MS = 3000;
 
 const LIST_HINT = '↑ ↓ widen or narrow the outline · click something highlighted to leave it out · Esc cancels';
@@ -72,11 +85,15 @@ export class SitePicker {
   private notes: Note[] = [];
   private left = false;
   private autoClose: ReturnType<typeof setTimeout> | undefined;
+  private marker: { proposal: string | null } | null;
+  private foundMarker: string | null = null;
 
   constructor(
     private onClose: () => void,
-    private marker: { proposal: string | null } | null = null,
+    private readonly mode: PickerMode,
+    proposal: string | null = null,
   ) {
+    this.marker = mode === 'marker' ? { proposal } : null;
     this.ui = createPickerHost();
     this.highlights = new Highlights(this.ui.layer);
     this.pointer = new Pointer({
@@ -93,15 +110,19 @@ export class SitePicker {
       this.domain = siteDomain(config, location.hostname);
       const current = config[this.domain] ?? null;
       if (this.marker) return this.startMarker(current);
+      if (this.mode === 'offer') {
+        this.offer = new OfferDraft(current?.offer);
+        return this.startOffer();
+      }
       const known = await sendToBackground({ type: 'listCompanies' }).catch(() => []);
-      this.offer = new OfferDraft(current?.offer);
       this.list = ListDraft.fromPage(location.href, listSelectors(current), known);
+      this.foundMarker = await this.findMarker(this.list);
+      if (this.foundMarker) this.list.proposeMarker(this.foundMarker);
     } catch (error) {
       this.fail('Could not start', error);
       return;
     }
-    if (this.offer.offer()) this.go({ name: 'offer' });
-    else this.startList();
+    this.go(this.list.offers().length > 0 ? { name: 'list' } : { name: 'list-pick', field: 'title' });
   }
 
   close(): void {
@@ -112,8 +133,11 @@ export class SitePicker {
     this.onClose();
   }
 
-  private startList(): void {
-    this.go(this.list!.offers().length > 0 ? { name: 'list' } : { name: 'list-pick', field: 'title' });
+  private async findMarker(list: ListDraft): Promise<string | null> {
+    const entry = list.entry();
+    if (!entry || entry.applied || !(await loadSettings()).autoImportPortalMarker) return null;
+    const proposal = proposeAppliedMarker(list.cardElements(), entry);
+    return proposal && !(await isMarkerDismissed(this.domain, proposal)) ? proposal : null;
   }
 
   private startMarker(current: PortalEntry | null): void {
@@ -158,7 +182,11 @@ export class SitePicker {
     this.ui.panel.classList.toggle('left', this.left);
     renderPanel(
       this.ui.panel,
-      { ...view, notes: [...(view.notes ?? []), ...this.notes] },
+      {
+        ...view,
+        scope: this.step.name === 'saved' ? undefined : SCOPES[this.mode],
+        notes: [...(view.notes ?? []), ...this.notes],
+      },
       () => this.close(),
       () => {
         this.left = !this.left;
@@ -220,6 +248,14 @@ export class SitePicker {
     const notes: Note[] = [];
     if (list.confidence === 'low') notes.push({ text: 'Not sure this is the list of offers: check it.', tone: 'warn' });
     if (!list.read('company').length) notes.push({ text: 'No company name found: pick it by hand.', tone: 'warn' });
+    const marker = this.foundMarker !== null && list.entry()?.applied === this.foundMarker;
+    if (marker) {
+      const count = list.read('applied').length;
+      notes.push({
+        text: `Found the “Applied” marker on ${count === 1 ? '1 offer' : `${count} offers`}. DejaApply imports them.`,
+        tone: 'ok',
+      });
+    }
     return {
       title: 'Offers on this page',
       text: `Found ${offers.length} offers. Check that the highlighted titles and companies are right.`,
@@ -230,7 +266,6 @@ export class SitePicker {
         { label: 'Looks right, save', primary: true, disabled: !list.entry(), run: () => void this.save() },
         { label: 'Fix manually', run: () => this.go({ name: 'list-pick', field: 'title' }) },
       ],
-      links: [{ label: 'This page shows a single offer', run: () => this.startOffer() }],
     };
   }
 
@@ -292,7 +327,7 @@ export class SitePicker {
       legend: this.highlight({ card: cards, applied: read }),
       hint: LIST_HINT,
       actions: [
-        { label: 'Save', primary: true, disabled: !read.length, run: () => void this.save(true) },
+        { label: 'Save', primary: true, disabled: !read.length, run: () => void this.save() },
         ...(proposed ? [{ label: 'Not this', run: () => void this.dismiss(proposal) }] : []),
       ],
     };
@@ -326,7 +361,6 @@ export class SitePicker {
         { label: 'Looks right, save', primary: true, disabled: !draft.entry(), run: () => void this.save() },
         { label: 'Fix manually', run: () => this.go({ name: 'offer-pick', field: 'title' }) },
       ],
-      links: [{ label: 'This page shows a list of offers', run: () => this.startList() }],
     };
   }
 
@@ -382,7 +416,8 @@ export class SitePicker {
     };
   }
 
-  private async save(listMode = this.step.name === 'list'): Promise<void> {
+  private async save(): Promise<void> {
+    const listMode = this.mode !== 'offer';
     try {
       const local = await loadLocalPortals();
       const config = mergePortals(BUILTIN_PORTALS, local);

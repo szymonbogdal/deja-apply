@@ -14,7 +14,7 @@ const PILL_ATTR = 'data-deja-apply-pill';
 
 const CSS = `
 :host { all: initial; }
-.pill { display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 6px 6px 6px 10px; border-radius: 12px;
+.pill { display: flex; align-items: center; gap: 8px; max-width: 480px; padding: 6px 6px 6px 10px; border-radius: 12px;
   background: #fff; color: #111827; border: 1px solid #d1d5db; box-shadow: 0 4px 16px rgba(0,0,0,.18);
   font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .pill.same-offer { border-color: #16a34a; }
@@ -33,7 +33,7 @@ const CSS = `
 a.offer { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; cursor: pointer; }
 a.offer:hover { color: #111827; }
 button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
-.save { padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
+.save { flex: none; padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
 .save:hover { background: #1d4ed8; }
 .save:disabled { cursor: progress; opacity: .7; }
 .save.error { background: #dc2626; }
@@ -53,6 +53,7 @@ export interface PillState {
   onSave?: () => Promise<void>;
   onNotInterested?: () => Promise<void>;
   onUndo?: () => Promise<void>;
+  onSetUp?: () => void;
   onCollapse: (collapsed: boolean) => void;
 }
 
@@ -67,10 +68,12 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+const isSettled = (result: MatchResult | null) => result?.level === 'same-offer' || result?.level === 'not-interested';
+
 function offerLine(result: MatchResult): HTMLElement {
   const { best } = result;
   const text = `${best.company} · ${best.title}`;
-  if (!best.url || result.level === 'same-offer' || result.level === 'not-interested') {
+  if (!best.url || isSettled(result)) {
     return element('div', 'offer', text);
   }
   const link = element('a', 'offer', text);
@@ -120,22 +123,47 @@ function actionButton({ className, text, title, busyText, run }: Action): HTMLBu
   return button;
 }
 
-function pillContent({ result, collapsed, onSave, onNotInterested, onUndo, onCollapse }: PillState): HTMLElement {
+function setUpPrompt(onSetUp: () => void): HTMLElement[] {
+  const text = element('div', 'text');
+  text.append(
+    element('div', 'label', 'Cannot read this offer'),
+    element('div', 'offer', 'This site’s offer pages are not set up'),
+  );
+  const button = element('button', 'save', 'Set up');
+  button.title = 'Pick the job title and the company of this offer';
+  button.addEventListener('click', onSetUp);
+  return [text, button];
+}
+
+function pillContent({
+  result,
+  collapsed,
+  onSave,
+  onNotInterested,
+  onUndo,
+  onSetUp,
+  onCollapse,
+}: PillState): HTMLElement {
   if (collapsed) {
     const expand = element('button', `expand ${result?.level ?? ''}`, result ? MATCH_SYMBOLS[result.level] : '+');
     if (result) expand.classList.add('symbol');
-    expand.title = result ? `DejaApply: ${MATCH_LABELS[result.level]}` : 'DejaApply: save this offer';
+    expand.title = result
+      ? `DejaApply: ${MATCH_LABELS[result.level]}`
+      : onSetUp
+        ? 'DejaApply: set up this offer page'
+        : 'DejaApply: save this offer';
     expand.addEventListener('click', () => onCollapse(false));
     return expand;
   }
   const pill = element('div', `pill ${result?.level ?? ''}`);
   if (result) pill.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), matchSummary(result));
-  else {
+  else if (onSetUp) pill.append(...setUpPrompt(onSetUp));
+  if (!isSettled(result)) {
     if (onSave) {
       pill.append(
         actionButton({
           className: 'save',
-          text: '+ Save this offer',
+          text: result ? '+ Save' : '+ Save this offer',
           title: 'Save this offer as applied today',
           busyText: 'Saving…',
           run: onSave,
@@ -186,7 +214,7 @@ function pillHost(): HTMLElement {
 }
 
 export function renderPill(state: PillState): void {
-  if (!state.result && !state.onSave && !state.onNotInterested) return removePill();
+  if (!state.result && !state.onSave && !state.onNotInterested && !state.onSetUp) return removePill();
   const style = document.createElement('style');
   style.textContent = CSS;
   pillHost().shadowRoot!.replaceChildren(style, pillContent(state));

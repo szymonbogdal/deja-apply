@@ -1,7 +1,7 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, findPortal, matchPatterns, siteDomain } from '@/lib/config/portals';
-import { handleTabRequests } from '@/platform/messages';
+import { handleTabRequests, type PickerMode } from '@/platform/messages';
 import { loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
 import { ActionIcon } from './action-icon';
 import { AppliedMarkerHint } from './hint/applied-hint';
@@ -21,21 +21,26 @@ export default defineContentScript({
   async main(ctx) {
     let picker: SitePicker | null = null;
     let hint: AppliedMarkerHint | null = null;
+    let pill: OfferPill | null = null;
     const proposal = () => hint?.current ?? null;
-    const openPicker = (marker: { proposal: string | null } | null) => {
+    const openPicker = (mode: PickerMode, markerProposal = proposal()) => {
       picker?.close();
-      const opened = new SitePicker(() => {
-        if (picker === opened) picker = null;
-        watcher.refresh();
-      }, marker);
+      const opened = new SitePicker(
+        () => {
+          if (picker === opened) picker = null;
+          watcher.refresh();
+        },
+        mode,
+        markerProposal,
+      );
       picker = opened;
       void opened.open();
     };
 
     ctx.onInvalidated(
       handleTabRequests({
-        openPicker: async ({ appliedOnly }) => openPicker(appliedOnly ? { proposal: proposal() } : null),
-        hasMarkerProposal: async () => proposal() !== null,
+        openPicker: async ({ mode }) => openPicker(mode),
+        pageHints: async () => ({ marker: proposal() !== null, offerSetup: pill?.needsSetup ?? false }),
       }),
     );
     ctx.onInvalidated(() => picker?.close());
@@ -44,14 +49,15 @@ export default defineContentScript({
     const icon = new ActionIcon();
     const marker = new ListMarker(ctx, site.entry, settings);
     const markerHint = new AppliedMarkerHint(ctx, site.domain, site.entry, settings, icon, (proposal) =>
-      openPicker({ proposal }),
+      openPicker('marker', proposal),
     );
     hint = markerHint;
-    const pill = new OfferPill(ctx, site.entry, icon);
+    const offerPill = new OfferPill(ctx, site.entry, icon, () => openPicker('offer'));
+    pill = offerPill;
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
       await markerHint.check();
-      await pill.check(force);
+      await offerPill.check(force);
     });
     ctx.onInvalidated(
       watchStorage({
@@ -66,7 +72,7 @@ export default defineContentScript({
           void findSite().then(({ domain, entry }) => {
             marker.updateEntry(entry);
             markerHint.updateEntry(domain, entry);
-            pill.updateEntry(entry);
+            offerPill.updateEntry(entry);
             watcher.refresh();
           }),
       }),

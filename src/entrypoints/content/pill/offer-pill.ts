@@ -1,5 +1,6 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { PortalEntry } from '@/lib/config/portals';
+import { looksLikeOfferPage } from '@/lib/detect/offer-page';
 import { extractPageOffer } from '@/lib/extract/offer';
 import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
 import { sendToBackground } from '@/platform/messages';
@@ -13,13 +14,19 @@ export class OfferPill {
   private result: MatchResult | null = null;
   private collapsed: Promise<boolean> = isPillCollapsed(location.hostname);
   private saved: { id: string; url: string } | null = null;
+  private unread = false;
 
   constructor(
     private ctx: ContentScriptContext,
     private entry: PortalEntry | null,
     private icon: ActionIcon,
+    private onSetUp: () => void,
   ) {
     ctx.onInvalidated(removePill);
+  }
+
+  get needsSetup(): boolean {
+    return this.unread;
   }
 
   updateEntry(entry: PortalEntry | null): void {
@@ -29,6 +36,7 @@ export class OfferPill {
   async check(force: boolean): Promise<void> {
     if (!this.entry) {
       this.lastCheck = '';
+      this.unread = false;
       removePill();
       return;
     }
@@ -44,6 +52,7 @@ export class OfferPill {
     await this.icon.showMatch(result);
     this.offer = offer;
     this.result = result;
+    this.unread = !offer && !result && looksLikeOfferPage(document, this.entry, location.href);
     await this.render();
   }
 
@@ -56,6 +65,7 @@ export class OfferPill {
       onSave: offer ? () => this.save({ ...offer, url: location.href }, 'applied') : undefined,
       onNotInterested: offer ? () => this.save({ ...offer, url: location.href }, 'not-interested') : undefined,
       onUndo: undoable ? () => this.undo(undoable.id) : undefined,
+      onSetUp: this.unread ? this.onSetUp : undefined,
       onCollapse: (collapsed) => {
         this.collapsed = Promise.resolve(collapsed);
         void setPillCollapsed(location.hostname, collapsed);
