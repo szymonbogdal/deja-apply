@@ -4,6 +4,7 @@ import {
   MATCH_LABELS,
   MATCH_SYMBOLS,
   matchDetails,
+  OPEN_APPLICATION_HINT,
   OPEN_OFFER_HINT,
   STATUS_LABELS,
 } from '@/lib/matching/describe';
@@ -26,21 +27,24 @@ const CSS = `
 .not-interested .symbol, .symbol.not-interested { background: #4b5563; }
 .likely-same .symbol, .symbol.likely-same { background: #d97706; }
 .same-company .symbol, .symbol.same-company { background: #2563eb; }
-.text { min-width: 0; cursor: help; }
+.summary { display: flex; align-items: center; gap: 8px; min-width: 0; margin: -4px 0 -4px -6px; padding: 4px 8px 4px 6px;
+  border-radius: 8px; color: inherit; text-decoration: none; cursor: help; }
+a.summary, button.summary { cursor: pointer; }
+a.summary:hover, button.summary:hover { background: #f3f4f6; }
+a.summary:hover .offer, button.summary:hover .offer { color: #111827; text-decoration: underline; }
+.text { min-width: 0; }
 .text div { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .label { font-weight: 600; }
 .offer { color: #4b5563; }
-a.offer { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; cursor: pointer; }
-a.offer:hover { color: #111827; }
 button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
 .save { flex: none; padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
 .save:hover { background: #1d4ed8; }
 .save:disabled { cursor: progress; opacity: .7; }
 .save.error { background: #dc2626; }
-.undo, .not-interested-button { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
-.undo:hover, .not-interested-button:hover { background: #f3f4f6; }
-.undo:disabled, .not-interested-button:disabled { cursor: progress; opacity: .7; }
-.undo.error, .not-interested-button.error { border-color: #dc2626; color: #dc2626; }
+.not-interested-button { flex: none; padding: 4px 10px; border-radius: 999px; border: 1px solid #d1d5db; color: #374151; font-weight: 600; }
+.not-interested-button:hover { background: #f3f4f6; }
+.not-interested-button:disabled { cursor: progress; opacity: .7; }
+.not-interested-button.error { border-color: #dc2626; color: #dc2626; }
 .collapse { flex: none; width: 24px; height: 24px; border-radius: 50%; text-align: center; color: #6b7280; }
 .collapse:hover { background: #f3f4f6; color: #111827; }
 .expand { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 700;
@@ -52,8 +56,8 @@ export interface PillState {
   collapsed: boolean;
   onSave?: () => Promise<void>;
   onNotInterested?: () => Promise<void>;
-  onUndo?: () => Promise<void>;
   onSetUp?: () => void;
+  onOpenApplication: (id: string) => void;
   onCollapse: (collapsed: boolean) => void;
 }
 
@@ -70,31 +74,35 @@ function element<K extends keyof HTMLElementTagNameMap>(
 
 const isSettled = (result: MatchResult | null) => result?.level === 'same-offer' || result?.level === 'not-interested';
 
-function offerLine(result: MatchResult): HTMLElement {
+function summaryElement(result: MatchResult, onOpenApplication: (id: string) => void): HTMLElement {
   const { best } = result;
-  const text = `${best.company} · ${best.title}`;
-  if (!best.url || isSettled(result)) {
-    return element('div', 'offer', text);
+  if (isSettled(result)) {
+    const button = element('button', 'summary');
+    button.title = `${matchDetails(result)}\n\n${OPEN_APPLICATION_HINT}`;
+    button.addEventListener('click', () => onOpenApplication(best.id));
+    return button;
   }
-  const link = element('a', 'offer', text);
-  link.href = best.url;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  link.title = `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}`;
-  return link;
+  if (!best.url) return Object.assign(element('div', 'summary'), { title: matchDetails(result) });
+  return Object.assign(element('a', 'summary'), {
+    href: best.url,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    title: `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}`,
+  });
 }
 
-function matchSummary(result: MatchResult): HTMLElement {
+function matchSummary(result: MatchResult, onOpenApplication: (id: string) => void): HTMLElement {
   const { best } = result;
   const status =
     best.status === 'applied' || best.status === 'not-interested' ? '' : ` · ${STATUS_LABELS[best.status]}`;
   const text = element('div', 'text');
   text.append(
     element('div', 'label', `${MATCH_LABELS[result.level]} · ${formatAppliedDate(best.appliedAt)}${status}`),
-    offerLine(result),
+    element('div', 'offer', `${best.company} · ${best.title}`),
   );
-  text.title = matchDetails(result);
-  return text;
+  const summary = summaryElement(result, onOpenApplication);
+  summary.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), text);
+  return summary;
 }
 
 interface Action {
@@ -140,8 +148,8 @@ function pillContent({
   collapsed,
   onSave,
   onNotInterested,
-  onUndo,
   onSetUp,
+  onOpenApplication,
   onCollapse,
 }: PillState): HTMLElement {
   if (collapsed) {
@@ -156,7 +164,7 @@ function pillContent({
     return expand;
   }
   const pill = element('div', `pill ${result?.level ?? ''}`);
-  if (result) pill.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), matchSummary(result));
+  if (result) pill.append(matchSummary(result, onOpenApplication));
   else if (onSetUp) pill.append(...setUpPrompt(onSetUp));
   if (!isSettled(result)) {
     if (onSave) {
@@ -181,17 +189,6 @@ function pillContent({
         }),
       );
     }
-  }
-  if (result && onUndo) {
-    pill.append(
-      actionButton({
-        className: 'undo',
-        text: 'Undo',
-        title: 'Remove what you have just saved',
-        busyText: 'Removing…',
-        run: onUndo,
-      }),
-    );
   }
   const collapse = element('button', 'collapse', '–');
   collapse.title = 'Collapse';

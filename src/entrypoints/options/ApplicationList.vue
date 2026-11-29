@@ -5,7 +5,7 @@ import { fold } from '@/lib/matching/normalize';
 import { STATUSES, type Application, type Status } from '@/lib/matching/types';
 import ApplicationItem from './ApplicationItem.vue';
 
-const props = defineProps<{ applications: Application[] }>();
+const props = defineProps<{ applications: Application[]; focusId?: string }>();
 
 const query = ref('');
 const statusFilter = ref<Status | ''>('');
@@ -13,6 +13,8 @@ const statusFilter = ref<Status | ''>('');
 const companies = computed(() =>
   [...new Set(props.applications.map((a) => a.company))].sort((a, b) => a.localeCompare(b)),
 );
+
+const focused = computed(() => props.applications.filter((app) => app.id === props.focusId));
 
 const filtered = computed(() => {
   const words = fold(query.value).split(/\s+/).filter(Boolean);
@@ -25,7 +27,18 @@ const filtered = computed(() => {
 </script>
 
 <template>
-  <section>
+  <section v-if="focusId">
+    <p class="small"><a href="#applications">Show all applications</a></p>
+    <p v-if="focused.length === 0" class="muted">This application no longer exists.</p>
+    <ul>
+      <ApplicationItem v-for="app in focused" :key="app.id" :app="app" companies-list="companies" />
+    </ul>
+    <datalist id="companies">
+      <option v-for="company in companies" :key="company" :value="company" />
+    </datalist>
+  </section>
+
+  <section v-else>
     <div class="row filters">
       <input
         v-model="query"

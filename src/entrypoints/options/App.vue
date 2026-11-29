@@ -15,13 +15,14 @@ const TABS = {
 
 type Tab = keyof typeof TABS;
 
-const tabFromHash = (): Tab => {
-  const hash = location.hash.slice(1);
-  return hash in TABS ? (hash as Tab) : 'applications';
-};
+function readHash(): { tab: Tab; id?: string } {
+  const [tab = '', id] = location.hash.slice(1).split('/');
+  return tab in TABS ? { tab: tab as Tab, id: id ? decodeURIComponent(id) : undefined } : { tab: 'applications' };
+}
 
-const tab = ref<Tab>(tabFromHash());
-const onHashChange = () => (tab.value = tabFromHash());
+const tab = ref<Tab>(readHash().tab);
+const focusId = ref(readHash().id);
+const onHashChange = () => ({ tab: tab.value, id: focusId.value } = readHash());
 window.addEventListener('hashchange', onHashChange);
 onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 
@@ -36,7 +37,7 @@ const { applications, aliases, portals } = useStoredData();
         <a v-for="(label, id) in TABS" :key="id" :href="`#${id}`" :class="{ active: tab === id }">{{ label }}</a>
       </nav>
     </header>
-    <ApplicationList v-if="tab === 'applications'" :applications="applications" />
+    <ApplicationList v-if="tab === 'applications'" :applications="applications" :focus-id="focusId" />
     <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
     <PortalList v-else-if="tab === 'sites'" :portals="portals" />
     <BackupPanel v-else-if="tab === 'backup'" :portals="portals" />

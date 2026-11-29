@@ -26,6 +26,7 @@ export const MATCH_SYMBOLS: Record<MatchLevel, string> = {
 };
 
 export const OPEN_OFFER_HINT = 'Click to open the offer you applied to.';
+export const OPEN_APPLICATION_HINT = 'Click to change its status or remove it.';
 
 const DETAILS_APPS = 8;
 
