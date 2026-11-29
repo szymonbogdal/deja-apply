@@ -21,6 +21,7 @@ export default defineContentScript({
   async main(ctx) {
     let picker: SitePicker | null = null;
     let hint: AppliedMarkerHint | null = null;
+    let pill: OfferPill | null = null;
     const proposal = () => hint?.current ?? null;
     const openPicker = (mode: PickerMode, markerProposal = proposal()) => {
       picker?.close();
@@ -39,7 +40,7 @@ export default defineContentScript({
     ctx.onInvalidated(
       handleTabRequests({
         openPicker: async ({ mode }) => openPicker(mode),
-        hasMarkerProposal: async () => proposal() !== null,
+        pageHints: async () => ({ marker: proposal() !== null, offerSetup: pill?.needsSetup ?? false }),
       }),
     );
     ctx.onInvalidated(() => picker?.close());
@@ -51,11 +52,12 @@ export default defineContentScript({
       openPicker('marker', proposal),
     );
     hint = markerHint;
-    const pill = new OfferPill(ctx, site.entry, icon);
+    const offerPill = new OfferPill(ctx, site.entry, icon, () => openPicker('offer'));
+    pill = offerPill;
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
       await markerHint.check();
-      await pill.check(force);
+      await offerPill.check(force);
     });
     ctx.onInvalidated(
       watchStorage({
@@ -70,7 +72,7 @@ export default defineContentScript({
           void findSite().then(({ domain, entry }) => {
             marker.updateEntry(entry);
             markerHint.updateEntry(domain, entry);
-            pill.updateEntry(entry);
+            offerPill.updateEntry(entry);
             watcher.refresh();
           }),
       }),

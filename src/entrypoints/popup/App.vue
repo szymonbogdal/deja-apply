@@ -22,6 +22,7 @@ const site = ref<Site | null>(null);
 const busy = ref(false);
 const error = ref('');
 const markerProposed = ref(false);
+const offerSetupNeeded = ref(false);
 
 onMounted(async () => {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
@@ -35,9 +36,10 @@ onMounted(async () => {
   const list = listSelectors(entry);
   const markerMissing = !!list && !list.applied && (await loadSettings()).autoImportPortalMarker;
   site.value = { tabId: tab.id, domain, known: !!entry, hasList: !!list, hasOffer: !!entry?.offer, markerMissing };
-  if (markerMissing) {
-    markerProposed.value = await sendToTab(tab.id, { type: 'hasMarkerProposal' }).catch(() => false);
-  }
+  if (!entry) return;
+  const hints = await sendToTab(tab.id, { type: 'pageHints' }).catch(() => null);
+  markerProposed.value = markerMissing && !!hints?.marker;
+  offerSetupNeeded.value = !!hints?.offerSetup;
 });
 
 async function openPicker(tabId: number, mode: PickerMode) {
@@ -102,6 +104,7 @@ async function openApplications() {
           {{ site.hasList ? 'Fix offer lists' : 'Set up offer lists' }}
         </button>
         <button
+          :class="{ primary: offerSetupNeeded }"
           type="button"
           title="Open the page of a single offer and pick its job title and company"
           :disabled="busy"
@@ -110,6 +113,7 @@ async function openApplications() {
           {{ site.hasOffer ? 'Fix offer pages' : 'Set up offer pages' }}
         </button>
       </div>
+      <p v-if="offerSetupNeeded" class="small muted">DejaApply cannot read the offer on this page.</p>
       <p v-if="error" class="err small">{{ error }}</p>
     </section>
     <section v-if="site?.markerMissing" class="site">
@@ -125,7 +129,11 @@ async function openApplications() {
         {{ markerProposed ? 'Check the marker' : 'Pick the marker' }}
       </button>
     </section>
-    <button :class="{ primary: (site?.known ?? true) && !markerProposed }" type="button" @click="openApplications">
+    <button
+      :class="{ primary: (site?.known ?? true) && !markerProposed && !offerSetupNeeded }"
+      type="button"
+      @click="openApplications"
+    >
       Your applications
     </button>
   </main>

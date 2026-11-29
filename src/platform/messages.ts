@@ -23,11 +23,11 @@ interface BackgroundResponses {
 
 export type PickerMode = 'list' | 'offer' | 'marker';
 
-type TabRequest = { type: 'openPicker'; mode: PickerMode } | { type: 'hasMarkerProposal' };
+type TabRequest = { type: 'openPicker'; mode: PickerMode } | { type: 'pageHints' };
 
 interface TabResponses {
   openPicker: void;
-  hasMarkerProposal: boolean;
+  pageHints: { marker: boolean; offerSetup: boolean };
 }
 
 type Envelope<T> = { ok: true; data: T } | { ok: false; error: string };
