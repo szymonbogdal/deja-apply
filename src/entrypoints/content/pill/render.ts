@@ -14,7 +14,7 @@ const PILL_ATTR = 'data-deja-apply-pill';
 
 const CSS = `
 :host { all: initial; }
-.pill { display: flex; align-items: center; gap: 8px; max-width: 360px; padding: 6px 6px 6px 10px; border-radius: 12px;
+.pill { display: flex; align-items: center; gap: 8px; max-width: 480px; padding: 6px 6px 6px 10px; border-radius: 12px;
   background: #fff; color: #111827; border: 1px solid #d1d5db; box-shadow: 0 4px 16px rgba(0,0,0,.18);
   font: 13px/1.3 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .pill.same-offer { border-color: #16a34a; }
@@ -33,7 +33,7 @@ const CSS = `
 a.offer { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-decoration: underline; cursor: pointer; }
 a.offer:hover { color: #111827; }
 button { all: unset; cursor: pointer; box-sizing: border-box; font: inherit; }
-.save { padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
+.save { flex: none; padding: 4px 10px; border-radius: 999px; background: #2563eb; color: #fff; font-weight: 600; }
 .save:hover { background: #1d4ed8; }
 .save:disabled { cursor: progress; opacity: .7; }
 .save.error { background: #dc2626; }
@@ -68,10 +68,12 @@ function element<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+const isSettled = (result: MatchResult | null) => result?.level === 'same-offer' || result?.level === 'not-interested';
+
 function offerLine(result: MatchResult): HTMLElement {
   const { best } = result;
   const text = `${best.company} · ${best.title}`;
-  if (!best.url || result.level === 'same-offer' || result.level === 'not-interested') {
+  if (!best.url || isSettled(result)) {
     return element('div', 'offer', text);
   }
   const link = element('a', 'offer', text);
@@ -156,12 +158,12 @@ function pillContent({
   const pill = element('div', `pill ${result?.level ?? ''}`);
   if (result) pill.append(element('span', 'symbol', MATCH_SYMBOLS[result.level]), matchSummary(result));
   else if (onSetUp) pill.append(...setUpPrompt(onSetUp));
-  else {
+  if (!isSettled(result)) {
     if (onSave) {
       pill.append(
         actionButton({
           className: 'save',
-          text: '+ Save this offer',
+          text: result ? '+ Save' : '+ Save this offer',
           title: 'Save this offer as applied today',
           busyText: 'Saving…',
           run: onSave,
