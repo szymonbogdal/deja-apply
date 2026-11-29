@@ -60,6 +60,10 @@ export class ListDraft {
     return new ListDraft(base, proposal, CONFIDENCE_ORDER[Math.min(...levels)]!);
   }
 
+  proposeMarker(selector: string): void {
+    this.fields.applied = { selector, picked: this.read('applied', selector), excluded: [], proposed: true };
+  }
+
   cardElements(): Element[] {
     return this.cards;
   }
