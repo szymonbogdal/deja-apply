@@ -2,7 +2,7 @@ import { defineContentScript } from 'wxt/utils/define-content-script';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, findPortal, matchPatterns, siteDomain } from '@/lib/config/portals';
 import { handleTabRequests, type PickerMode } from '@/platform/messages';
-import { loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
+import { loadLocalPortals, watchStorage } from '@/platform/storage';
 import { ActionIcon } from './action-icon';
 import { AppliedMarkerHint } from './hint/applied-hint';
 import { ListMarker } from './marks/list-marker';
@@ -45,10 +45,9 @@ export default defineContentScript({
     );
     ctx.onInvalidated(() => picker?.close());
     const site = await findSite();
-    const settings = await loadSettings();
     const icon = new ActionIcon();
-    const marker = new ListMarker(ctx, site.entry, settings);
-    const markerHint = new AppliedMarkerHint(ctx, site.domain, site.entry, settings, icon, (proposal) =>
+    const marker = new ListMarker(ctx, site.entry);
+    const markerHint = new AppliedMarkerHint(ctx, site.domain, site.entry, icon, (proposal) =>
       openPicker('marker', proposal),
     );
     hint = markerHint;
@@ -61,12 +60,6 @@ export default defineContentScript({
     });
     ctx.onInvalidated(
       watchStorage({
-        onSettingsChange: () =>
-          void loadSettings().then((settings) => {
-            marker.updateSettings(settings);
-            markerHint.updateSettings(settings);
-            watcher.refresh();
-          }),
         onDataChange: () => watcher.refresh(),
         onPortalsChange: () =>
           void findSite().then(({ domain, entry }) => {

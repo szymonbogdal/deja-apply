@@ -7,11 +7,11 @@ import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { formatAppliedDate, MATCH_LABELS, MATCH_SYMBOLS, STATUS_LABELS } from '@/lib/matching/describe';
-import type { MatchLevel, MatchResult, MatchThresholds } from '@/lib/matching/types';
+import type { MatchLevel, MatchResult } from '@/lib/matching/types';
 import { registerContentScript } from '@/platform/content-scripts';
 import { handleBackgroundRequests } from '@/platform/messages';
 import { hasHostAccess, watchHostAccess } from '@/platform/permissions';
-import { bumpDataVersion, loadLocalPortals, loadSettings, watchStorage } from '@/platform/storage';
+import { bumpDataVersion, loadLocalPortals, watchStorage } from '@/platform/storage';
 
 const BADGE_COLORS: Record<MatchLevel, string> = {
   'same-offer': '#16a34a',
@@ -21,11 +21,6 @@ const BADGE_COLORS: Record<MatchLevel, string> = {
 };
 
 const HINT_COLOR = '#ea580c';
-
-async function thresholds(): Promise<MatchThresholds> {
-  const settings = await loadSettings();
-  return { high: settings.highThreshold, low: settings.lowThreshold };
-}
 
 function iconState(result: MatchResult | null, hints: number): { text: string; color?: string; title: string[] } {
   if (result) {
@@ -76,8 +71,8 @@ export default defineBackground(() => {
   const db = new DejaApplyDb({ onChange: bumpDataVersion });
 
   handleBackgroundRequests({
-    matchOffers: async ({ offers }) => matchOffers(db, offers, await thresholds()),
-    importMarkers: async ({ offers }) => importPortalMarkers(db, offers, await thresholds()),
+    matchOffers: async ({ offers }) => matchOffers(db, offers),
+    importMarkers: async ({ offers }) => importPortalMarkers(db, offers),
     saveOffer: async ({ offer, status }) => {
       const app = await createApplication(db, {
         company: offer.company,

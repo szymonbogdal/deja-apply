@@ -6,8 +6,7 @@ import type { CalendarDate } from '@/lib/dates';
 import { useTestDb } from './test-db';
 
 const t = useTestDb();
-const thresholds = { high: 0.8, low: 0.6 };
-const run = (offers: MarkedOffer[]) => importPortalMarkers(t.db, offers, thresholds);
+const run = (offers: MarkedOffer[]) => importPortalMarkers(t.db, offers);
 
 async function onlyApplication() {
   const apps = await listApplications(t.db);

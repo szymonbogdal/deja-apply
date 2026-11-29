@@ -1,18 +1,11 @@
 import { CompanyResolver } from './aliases';
 import { normalizeCompany, normalizeTitle, titleTokens } from './normalize';
 import { jaccard, seniorityConflict } from './similarity';
-import type {
-  Application,
-  AppSummary,
-  CompanyAlias,
-  MatchLevel,
-  MatchResult,
-  MatchThresholds,
-  OfferData,
-} from './types';
+import type { Application, AppSummary, CompanyAlias, MatchLevel, MatchResult, OfferData } from './types';
 import { cleanUrl, urlKey } from './url';
 
-export const DEFAULT_THRESHOLDS: MatchThresholds = { high: 0.8, low: 0.6 };
+const SAME_OFFER_FROM = 0.8;
+const LIKELY_SAME_FROM = 0.6;
 
 const MIN_PREFIX_LENGTH = 3;
 
@@ -57,11 +50,7 @@ export class Matcher {
   private companyKeys = new Map<string, string>();
   private resolver: CompanyResolver;
 
-  constructor(
-    apps: Application[],
-    aliases: CompanyAlias[],
-    private thresholds: MatchThresholds = DEFAULT_THRESHOLDS,
-  ) {
+  constructor(apps: Application[], aliases: CompanyAlias[]) {
     this.resolver = new CompanyResolver(aliases);
     for (const a of aliases) {
       for (const key of [a.aliasKey, a.canonicalKey]) if (key) this.companyKeys.set(key, this.resolver.root(key));
@@ -99,8 +88,8 @@ export class Matcher {
   }
 
   private levelFor(similarity: number, seniorityDiffers: boolean): TitleLevel {
-    if (similarity >= this.thresholds.high && !seniorityDiffers) return 'same-offer';
-    if (similarity >= this.thresholds.low) return 'likely-same';
+    if (similarity >= SAME_OFFER_FROM && !seniorityDiffers) return 'same-offer';
+    if (similarity >= LIKELY_SAME_FROM) return 'likely-same';
     return 'same-company';
   }
 

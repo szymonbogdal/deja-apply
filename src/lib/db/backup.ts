@@ -4,7 +4,6 @@ import { parseCalendarDate, today } from '../dates';
 import { CompanyResolver } from '../matching/aliases';
 import { normalizeCompany } from '../matching/normalize';
 import { STATUSES, type Application, type CompanyAlias } from '../matching/types';
-import { sanitizeSettings, type Settings } from '../settings/settings';
 import { buildApplication, listApplications } from './applications';
 import type { DejaApplyDb } from './schema';
 
@@ -14,20 +13,18 @@ export interface Backup {
   exportedAt: string;
   applications: Application[];
   companyAliases: CompanyAlias[];
-  settings?: Settings;
   portalConfig?: LocalPortals;
 }
 
 const BACKUP_APPS = new Set(['deja-apply', 'job-tracker']);
 
-export async function exportBackup(db: DejaApplyDb, settings: Settings, portals: LocalPortals): Promise<Backup> {
+export async function exportBackup(db: DejaApplyDb, portals: LocalPortals): Promise<Backup> {
   return {
     app: 'deja-apply',
     version: 1,
     exportedAt: new Date().toISOString(),
     applications: await listApplications(db),
     companyAliases: await db.companyAliases.toArray(),
-    settings,
     portalConfig: portals,
   };
 }
@@ -123,7 +120,6 @@ export function parseBackup(data: unknown): { backup: Backup; warnings: string[]
       exportedAt: text(data.exportedAt) ?? '',
       applications,
       companyAliases,
-      settings: data.settings === undefined ? undefined : sanitizeSettings(data.settings),
       portalConfig,
     },
     warnings,

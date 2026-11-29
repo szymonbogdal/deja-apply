@@ -4,7 +4,6 @@ import { parseMarkerDate } from '@/lib/dates';
 import type { MarkedOffer } from '@/lib/db/markers';
 import { findCards, readCard, type CardData } from '@/lib/extract/cards';
 import type { OfferData, Status } from '@/lib/matching/types';
-import type { Settings } from '@/lib/settings/settings';
 import { sendToBackground } from '@/platform/messages';
 import { clearAllMarks, clearMark, isRendered, markedCards, renderMark } from './render';
 
@@ -26,14 +25,8 @@ export class ListMarker {
   constructor(
     private ctx: ContentScriptContext,
     private entry: PortalEntry | null,
-    private settings: Settings,
   ) {
     ctx.onInvalidated(clearAllMarks);
-  }
-
-  updateSettings(settings: Settings): void {
-    this.settings = settings;
-    this.generation++;
   }
 
   updateEntry(entry: PortalEntry | null): void {
@@ -66,15 +59,14 @@ export class ListMarker {
     await this.importMarkers(todo.map((t) => t.data));
     const results = await sendToBackground({ type: 'matchOffers', offers: todo.map((t) => offerOf(t.data)) });
     if (this.ctx.isInvalid || generation !== this.generation) return;
-    const { dimApplied, showSaveButton, showNotInterestedButton } = this.settings;
     todo.forEach(({ card, data, signature }, i) => {
       if (!card.isConnected) return;
       const result = results[i] ?? null;
-      const onSave = showSaveButton ? () => this.save(offerOf(data), 'applied') : undefined;
-      const onNotInterested = showNotInterestedButton ? () => this.save(offerOf(data), 'not-interested') : undefined;
+      const onSave = () => this.save(offerOf(data), 'applied');
+      const onNotInterested = () => this.save(offerOf(data), 'not-interested');
       const savedId = result && this.savedIds.has(result.best.id) ? result.best.id : undefined;
       const onUndo = savedId ? () => this.undo(savedId) : undefined;
-      renderMark(card, signature, result, { dimApplied, onSave, onNotInterested, onUndo });
+      renderMark(card, signature, result, { onSave, onNotInterested, onUndo });
     });
   }
 
@@ -88,7 +80,6 @@ export class ListMarker {
   }
 
   private async importMarkers(cards: CardData[]): Promise<void> {
-    if (!this.settings.autoImportPortalMarker) return;
     const offers: MarkedOffer[] = cards
       .filter((data) => data.appliedText !== undefined)
       .map((data) => {

@@ -7,7 +7,7 @@ import { isPortalDomain } from '@/lib/config/validate';
 import { injectContentScript } from '@/platform/content-scripts';
 import { sendToTab, type PickerMode } from '@/platform/messages';
 import { requestHostAccess } from '@/platform/permissions';
-import { loadLocalPortals, loadSettings } from '@/platform/storage';
+import { loadLocalPortals } from '@/platform/storage';
 
 interface Site {
   tabId: number;
@@ -34,7 +34,7 @@ onMounted(async () => {
   if (!isPortalDomain(domain)) return;
   const entry = findPortal(config, url.hostname);
   const list = listSelectors(entry);
-  const markerMissing = !!list && !list.applied && (await loadSettings()).autoImportPortalMarker;
+  const markerMissing = !!list && !list.applied;
   site.value = { tabId: tab.id, domain, known: !!entry, hasList: !!list, hasOffer: !!entry?.offer, markerMissing };
   if (!entry) return;
   const hints = await sendToTab(tab.id, { type: 'pageHints' }).catch(() => null);

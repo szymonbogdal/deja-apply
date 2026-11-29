@@ -1,7 +1,7 @@
 import { today, type CalendarDate } from '../dates';
 import { Matcher } from '../matching/matcher';
 import { normalizeCompany, normalizeTitle } from '../matching/normalize';
-import type { MatchThresholds, OfferData } from '../matching/types';
+import type { OfferData } from '../matching/types';
 import { buildApplication, mergeUrls } from './applications';
 import type { DejaApplyDb } from './schema';
 
@@ -23,14 +23,13 @@ function note({ appliedAt, approximateDate }: MarkedOffer): string {
 export async function importPortalMarkers(
   db: DejaApplyDb,
   offers: MarkedOffer[],
-  thresholds: MatchThresholds,
 ): Promise<{ created: number; updated: number }> {
   const valid = offers.filter((o) => normalizeCompany(o.company) && normalizeTitle(o.title));
   if (valid.length === 0) return { created: 0, updated: 0 };
   const counts = await db.transaction('rw', db.applications, db.companyAliases, async () => {
     const apps = await db.applications.toArray();
     const aliases = await db.companyAliases.toArray();
-    let matcher = new Matcher(apps, aliases, thresholds);
+    let matcher = new Matcher(apps, aliases);
     let created = 0;
     let updated = 0;
     for (const offer of valid) {
@@ -58,7 +57,7 @@ export async function importPortalMarkers(
           updatedAt: new Date().toISOString(),
         });
         await db.applications.put(app);
-        matcher = new Matcher(apps, aliases, thresholds);
+        matcher = new Matcher(apps, aliases);
         updated++;
         continue;
       }
@@ -72,7 +71,7 @@ export async function importPortalMarkers(
       });
       await db.applications.add(app);
       apps.push(app);
-      matcher = new Matcher(apps, aliases, thresholds);
+      matcher = new Matcher(apps, aliases);
       created++;
     }
     return { created, updated };

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CalendarDate } from '@/lib/dates';
 import { Matcher } from '@/lib/matching/matcher';
 import { normalizeCompany, normalizeTitle } from '@/lib/matching/normalize';
-import type { Application, CompanyAlias, MatchThresholds } from '@/lib/matching/types';
+import type { Application, CompanyAlias } from '@/lib/matching/types';
 
 const day = (text: string) => text as CalendarDate;
 
@@ -29,8 +29,8 @@ const alias = (a: string, b: string): CompanyAlias => ({
   canonicalKey: normalizeCompany(b),
 });
 
-function matcher(apps: Application[], aliases: CompanyAlias[] = [], thresholds?: MatchThresholds) {
-  return new Matcher(apps, aliases, thresholds);
+function matcher(apps: Application[], aliases: CompanyAlias[] = []) {
+  return new Matcher(apps, aliases);
 }
 
 describe('Matcher levels', () => {
@@ -121,17 +121,16 @@ describe('Matcher levels', () => {
   });
 
   it('lowers same-offer to likely-same when the seniority levels differ', () => {
-    const lenient = { high: 0.7, low: 0.5 };
-    const apps = [app('Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS')];
-    const senior = matcher(apps, [], lenient).match({
+    const apps = [app('Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS / Symfony / REST API')];
+    const senior = matcher(apps).match({
       company: 'Ideamotive',
-      title: 'Senior PHP Developer (k/m), e-commerce / SaaS',
+      title: 'Senior PHP Developer (k/m) - e-commerce / SaaS / Symfony / REST API',
     });
-    expect(senior?.similarity).toBeGreaterThanOrEqual(0.7);
+    expect(senior?.similarity).toBeGreaterThanOrEqual(0.8);
     expect(senior?.level).toBe('likely-same');
-    const sameLevel = matcher(apps, [], lenient).match({
+    const sameLevel = matcher(apps).match({
       company: 'Ideamotive',
-      title: 'Mid PHP Developer (k/m), e-commerce / SaaS / API',
+      title: 'Mid PHP Developer (k/m), e-commerce / SaaS / Symfony / REST API / AWS',
     });
     expect(sameLevel?.level).toBe('same-offer');
   });
@@ -155,14 +154,6 @@ describe('Matcher levels', () => {
     const m = matcher([app('Foo', '(k/m)')]).match({ company: 'Foo', title: '' });
     expect(m?.level).toBe('same-offer');
     expect(m?.similarity).toBe(1);
-  });
-
-  it('respects custom thresholds', () => {
-    const apps = [app('Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS')];
-    const offer = { company: 'Ideamotive', title: 'Mid PHP Developer' };
-    expect(matcher(apps).match(offer)?.level).toBe('same-company');
-    expect(matcher(apps, [], { high: 0.9, low: 0.5 }).match(offer)?.level).toBe('likely-same');
-    expect(matcher(apps, [], { high: 0.5, low: 0.4 }).match(offer)?.level).toBe('same-offer');
   });
 });
 

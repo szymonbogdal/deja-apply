@@ -132,24 +132,20 @@ export function markedCards(): Element[] {
   return [...document.querySelectorAll(`[${SIG_ATTR}]`)];
 }
 
-interface MarkOptions {
-  dimApplied: boolean;
-  onSave?: () => Promise<void>;
-  onNotInterested?: () => Promise<void>;
+interface MarkActions {
+  onSave: () => Promise<void>;
+  onNotInterested: () => Promise<void>;
   onUndo?: () => Promise<void>;
 }
 
-export function renderMark(card: Element, signature: string, result: MatchResult | null, options: MarkOptions): void {
+export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: MarkActions): void {
   clearMark(card);
   card.setAttribute(SIG_ATTR, signature);
   const settled = isSettled(result);
-  const onSave = settled ? undefined : options.onSave;
-  const onNotInterested = settled ? undefined : options.onNotInterested;
-  if (!result && !onSave && !onNotInterested) return;
 
   ensurePageStyle();
   if (result) card.setAttribute(LEVEL_ATTR, result.level);
-  if (settled && options.dimApplied) card.setAttribute(DIM_ATTR, '');
+  if (settled) card.setAttribute(DIM_ATTR, '');
   if (getComputedStyle(card).position === 'static') card.setAttribute(POSITION_ATTR, '');
 
   const host = document.createElement('div');
@@ -167,36 +163,32 @@ export function renderMark(card: Element, signature: string, result: MatchResult
   if (result) {
     wrap.append(badge(result));
   }
-  if (onSave) {
+  if (!settled) {
     wrap.append(
       actionButton({
         text: '+ Save',
         title: 'Save this offer as applied today',
         busyText: 'Saving…',
         doneText: 'Saved',
-        run: onSave,
+        run: actions.onSave,
       }),
-    );
-  }
-  if (onNotInterested) {
-    wrap.append(
       actionButton({
         text: '✕ Not interested',
         title: 'Mark this offer as not interested, so you can skip it on other job boards too',
         busyText: 'Saving…',
         doneText: 'Not interested',
-        run: onNotInterested,
+        run: actions.onNotInterested,
       }),
     );
   }
-  if (result && options.onUndo) {
+  if (result && actions.onUndo) {
     wrap.append(
       actionButton({
         text: 'Undo',
         title: 'Remove what you have just saved',
         busyText: 'Removing…',
         doneText: 'Removed',
-        run: options.onUndo,
+        run: actions.onUndo,
       }),
     );
   }

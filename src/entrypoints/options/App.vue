@@ -5,13 +5,11 @@ import ApplicationList from './ApplicationList.vue';
 import BackupPanel from './BackupPanel.vue';
 import { useStoredData } from './data';
 import PortalList from './PortalList.vue';
-import SettingsForm from './SettingsForm.vue';
 
 const TABS = {
   applications: 'Applications',
   aliases: 'Company aliases',
   sites: 'Sites',
-  settings: 'Settings',
   backup: 'Backup',
 } as const;
 
@@ -27,7 +25,7 @@ const onHashChange = () => (tab.value = tabFromHash());
 window.addEventListener('hashchange', onHashChange);
 onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 
-const { applications, aliases, settings, portals } = useStoredData();
+const { applications, aliases, portals } = useStoredData();
 </script>
 
 <template>
@@ -41,7 +39,6 @@ const { applications, aliases, settings, portals } = useStoredData();
     <ApplicationList v-if="tab === 'applications'" :applications="applications" />
     <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
     <PortalList v-else-if="tab === 'sites'" :portals="portals" />
-    <SettingsForm v-else-if="tab === 'settings' && settings" :settings="settings" />
     <BackupPanel v-else-if="tab === 'backup'" :portals="portals" />
   </main>
 </template>

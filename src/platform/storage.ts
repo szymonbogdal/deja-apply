@@ -1,23 +1,12 @@
 import { browser } from 'wxt/browser';
 import type { LocalPortals } from '@/lib/config/layers';
 import { parseLocalPortals } from '@/lib/config/validate';
-import { sanitizeSettings, type Settings } from '@/lib/settings/settings';
 
-const SETTINGS_KEY = 'settings';
 /** Content scripts cannot see the extension's IndexedDB, but they can watch this key change after writes. */
 const DATA_VERSION_KEY = 'dataVersion';
 const COLLAPSED_PILLS_KEY = 'collapsedPills';
 const PORTALS_KEY = 'portals';
 const DISMISSED_MARKERS_KEY = 'dismissedMarkers';
-
-export async function loadSettings(): Promise<Settings> {
-  const stored = await browser.storage.local.get(SETTINGS_KEY);
-  return sanitizeSettings(stored[SETTINGS_KEY]);
-}
-
-export async function saveSettings(settings: Settings): Promise<void> {
-  await browser.storage.local.set({ [SETTINGS_KEY]: sanitizeSettings(settings) });
-}
 
 export async function loadLocalPortals(): Promise<LocalPortals> {
   const stored = (await browser.storage.local.get(PORTALS_KEY))[PORTALS_KEY];
@@ -73,15 +62,13 @@ export async function clearDismissedMarkers(domain: string): Promise<void> {
 }
 
 interface StorageListeners {
-  onSettingsChange?: () => void;
   onDataChange?: () => void;
   onPortalsChange?: () => void;
 }
 
-export function watchStorage({ onSettingsChange, onDataChange, onPortalsChange }: StorageListeners): () => void {
+export function watchStorage({ onDataChange, onPortalsChange }: StorageListeners): () => void {
   const listener = (changes: Record<string, unknown>, area: string) => {
     if (area !== 'local') return;
-    if (SETTINGS_KEY in changes) onSettingsChange?.();
     if (DATA_VERSION_KEY in changes) onDataChange?.();
     if (PORTALS_KEY in changes) onPortalsChange?.();
   };
