@@ -21,7 +21,9 @@ interface BackgroundResponses {
   openSiteAccess: boolean;
 }
 
-type TabRequest = { type: 'openPicker'; appliedOnly?: boolean } | { type: 'hasMarkerProposal' };
+export type PickerMode = 'list' | 'offer' | 'marker';
+
+type TabRequest = { type: 'openPicker'; mode: PickerMode } | { type: 'hasMarkerProposal' };
 
 interface TabResponses {
   openPicker: void;

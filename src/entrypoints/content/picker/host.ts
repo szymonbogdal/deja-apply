@@ -18,6 +18,7 @@ const CSS = `
 header { display: flex; align-items: center; gap: 2px; }
 h2 { flex: 1; margin: 0; font-size: 15px; }
 p { margin: 8px 0; }
+p.scope { margin: 0 0 2px; }
 button.icon { padding: 0 6px; border: 0; background: none; color: var(--muted); font-size: 16px; line-height: 1.4; }
 button.icon:hover { color: var(--fg); }
 .row { margin-top: 10px; }

@@ -5,7 +5,7 @@ import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
 import { isPortalDomain } from '@/lib/config/validate';
 import { injectContentScript } from '@/platform/content-scripts';
-import { sendToTab } from '@/platform/messages';
+import { sendToTab, type PickerMode } from '@/platform/messages';
 import { requestHostAccess } from '@/platform/permissions';
 import { loadLocalPortals, loadSettings } from '@/platform/storage';
 
@@ -13,6 +13,8 @@ interface Site {
   tabId: number;
   domain: string;
   known: boolean;
+  hasList: boolean;
+  hasOffer: boolean;
   markerMissing: boolean;
 }
 
@@ -32,32 +34,32 @@ onMounted(async () => {
   const entry = findPortal(config, url.hostname);
   const list = listSelectors(entry);
   const markerMissing = !!list && !list.applied && (await loadSettings()).autoImportPortalMarker;
-  site.value = { tabId: tab.id, domain, known: !!entry, markerMissing };
+  site.value = { tabId: tab.id, domain, known: !!entry, hasList: !!list, hasOffer: !!entry?.offer, markerMissing };
   if (markerMissing) {
     markerProposed.value = await sendToTab(tab.id, { type: 'hasMarkerProposal' }).catch(() => false);
   }
 });
 
-async function openPicker(tabId: number, appliedOnly = false) {
+async function openPicker(tabId: number, mode: PickerMode) {
   try {
-    await sendToTab(tabId, { type: 'openPicker', appliedOnly });
+    await sendToTab(tabId, { type: 'openPicker', mode });
   } catch {
     await injectContentScript(tabId);
-    await sendToTab(tabId, { type: 'openPicker', appliedOnly });
+    await sendToTab(tabId, { type: 'openPicker', mode });
   }
 }
 
 async function pickMarker({ tabId }: Site) {
   error.value = '';
   try {
-    await openPicker(tabId, true);
+    await openPicker(tabId, 'marker');
     window.close();
   } catch (e) {
     error.value = `Could not start on this page: ${e instanceof Error ? e.message : String(e)}`;
   }
 }
 
-async function setUpSite({ tabId, domain }: Site) {
+async function setUpSite({ tabId, domain }: Site, mode: PickerMode) {
   const granted = coveredByBuiltIn(domain) ? Promise.resolve(true) : requestHostAccess([domain]);
   busy.value = true;
   error.value = '';
@@ -66,7 +68,7 @@ async function setUpSite({ tabId, domain }: Site) {
       error.value = `Without access to ${domain}, DejaApply cannot mark offers there.`;
       return;
     }
-    await openPicker(tabId);
+    await openPicker(tabId, mode);
     window.close();
   } catch (e) {
     error.value = `Could not start on this page: ${e instanceof Error ? e.message : String(e)}`;
@@ -89,9 +91,25 @@ async function openApplications() {
         <strong>{{ site.domain }}</strong>
         <span class="muted">{{ site.known ? ': offers are marked here.' : ' is not set up yet.' }}</span>
       </p>
-      <button :class="{ primary: !site.known }" type="button" :disabled="busy" @click="setUpSite(site)">
-        {{ site.known ? 'Set up this site again' : 'Add this site' }}
-      </button>
+      <div class="modes">
+        <button
+          :class="{ primary: !site.known }"
+          type="button"
+          title="Open a page that lists many offers, like search results, and pick what DejaApply reads there"
+          :disabled="busy"
+          @click="setUpSite(site, 'list')"
+        >
+          {{ site.hasList ? 'Fix offer lists' : 'Set up offer lists' }}
+        </button>
+        <button
+          type="button"
+          title="Open the page of a single offer and pick its job title and company"
+          :disabled="busy"
+          @click="setUpSite(site, 'offer')"
+        >
+          {{ site.hasOffer ? 'Fix offer pages' : 'Set up offer pages' }}
+        </button>
+      </div>
       <p v-if="error" class="err small">{{ error }}</p>
     </section>
     <section v-if="site?.markerMissing" class="site">
@@ -133,6 +151,12 @@ h1 {
 
 .site p {
   margin: 0;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
 }
 
 .count {
