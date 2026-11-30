@@ -1,7 +1,7 @@
-import { elementText, queryAll } from '../extract/dom';
+import { elementLabel, elementText, queryAll } from '../extract/dom';
 import { generatedClasses } from './generated';
 import { searchSelector, type Evaluation } from './search';
-import { elementCandidates } from './steps';
+import { byStability, elementCandidates, type Candidate } from './steps';
 
 function cardIndex(cards: Element[]): Map<Element, number> {
   const index = new Map<Element, number>();
@@ -90,8 +90,7 @@ export function fieldSelector(cards: Element[], picked: Element[], excluded: Ele
 }
 
 function markerWord(el: Element): string | undefined {
-  const label = elementText(el) || el.getAttribute('aria-label') || el.getAttribute('title') || '';
-  return /\p{L}{3,}/u.exec(label.toLowerCase())?.[0];
+  return /\p{L}{3,}/u.exec(elementLabel(el).toLowerCase())?.[0];
 }
 
 /**
@@ -134,4 +133,43 @@ export function pageFieldSelector(picked: Element): string | null {
     return { score: [-visible.length], perfect: visible.length === 1, uncovered: [] };
   };
   return searchSelector(picked, candidatesFor, evaluate);
+}
+
+const MAX_BASES = 5;
+const MAX_EXCLUSIONS = 30;
+
+const stableFirst = (candidates: Candidate[]) =>
+  [...new Map(candidates.map((candidate) => [candidate.selector, candidate])).values()].sort(byStability);
+
+export function pageButtonSelector(picked: Element): string | null {
+  const doc = picked.ownerDocument;
+  const label = elementLabel(picked);
+  if (!label || !doc.body.contains(picked)) return null;
+  const isGenerated = generatedClasses(doc);
+  const candidatesFor = (el: Element) => elementCandidates(el, doc.body, isGenerated);
+  const visible = (selector: string) => queryAll(doc, selector).filter((el) => el.checkVisibility());
+  const isOther = (el: Element) => elementLabel(el) !== label;
+  const copies = visible(picked.localName).filter((el) => !isOther(el)).length;
+
+  const evaluate = (selector: string): Evaluation<Element> | null => {
+    const matches = visible(selector);
+    if (!matches.includes(picked) || matches.some(isOther)) return null;
+    return { score: [matches.length], perfect: matches.length >= copies, uncovered: [] };
+  };
+  const found = searchSelector(picked, candidatesFor, evaluate);
+  if (found && evaluate(found)!.perfect) return found;
+
+  // Buttons styled alike, such as "Search" and "Apply", share every selector: the others are left out with :not().
+  const bases = stableFirst(candidatesFor(picked)).filter((base) => {
+    const matches = visible(base.selector);
+    return matches.includes(picked) && matches.filter((el) => !isOther(el)).length >= copies;
+  });
+  for (const base of bases.slice(0, MAX_BASES)) {
+    const other = visible(base.selector).find(isOther)!;
+    for (const exclusion of stableFirst(candidatesFor(other)).slice(0, MAX_EXCLUSIONS)) {
+      const selector = `${base.selector}:not(${exclusion.selector})`;
+      if (evaluate(selector)?.perfect) return selector;
+    }
+  }
+  return found;
 }

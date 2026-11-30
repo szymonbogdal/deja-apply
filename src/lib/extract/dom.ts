@@ -5,6 +5,9 @@ export const cleanText = (text: string | null | undefined) => (text ?? '').repla
 export const elementText = (el: Element | null | undefined) =>
   cleanText(el?.localName === 'img' ? el.getAttribute('alt') : el?.textContent);
 
+export const elementLabel = (el: Element) =>
+  elementText(el) || cleanText(el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('value'));
+
 const isOwnUi = (el: Element) => !!el.closest(`[${UI_ATTR}]`);
 
 export function queryAll(root: ParentNode, selector: string): Element[] {

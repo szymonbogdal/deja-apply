@@ -1,15 +1,13 @@
 import type { ListSelectors } from '../config/portals';
 import { fieldElement } from '../extract/cards';
-import { elementText, UI_ATTR } from '../extract/dom';
+import { elementLabel, UI_ATTR } from '../extract/dom';
 import { markerSelector } from '../selectors/fields';
 import { isAppliedLabel } from './vocabulary';
-
-const label = (el: Element) => elementText(el) || el.getAttribute('aria-label') || el.getAttribute('title') || '';
 
 function markerIn(card: Element, fields: Element[]): Element | null {
   const outsideFields = (el: Element) => !fields.some((field) => field.contains(el) || el.contains(field));
   const found = [...card.querySelectorAll('*')].filter(
-    (el) => !el.closest(`[${UI_ATTR}]`) && outsideFields(el) && isAppliedLabel(label(el)),
+    (el) => !el.closest(`[${UI_ATTR}]`) && outsideFields(el) && isAppliedLabel(elementLabel(el)),
   );
   return found.find((el) => !found.some((other) => other !== el && el.contains(other))) ?? null;
 }
