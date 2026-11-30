@@ -49,6 +49,11 @@ const LIST_STEPS: { field: ListField; title: string; text: string }[] = [
 const OFFER_STEPS: { field: OfferField; title: string; text: string }[] = [
   { field: 'title', title: 'Job title', text: 'Click the job title of this offer.' },
   { field: 'company', title: 'Company', text: 'Click the company name, or its logo.' },
+  {
+    field: 'apply',
+    title: '“Apply” button',
+    text: 'Click the button you apply with, like “Apply” or “Send CV”. After you click it, DejaApply asks whether you applied.',
+  },
 ];
 
 const SCOPES: Partial<Record<PickerMode, string>> = {
@@ -344,20 +349,23 @@ export class SitePicker {
   private offerView(): PanelView {
     const draft = this.offer!;
     const offer = draft.offer();
-    const legend = this.highlight({
-      title: [draft.read('title')].filter((el) => el !== null),
-      company: [draft.read('company')].filter((el) => el !== null),
-    });
+    const apply = draft.read('apply');
+    const legend = this.highlight({ title: draft.read('title'), company: draft.read('company'), apply });
+    const notes: Note[] = apply.length
+      ? [{ text: 'DejaApply asks whether you applied after you click the highlighted “Apply” button.', tone: 'ok' }]
+      : [{ text: 'No “Apply” button found: pick it.', tone: 'warn' }];
     return {
       title: 'This offer',
       text: draft.fromJsonLd
-        ? 'Read from the description of the offer the page gives to search engines.'
-        : 'Read from the highlighted title and company.',
-      notes: this.builtInNote(),
+        ? 'The title and company come from the description of the offer the page gives to search engines.'
+        : 'Check the highlighted title, company and “Apply” button.',
+      notes: [...notes, ...this.builtInNote()],
       legend,
       offers: offer ? [offer] : [],
       actions: [
-        { label: 'Looks right, save', primary: true, disabled: !draft.entry(), run: () => void this.save() },
+        apply.length
+          ? { label: 'Looks right, save', primary: true, disabled: !draft.entry(), run: () => void this.save() }
+          : { label: 'Pick the button', primary: true, run: () => this.go({ name: 'offer-pick', field: 'apply' }) },
         { label: 'Fix manually', run: () => this.go({ name: 'offer-pick', field: 'title' }) },
       ],
     };
@@ -368,13 +376,14 @@ export class SitePicker {
     const index = OFFER_STEPS.findIndex((s) => s.field === field);
     const { title, text } = OFFER_STEPS[index]!;
     const read = draft.read(field);
-    const legend = this.highlight({ [field]: read ? [read] : [] });
+    const legend = this.highlight({ [field]: read });
     const next = OFFER_STEPS[index + 1];
-    const previous = OFFER_STEPS[index - 1];
+    // An offer read from JSON-LD has no title or company to go back to.
+    const previous = field === 'apply' && draft.fromJsonLd ? undefined : OFFER_STEPS[index - 1];
     return {
       title: `${index + 1}/${OFFER_STEPS.length} · ${title}`,
       text,
-      notes: read ? [{ text: `Reads “${elementText(read)}”.`, tone: 'ok' }] : [],
+      notes: this.offerPickNotes(field, read),
       legend,
       hint: OFFER_HINT,
       actions: [
@@ -389,11 +398,18 @@ export class SitePicker {
         {
           label: 'Next',
           primary: true,
-          disabled: !read,
+          disabled: !read.length,
           run: () => this.go(next ? { name: 'offer-pick', field: next.field } : { name: 'offer' }),
         },
       ],
     };
+  }
+
+  private offerPickNotes(field: OfferField, read: Element[]): Note[] {
+    if (field !== 'apply') return read.length ? [{ text: `Reads “${elementText(read[0])}”.`, tone: 'ok' }] : [];
+    if (read.length)
+      return [{ text: `Found ${read.length === 1 ? '1 copy' : `${read.length} copies`} on this page.`, tone: 'ok' }];
+    return [{ text: 'No such button here, like on an expired offer? Open another offer of this site.', tone: 'warn' }];
   }
 
   private savedView(list: boolean, otherDomain: string | null): PanelView {

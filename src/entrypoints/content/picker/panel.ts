@@ -23,6 +23,7 @@ const LEGEND: Partial<Record<HighlightKind, string>> = {
   title: 'Title',
   company: 'Company',
   applied: '“Applied” marker',
+  apply: '“Apply” button',
 };
 
 const PREVIEW = 5;

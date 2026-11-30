@@ -71,7 +71,11 @@ function save() {
         <li><code>title</code>, <code>company</code>: inside the card</li>
         <li><code>link</code> (optional): the link to the offer, inside the card</li>
         <li><code>applied</code> (optional): the job board's own “applied” marker, inside the card</li>
-        <li><code>offer</code> (optional): <code>{ "title": …, "company": … }</code> on the page of a single offer</li>
+        <li>
+          <code>offer</code> (optional): <code>{ "title": …, "company": …, "apply": … }</code> on the page of a single
+          offer; <code>apply</code> is its “Apply” button, so DejaApply can ask whether you applied. Without the title
+          and the company, the offer is read from the data the page gives to search engines.
+        </li>
       </ul>
       Leave out <code>card</code>, <code>title</code> and <code>company</code> for a site where offers only open, such
       as <code>{}</code>: its offer pages are then read from the data they give to search engines.

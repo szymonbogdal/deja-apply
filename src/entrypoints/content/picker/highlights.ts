@@ -1,4 +1,4 @@
-export type HighlightKind = 'card' | 'title' | 'company' | 'applied' | 'hover';
+export type HighlightKind = 'card' | 'title' | 'company' | 'applied' | 'apply' | 'hover';
 
 const REDRAW_MS = 300;
 

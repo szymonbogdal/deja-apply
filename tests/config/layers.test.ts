@@ -18,7 +18,7 @@ const entry = (name: string, extra: Partial<PortalEntry> = {}): PortalEntry => (
 
 const builtin: PortalConfig = {
   'pracuj.pl': entry('pracuj', { link: 'a.offer' }),
-  'justjoin.it': entry('justjoin', { offer: { title: 'h1', company: 'h2' } }),
+  'justjoin.it': entry('justjoin', { offer: { title: 'h1', company: 'h2', apply: 'a.apply' } }),
 };
 
 /** The same sites after an extension update that changed pracuj.pl. */
@@ -120,7 +120,12 @@ describe('listPortals', () => {
     const local = overridden('justjoin.it', entry('mine'));
     const reordered = {
       ...builtin,
-      'justjoin.it': { offer: { company: 'h2', title: 'h1' }, company: 'p', title: 'h3', card: '.justjoin' },
+      'justjoin.it': {
+        offer: { apply: 'a.apply', company: 'h2', title: 'h1' },
+        company: 'p',
+        title: 'h3',
+        card: '.justjoin',
+      },
     };
     expect(rows(local, reordered)).toContainEqual(['justjoin.it', 'modified', false]);
   });

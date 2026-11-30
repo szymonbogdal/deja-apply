@@ -61,8 +61,9 @@ function visibleText(doc: Document, selector: string): string {
  * an offer opened earlier, and the result would mix two offers.
  */
 export function extractPageOffer(doc: Document, entry: PortalEntry | null): OfferData | null {
-  if (!entry?.offer) return readJsonLd(doc);
-  const title = visibleText(doc, entry.offer.title);
-  const company = visibleText(doc, entry.offer.company);
+  const offer = entry?.offer;
+  if (!offer?.title) return readJsonLd(doc);
+  const title = visibleText(doc, offer.title);
+  const company = visibleText(doc, offer.company);
   return title && company ? { title, company } : null;
 }
