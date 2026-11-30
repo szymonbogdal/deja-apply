@@ -319,7 +319,7 @@ describe('pageFieldSelector: offer pages (fixtures)', () => {
     const title = pageFieldSelector(visible.querySelector('h1')!)!;
     const company = pageFieldSelector(visible.querySelector('h2')!)!;
     expect({ title, company }).toEqual({ title: 'h1', company: 'h2' });
-    const entry = { offer: { title, company } };
+    const entry = { offer: { title, company, apply: 'a.apply' } };
     expect(extractPageOffer(document, entry)).toEqual({
       title: 'Senior Fullstack PHP Developer',
       company: 'P&P Solutions',

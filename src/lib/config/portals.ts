@@ -10,10 +10,10 @@ export interface ListSelectors {
   applied?: string;
 }
 
-export interface OfferSelectors {
-  title: string;
-  company: string;
-}
+/** Without the title and the company, the offer is read from its JSON-LD. */
+type OfferFields = { title: string; company: string } | { title?: never; company?: never };
+
+export type OfferSelectors = OfferFields & { apply: string };
 
 type NoList = { [K in keyof ListSelectors]?: never };
 

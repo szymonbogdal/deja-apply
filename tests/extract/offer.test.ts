@@ -29,7 +29,7 @@ describe('pracuj.pl offer page (2026-11-25)', () => {
 
   it('has no offer selectors: the employer heading also holds the "About the company" link', () => {
     load(fixture('pracuj-offer.html'));
-    expect(pracuj.offer).toBeUndefined();
+    expect(pracuj.offer?.title).toBeUndefined();
     expect(document.querySelector("[data-test='text-employerName']")!.textContent).toBe('BelianiAbout the company');
   });
 
@@ -140,12 +140,17 @@ describe('offer selectors', () => {
     card: '.card',
     title: '.t',
     company: '.c',
-    offer: { title: 'h1', company: '.employer' },
+    offer: { title: 'h1', company: '.employer', apply: 'a.apply' },
   };
 
   it('need both fields, and take nothing from JSON-LD', () => {
     load(`<head>${jsonLd(posting('QA', 'Acme'))}</head><body><h1>QA</h1></body>`);
     expect(extractPageOffer(document, entry)).toBeNull();
+  });
+
+  it('without the title and the company leave the offer to JSON-LD, also when the "Apply" button is set', () => {
+    load(`<head>${jsonLd(posting('QA', 'Acme'))}</head><body><h1>Other</h1><button>Apply</button></body>`);
+    expect(extractPageOffer(document, { offer: { apply: 'button' } })).toEqual({ title: 'QA', company: 'Acme' });
   });
 
   it('skip the extension’s own elements', () => {

@@ -3,7 +3,7 @@ import { BUILTIN_PORTALS, CLOSEST_PREFIX } from './portals';
 
 const REQUIRED_FIELDS = ['card', 'title', 'company'] as const;
 const LIST_FIELDS = [...REQUIRED_FIELDS, 'link', 'applied'] as const;
-const OFFER_FIELDS = ['title', 'company'] as const;
+const OFFER_FIELDS = ['title', 'company', 'apply'] as const;
 const DOMAIN_RE = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/;
 
 type SelectorCheck = (selector: string) => boolean;
@@ -55,11 +55,14 @@ export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValid
   if ('offer' in raw) {
     const offer = raw.offer;
     if (!isObject(offer)) {
-      errors.push('"offer" must be an object: { "title": …, "company": … }');
+      errors.push('"offer" must be an object: { "title": …, "company": …, "apply": … }');
     } else {
       errors.push(...unknownFields(offer, OFFER_FIELDS).map((e) => `"offer": ${e}`));
+      const readsOffer = 'title' in offer || 'company' in offer;
       for (const field of OFFER_FIELDS) {
-        const error = field in offer ? selectorError(offer[field], false, check) : 'is required';
+        let error: string | null = null;
+        if (field in offer) error = selectorError(offer[field], false, check);
+        else if (field === 'apply' || readsOffer) error = 'is required';
         if (error) errors.push(`"offer.${field}": ${error}`);
       }
     }

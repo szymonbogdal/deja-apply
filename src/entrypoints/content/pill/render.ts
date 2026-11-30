@@ -138,7 +138,7 @@ function setUpPrompt(onSetUp: () => void): HTMLElement[] {
     element('div', 'offer', 'This site’s offer pages are not set up'),
   );
   const button = element('button', 'save', 'Set up');
-  button.title = 'Pick the job title and the company of this offer';
+  button.title = 'Pick the job title, the company and the “Apply” button of this offer';
   button.addEventListener('click', onSetUp);
   return [text, button];
 }

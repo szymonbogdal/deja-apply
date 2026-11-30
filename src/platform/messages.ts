@@ -1,33 +1,45 @@
 import { browser, type Browser } from 'wxt/browser';
 import type { MarkedOffer } from '@/lib/db/markers';
 import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
+import type { PendingApplication, PendingDecision } from '@/lib/pending/pending';
 
 type BackgroundRequest =
   | { type: 'matchOffers'; offers: OfferData[] }
   | { type: 'importMarkers'; offers: MarkedOffer[] }
   | { type: 'saveOffer'; offer: OfferData; status: Status }
   | { type: 'openApplication'; id: string }
-  | { type: 'showOnIcon'; result: MatchResult | null; hints: number }
+  | { type: 'showHints'; hints: number }
   | { type: 'listCompanies' }
-  | { type: 'openSiteAccess'; domain: string };
+  | { type: 'openSiteAccess'; domain: string }
+  | { type: 'trackApply'; offer: OfferData }
+  | { type: 'pendingsForTab' }
+  | { type: 'listPendings' }
+  | { type: 'decidePending'; id: string; decision: PendingDecision };
 
 interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
   importMarkers: { created: number; updated: number };
   saveOffer: void;
   openApplication: void;
-  showOnIcon: void;
+  showHints: void;
   listCompanies: string[];
   openSiteAccess: boolean;
+  trackApply: void;
+  pendingsForTab: PendingApplication[];
+  listPendings: PendingApplication[];
+  decidePending: void;
 }
+
+export type OfferSetup = 'unread' | 'apply';
 
 export type PickerMode = 'list' | 'offer' | 'marker';
 
-type TabRequest = { type: 'openPicker'; mode: PickerMode } | { type: 'pageHints' };
+type TabRequest = { type: 'openPicker'; mode: PickerMode } | { type: 'pageHints' } | { type: 'ping' };
 
 interface TabResponses {
   openPicker: void;
-  pageHints: { marker: boolean; offerSetup: boolean };
+  pageHints: { marker: boolean; offerSetup: OfferSetup | null };
+  ping: void;
 }
 
 type Envelope<T> = { ok: true; data: T } | { ok: false; error: string };

@@ -9,7 +9,13 @@ import {
   type PortalSource,
 } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn, type PortalEntry } from '@/lib/config/portals';
-import { hasHostAccess, requestHostAccess, revokeHostAccess, watchHostAccess } from '@/platform/permissions';
+import {
+  hasAllSitesAccess,
+  hasHostAccess,
+  requestHostAccess,
+  revokeHostAccess,
+  watchHostAccess,
+} from '@/platform/permissions';
 import { saveLocalPortals } from '@/platform/storage';
 import { useFlash } from './flash';
 import PortalEditor from './PortalEditor.vue';
@@ -27,11 +33,13 @@ const rows = computed(() => listPortals(BUILTIN_PORTALS, props.portals));
 const editing = ref<string | null | undefined>(undefined);
 const confirmRemove = ref<string | null>(null);
 const access = ref<Record<string, boolean>>({});
+const allSites = ref(false);
 const { flash, run } = useFlash(6000);
 
 const needsAccess = (row: PortalRow) => row.source !== 'disabled' && !coveredByBuiltIn(row.domain);
 
 async function refreshAccess() {
+  allSites.value = await hasAllSitesAccess();
   const domains = rows.value.filter(needsAccess).map((row) => row.domain);
   const granted = await Promise.all(domains.map(hasHostAccess));
   access.value = Object.fromEntries(domains.map((domain, i) => [domain, granted[i]!]));
@@ -45,7 +53,8 @@ const RELOAD_NOTE = 'Open tabs of this site show marks after a reload.';
 function save(domain: string, entry: PortalEntry) {
   const isNew = editing.value === null;
   // Asked before anything is awaited: Chrome shows the prompt only during the click.
-  const granted = isNew && !coveredByBuiltIn(domain) ? requestHostAccess([domain]) : Promise.resolve(true);
+  const granted =
+    isNew && !allSites.value && !coveredByBuiltIn(domain) ? requestHostAccess([domain]) : Promise.resolve(true);
   void run(async () => {
     await saveLocalPortals(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, entry));
     editing.value = undefined;

@@ -19,7 +19,7 @@ describe('validatePortalEntry', () => {
         ...minimal,
         link: 'a[href*="/job/"]',
         applied: '[aria-label="Applied"]',
-        offer: { title: 'h1', company: 'h2' },
+        offer: { title: 'h1', company: 'h2', apply: "[data-test='apply-button']" },
       },
     ],
     ['closest: in card', { ...minimal, card: "closest:a[href*='/job-offer/']" }],
@@ -29,7 +29,9 @@ describe('validatePortalEntry', () => {
     ['pseudo-classes', { ...minimal, company: 'p:first-of-type', title: 'li:nth-child(2) > span' }],
     ['the :has() pseudo-class', { ...minimal, company: 'div:has(> h1) h2' }],
     ['a site of offer pages read from JSON-LD', {}],
-    ['a site of offer pages with selectors', { offer: { title: 'h1', company: '.employer' } }],
+    ['a site of offer pages with selectors', { offer: { title: 'h1', company: '.employer', apply: 'a.apply' } }],
+    ['only the "Apply" button of offers read from JSON-LD', { offer: { apply: 'a.apply' } }],
+    ['the "Apply" button next to the list', { ...minimal, offer: { apply: "button[aria-label='Aplikuj']" } }],
   ])('accepts %s', (_, entry) => {
     expect(validatePortalEntry(entry)).toEqual([]);
   });
@@ -41,7 +43,7 @@ describe('validatePortalEntry', () => {
     ['a missing card', { title: 'h3', company: 'p' }, '"card" is required'],
     ['a missing title', { card: '.c', company: 'p' }, '"title" is required'],
     ['a missing company', { card: '.c', title: 'h3' }, '"company" is required'],
-    ['a link without the list', { link: 'a', offer: { title: 'h1', company: 'h2' } }, '"card" is required'],
+    ['a link without the list', { link: 'a', offer: { apply: 'a' } }, '"card" is required'],
     ['a marker without the list', { applied: '.applied' }, '"title" is required'],
     ['an empty selector', { ...minimal, title: '' }, '"title": must be a non-empty string'],
     ['a blank selector', { ...minimal, company: '   ' }, '"company": must be a non-empty string'],
@@ -89,14 +91,39 @@ describe('validatePortalEntry', () => {
       { ...minimal, disabled: true },
       'unknown field "disabled" (allowed: card, title, company, link, applied, offer)',
     ],
-    ['offer as a string', { ...minimal, offer: 'h1' }, '"offer" must be an object: { "title": …, "company": … }'],
+    [
+      'offer as a string',
+      { ...minimal, offer: 'h1' },
+      '"offer" must be an object: { "title": …, "company": …, "apply": … }',
+    ],
     [
       'offer as an array',
       { ...minimal, offer: ['h1', 'h2'] },
-      '"offer" must be an object: { "title": …, "company": … }',
+      '"offer" must be an object: { "title": …, "company": …, "apply": … }',
     ],
-    ['offer without company', { ...minimal, offer: { title: 'h1' } }, '"offer.company": is required'],
-    ['offer without title', { ...minimal, offer: { company: 'h2' } }, '"offer.title": is required'],
+    [
+      'an offer page without the "Apply" button',
+      { ...minimal, offer: { title: 'h1', company: 'h2' } },
+      '"offer.apply": is required',
+    ],
+    ['an empty offer', { offer: {} }, '"offer.apply": is required'],
+    ['the "Apply" button with the title only', { offer: { title: 'h1', apply: 'a' } }, '"offer.company": is required'],
+    [
+      'the "Apply" button with the company only',
+      { offer: { company: 'h2', apply: 'a' } },
+      '"offer.title": is required',
+    ],
+    ['an empty "Apply" button', { offer: { apply: '' } }, '"offer.apply": must be a non-empty string'],
+    [
+      'invalid CSS in the "Apply" button',
+      { offer: { apply: 'button[' } },
+      '"offer.apply": invalid CSS selector "button["',
+    ],
+    [
+      'closest: in the "Apply" button',
+      { offer: { apply: 'closest:a' } },
+      '"offer.apply": "closest:" is allowed only in "card"',
+    ],
     [
       'invalid CSS in offer',
       { ...minimal, offer: { title: 'h1', company: 'h2::' } },
@@ -105,7 +132,7 @@ describe('validatePortalEntry', () => {
     [
       'an unknown offer field',
       { ...minimal, offer: { title: 'h1', company: 'h2', link: 'a' } },
-      '"offer": unknown field "link" (allowed: title, company)',
+      '"offer": unknown field "link" (allowed: title, company, apply)',
     ],
   ])('rejects %s', (_, entry, error) => {
     expect(validatePortalEntry(entry)).toContain(error);
@@ -205,7 +232,10 @@ describe('parseLocalPortals', () => {
   });
 
   it('keeps a site of offer pages only', () => {
-    const raw = { 'www.pracuj.pl': {}, 'careers.acme.com': { offer: { title: 'h1', company: '.employer' } } };
+    const raw = {
+      'www.pracuj.pl': {},
+      'careers.acme.com': { offer: { title: 'h1', company: '.employer', apply: 'a.apply' } },
+    };
     expect(parseLocalPortals(raw)).toEqual({ portals: raw, errors: [] });
   });
 

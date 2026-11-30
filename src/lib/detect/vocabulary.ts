@@ -184,9 +184,40 @@ const APPLIED_PHRASES = [
 /** A few words may follow the phrase ("Applied 3 days ago"); more means a sentence or a title that merely starts so. */
 const APPLIED_TAIL_WORDS = 3;
 
-export function isAppliedLabel(text: string): boolean {
-  const letters = words(text).filter((word) => !/\d/.test(word));
-  return APPLIED_PHRASES.some(
-    (phrase) => letters.length <= phrase.length + APPLIED_TAIL_WORDS && phrase.every((word, i) => letters[i] === word),
-  );
+const APPLY_PHRASES = [
+  'apply',
+  'apply now',
+  'easy apply',
+  'quick apply',
+  'apply for this job',
+  'apply for this position',
+  'apply for this offer',
+  'apply on company website',
+  'apply on company site',
+  'apply on employer website',
+  'aplikuj',
+  'aplikuj teraz',
+  'aplikuj szybko',
+  'aplikuj juz teraz',
+  'aplikuj na stronie pracodawcy',
+  'aplikuj na ogloszenie',
+  'zaaplikuj',
+  'zaaplikuj teraz',
+  'szybka aplikacja',
+  'wyslij cv',
+  'wyslij aplikacje',
+  'wyslij zgloszenie',
+].map((phrase) => phrase.split(' '));
+
+function phraseLabel(phrases: string[][], tailWords: number): (text: string) => boolean {
+  return (text) => {
+    const letters = words(text).filter((word) => !/\d/.test(word));
+    return phrases.some(
+      (phrase) => letters.length <= phrase.length + tailWords && phrase.every((word, i) => letters[i] === word),
+    );
+  };
 }
+
+export const isAppliedLabel = phraseLabel(APPLIED_PHRASES, APPLIED_TAIL_WORDS);
+
+export const isApplyLabel = phraseLabel(APPLY_PHRASES, 0);

@@ -9,6 +9,8 @@ const CSS = `
 .hl.title { background: rgba(22, 163, 74, .2); outline: 2px solid #16a34a; }
 .hl.company { background: rgba(147, 51, 234, .18); outline: 2px solid #9333ea; }
 .hl.applied { background: rgba(217, 119, 6, .22); outline: 2px solid #d97706; }
+/* Apply buttons are often blue and have their own border: a ring outside it, in colours no button uses together. */
+.hl.apply { outline: 3px solid #facc15; outline-offset: 3px; box-shadow: 0 0 0 9px #111827; border-radius: 6px; }
 .hl.hover { background: rgba(225, 29, 72, .1); outline: 2px solid #e11d48; }
 .panel { position: fixed; top: 16px; right: 16px; width: 340px; max-height: calc(100vh - 32px); overflow: auto;
   padding: 10px 14px 12px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg); color: var(--fg);
@@ -28,6 +30,7 @@ button.icon:hover { color: var(--fg); }
 .chip.title { border-color: #16a34a; background: rgba(22, 163, 74, .2); }
 .chip.company { border-color: #9333ea; background: rgba(147, 51, 234, .18); }
 .chip.applied { border-color: #d97706; background: rgba(217, 119, 6, .22); }
+.chip.apply { border-color: #facc15; box-shadow: 0 0 0 2px #111827; }
 .offers { margin: 8px 0; padding-left: 20px; }
 .offers li { margin: 3px 0; }
 .offers span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

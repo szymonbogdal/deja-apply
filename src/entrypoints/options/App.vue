@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { onUnmounted, ref } from 'vue';
 import AliasList from './AliasList.vue';
+import AllSitesAccess from './AllSitesAccess.vue';
 import ApplicationList from './ApplicationList.vue';
 import BackupPanel from './BackupPanel.vue';
 import { useStoredData } from './data';
 import PortalList from './PortalList.vue';
+import WelcomePage from './WelcomePage.vue';
 
 const TABS = {
   applications: 'Applications',
@@ -13,10 +15,11 @@ const TABS = {
   backup: 'Backup',
 } as const;
 
-type Tab = keyof typeof TABS;
+type Tab = keyof typeof TABS | 'welcome';
 
 function readHash(): { tab: Tab; id?: string } {
   const [tab = '', id] = location.hash.slice(1).split('/');
+  if (tab === 'welcome') return { tab };
   return tab in TABS ? { tab: tab as Tab, id: id ? decodeURIComponent(id) : undefined } : { tab: 'applications' };
 }
 
@@ -37,9 +40,13 @@ const { applications, aliases, portals } = useStoredData();
         <a v-for="(label, id) in TABS" :key="id" :href="`#${id}`" :class="{ active: tab === id }">{{ label }}</a>
       </nav>
     </header>
-    <ApplicationList v-if="tab === 'applications'" :applications="applications" :focus-id="focusId" />
+    <WelcomePage v-if="tab === 'welcome'" />
+    <ApplicationList v-else-if="tab === 'applications'" :applications="applications" :focus-id="focusId" />
     <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
-    <PortalList v-else-if="tab === 'sites'" :portals="portals" />
+    <template v-else-if="tab === 'sites'">
+      <AllSitesAccess />
+      <PortalList :portals="portals" />
+    </template>
     <BackupPanel v-else-if="tab === 'backup'" :portals="portals" />
   </main>
 </template>
