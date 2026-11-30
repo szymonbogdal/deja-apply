@@ -1,6 +1,5 @@
 import baseCss from '@/assets/style.css?inline';
-import { UI_ATTR } from '@/lib/extract/dom';
-import { HOST_DISPLAY } from '../own-ui';
+import { cornerHost } from '../own-ui';
 
 const NOTICE_ATTR = 'data-deja-apply-notice';
 
@@ -31,11 +30,7 @@ function button(label: string, className: string, run: () => void): HTMLButtonEl
 
 export function renderMarkerNotice({ onCheck, onClose }: NoticeActions): void {
   if (document.querySelector(`[${NOTICE_ATTR}]`)) return;
-  const host = document.createElement('div');
-  host.setAttribute(UI_ATTR, '');
-  host.setAttribute(NOTICE_ATTR, '');
-  host.style.cssText = `all: initial !important; position: fixed !important; z-index: 2147483646 !important; right: 16px !important; top: 16px !important; ${HOST_DISPLAY}`;
-  const shadow = host.attachShadow({ mode: 'open' });
+  const shadow = cornerHost(NOTICE_ATTR).shadowRoot!;
   const style = document.createElement('style');
   style.textContent = baseCss + CSS;
   const close = button('×', 'icon', onClose);
@@ -51,7 +46,6 @@ export function renderMarkerNotice({ onCheck, onClose }: NoticeActions): void {
   notice.className = 'notice';
   notice.append(header, text, button('Check', 'primary', onCheck));
   shadow.append(style, notice);
-  document.documentElement.append(host);
 }
 
 export function removeMarkerNotice(): void {

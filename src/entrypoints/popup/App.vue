@@ -5,9 +5,10 @@ import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
 import { isPortalDomain } from '@/lib/config/validate';
 import { injectContentScript } from '@/platform/content-scripts';
-import { sendToTab, type PickerMode } from '@/platform/messages';
-import { requestHostAccess } from '@/platform/permissions';
+import { sendToTab, type OfferSetup, type PickerMode } from '@/platform/messages';
+import { hasAllSitesAccess, requestHostAccess } from '@/platform/permissions';
 import { loadLocalPortals } from '@/platform/storage';
+import PendingList from './PendingList.vue';
 
 interface Site {
   tabId: number;
@@ -22,9 +23,11 @@ const site = ref<Site | null>(null);
 const busy = ref(false);
 const error = ref('');
 const markerProposed = ref(false);
-const offerSetupNeeded = ref(false);
+const offerSetup = ref<OfferSetup | null>(null);
+const allSites = ref(false);
 
 onMounted(async () => {
+  allSites.value = await hasAllSitesAccess();
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined || !tab.url) return;
   const url = new URL(tab.url);
@@ -39,7 +42,7 @@ onMounted(async () => {
   if (!entry) return;
   const hints = await sendToTab(tab.id, { type: 'pageHints' }).catch(() => null);
   markerProposed.value = markerMissing && !!hints?.marker;
-  offerSetupNeeded.value = !!hints?.offerSetup;
+  offerSetup.value = hints?.offerSetup ?? null;
 });
 
 async function openPicker(tabId: number, mode: PickerMode) {
@@ -62,7 +65,7 @@ async function pickMarker({ tabId }: Site) {
 }
 
 async function setUpSite({ tabId, domain }: Site, mode: PickerMode) {
-  const granted = coveredByBuiltIn(domain) ? Promise.resolve(true) : requestHostAccess([domain]);
+  const granted = allSites.value || coveredByBuiltIn(domain) ? Promise.resolve(true) : requestHostAccess([domain]);
   busy.value = true;
   error.value = '';
   try {
@@ -88,6 +91,7 @@ async function openApplications() {
 <template>
   <main class="popup">
     <h1>DejaApply</h1>
+    <PendingList />
     <section v-if="site" class="site">
       <p class="small">
         <strong>{{ site.domain }}</strong>
@@ -104,16 +108,22 @@ async function openApplications() {
           {{ site.hasList ? 'Fix offer lists' : 'Set up offer lists' }}
         </button>
         <button
-          :class="{ primary: offerSetupNeeded }"
+          :class="{ primary: offerSetup }"
           type="button"
-          title="Open the page of a single offer and pick its job title and company"
+          title="Open the page of a single offer and pick its job title, company and “Apply” button"
           :disabled="busy"
           @click="setUpSite(site, 'offer')"
         >
           {{ site.hasOffer ? 'Fix offer pages' : 'Set up offer pages' }}
         </button>
       </div>
-      <p v-if="offerSetupNeeded" class="small muted">DejaApply cannot read the offer on this page.</p>
+      <p v-if="offerSetup" class="small muted">
+        {{
+          offerSetup === 'unread'
+            ? 'DejaApply cannot read the offer on this page.'
+            : 'The “Apply” button of this site is not set up, so DejaApply cannot ask whether you applied.'
+        }}
+      </p>
       <p v-if="error" class="err small">{{ error }}</p>
     </section>
     <section v-if="site?.markerMissing" class="site">
@@ -130,7 +140,7 @@ async function openApplications() {
       </button>
     </section>
     <button
-      :class="{ primary: (site?.known ?? true) && !markerProposed && !offerSetupNeeded }"
+      :class="{ primary: (site?.known ?? true) && !markerProposed && !offerSetup }"
       type="button"
       @click="openApplications"
     >
@@ -165,17 +175,5 @@ h1 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6px;
-}
-
-.count {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  margin-right: 4px;
-  border-radius: 9px;
-  background: #ea580c;
-  color: #fff;
-  font-weight: 700;
 }
 </style>

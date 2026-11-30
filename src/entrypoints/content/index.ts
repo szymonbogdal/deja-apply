@@ -3,10 +3,11 @@ import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, findPortal, matchPatterns, siteDomain } from '@/lib/config/portals';
 import { handleTabRequests, type PickerMode } from '@/platform/messages';
 import { loadLocalPortals, watchStorage } from '@/platform/storage';
-import { ActionIcon } from './action-icon';
 import { AppliedMarkerHint } from './hint/applied-hint';
 import { ListMarker } from './marks/list-marker';
 import { PageWatcher } from './page-watcher';
+import { ApplyClicks } from './pending/apply-clicks';
+import { PendingPrompt } from './pending/pending-prompt';
 import { SitePicker } from './picker/wizard';
 import { OfferPill } from './pill/offer-pill';
 
@@ -40,18 +41,20 @@ export default defineContentScript({
     ctx.onInvalidated(
       handleTabRequests({
         openPicker: async ({ mode }) => openPicker(mode),
-        pageHints: async () => ({ marker: proposal() !== null, offerSetup: pill?.needsSetup ?? false }),
+        pageHints: async () => ({ marker: proposal() !== null, offerSetup: pill?.setupNeeded ?? null }),
+        ping: async () => undefined,
       }),
     );
     ctx.onInvalidated(() => picker?.close());
     const site = await findSite();
-    const icon = new ActionIcon();
     const marker = new ListMarker(ctx, site.entry);
-    const markerHint = new AppliedMarkerHint(ctx, site.domain, site.entry, icon, (proposal) =>
+    const applyClicks = new ApplyClicks(ctx, site.entry);
+    const pendingPrompt = new PendingPrompt(ctx);
+    const markerHint = new AppliedMarkerHint(ctx, site.domain, site.entry, (proposal) =>
       openPicker('marker', proposal),
     );
     hint = markerHint;
-    const offerPill = new OfferPill(ctx, site.entry, icon, () => openPicker('offer'));
+    const offerPill = new OfferPill(ctx, site.entry, () => openPicker('offer'));
     pill = offerPill;
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
@@ -64,6 +67,7 @@ export default defineContentScript({
         onPortalsChange: () =>
           void findSite().then(({ domain, entry }) => {
             marker.updateEntry(entry);
+            applyClicks.updateEntry(entry);
             markerHint.updateEntry(domain, entry);
             offerPill.updateEntry(entry);
             watcher.refresh();
@@ -72,8 +76,12 @@ export default defineContentScript({
     );
     // Back/Forward cache keeps this script running, but the data may have changed meanwhile.
     ctx.addEventListener(window, 'pageshow', (event) => {
-      if (event.persisted) watcher.refresh();
+      if (event.persisted) {
+        watcher.refresh();
+        pendingPrompt.refresh();
+      }
     });
     watcher.start();
+    pendingPrompt.refresh();
   },
 });

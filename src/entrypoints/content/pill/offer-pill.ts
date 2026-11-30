@@ -3,9 +3,8 @@ import type { PortalEntry } from '@/lib/config/portals';
 import { looksLikeOfferPage } from '@/lib/detect/offer-page';
 import { extractPageOffer } from '@/lib/extract/offer';
 import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
-import { sendToBackground } from '@/platform/messages';
+import { sendToBackground, type OfferSetup } from '@/platform/messages';
 import { isPillCollapsed, setPillCollapsed } from '@/platform/storage';
-import type { ActionIcon } from '../action-icon';
 import { removePill, renderPill } from './render';
 
 export class OfferPill {
@@ -18,14 +17,14 @@ export class OfferPill {
   constructor(
     private ctx: ContentScriptContext,
     private entry: PortalEntry | null,
-    private icon: ActionIcon,
     private onSetUp: () => void,
   ) {
     ctx.onInvalidated(removePill);
   }
 
-  get needsSetup(): boolean {
-    return this.unread;
+  get setupNeeded(): OfferSetup | null {
+    if (this.unread) return 'unread';
+    return this.offer && !this.entry?.offer?.apply ? 'apply' : null;
   }
 
   updateEntry(entry: PortalEntry | null): void {
@@ -48,7 +47,6 @@ export class OfferPill {
       offers: [{ company: offer?.company ?? '', title: offer?.title ?? '', url: location.href }],
     });
     if (this.ctx.isInvalid) return;
-    await this.icon.showMatch(result);
     this.offer = offer;
     this.result = result;
     this.unread = !offer && !result && looksLikeOfferPage(document, this.entry, location.href);
