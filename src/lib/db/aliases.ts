@@ -41,3 +41,35 @@ export async function removeAlias(db: DejaApplyDb, aliasKey: string): Promise<vo
   await db.companyAliases.delete(aliasKey);
   await db.changed();
 }
+
+/**
+ * "This is a separate company": takes one name out of its alias tree. The names linked through it are re-linked
+ * to its parent, or to each other when it was the root, so the rest of the company stays together.
+ */
+export async function separateCompany(db: DejaApplyDb, key: string): Promise<void> {
+  const changed = await db.transaction('rw', db.companyAliases, async () => {
+    const aliases = await db.companyAliases.toArray();
+    const own = aliases.find((a) => a.aliasKey === key);
+    const children = aliases.filter((a) => a.canonicalKey === key && a.aliasKey !== key);
+    if (!own && children.length === 0) return false;
+    await db.companyAliases.bulkDelete([key, ...children.map((a) => a.aliasKey)]);
+    const parent = own
+      ? { key: own.canonicalKey, name: own.canonicalName }
+      : { key: children[0]!.aliasKey, name: children[0]!.aliasName };
+    const relinked = children
+      .filter((a) => a.aliasKey !== parent.key)
+      .map((a) => ({ ...a, canonicalKey: parent.key, canonicalName: parent.name }));
+    await db.companyAliases.bulkPut(relinked);
+    return true;
+  });
+  if (changed) await db.changed();
+}
+
+/** Puts back all aliases exactly as they were: undo of linking or separating companies. */
+export async function restoreAliases(db: DejaApplyDb, aliases: CompanyAlias[]): Promise<void> {
+  await db.transaction('rw', db.companyAliases, async () => {
+    await db.companyAliases.clear();
+    await db.companyAliases.bulkPut(aliases);
+  });
+  await db.changed();
+}
