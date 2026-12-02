@@ -13,7 +13,7 @@ import { formatAppliedDate, STATUS_LABELS } from '@/lib/matching/describe';
 import { IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
 import { injectContentScript } from '@/platform/content-scripts';
 import { sendToTab, type OfferSetup, type PickerMode } from '@/platform/messages';
-import { hasAllSitesAccess, requestHostAccess } from '@/platform/permissions';
+import { hasHostAccess, requestHostAccess } from '@/platform/permissions';
 import { loadLocalPortals, watchStorage } from '@/platform/storage';
 import PendingList from './PendingList.vue';
 
@@ -21,6 +21,7 @@ interface Site {
   tabId: number;
   domain: string;
   known: boolean;
+  access: boolean;
   hasList: boolean;
   hasOffer: boolean;
   hasMarker: boolean;
@@ -46,7 +47,6 @@ const busy = ref(false);
 const error = ref('');
 const markerProposed = ref(false);
 const offerSetup = ref<OfferSetup | null>(null);
-const allSites = ref(false);
 const query = ref('');
 
 async function loadData() {
@@ -57,7 +57,6 @@ onUnmounted(watchStorage({ onDataChange: () => void loadData() }));
 
 onMounted(async () => {
   void loadData();
-  allSites.value = await hasAllSitesAccess();
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined || !tab.url) return;
   const url = new URL(tab.url);
@@ -71,11 +70,12 @@ onMounted(async () => {
     tabId: tab.id,
     domain,
     known: !!entry,
+    access: coveredByBuiltIn(domain) || (await hasHostAccess(domain)),
     hasList: !!list,
     hasOffer: !!entry?.offer,
     hasMarker: !!list?.applied,
   };
-  if (!entry) return;
+  if (!entry || !site.value.access) return;
   const hints = await sendToTab(tab.id, { type: 'pageHints' }).catch(() => null);
   markerProposed.value = !!list && !list.applied && !!hints?.marker;
   offerSetup.value = hints?.offerSetup ?? null;
@@ -148,9 +148,15 @@ async function openPicker(tabId: number, mode: PickerMode) {
   }
 }
 
-async function setUpSite({ tabId, domain }: Site, mode: PickerMode) {
+async function allowSite(s: Site) {
+  if (!(await requestHostAccess([s.domain]))) return;
+  s.access = true;
+  if (s.known) await injectContentScript(s.tabId).catch(() => undefined);
+}
+
+async function setUpSite({ tabId, domain, access }: Site, mode: PickerMode) {
   // Asked before anything is awaited: Chrome shows the prompt only during the click.
-  const granted = allSites.value || coveredByBuiltIn(domain) ? Promise.resolve(true) : requestHostAccess([domain]);
+  const granted = access ? Promise.resolve(true) : requestHostAccess([domain]);
   busy.value = true;
   error.value = '';
   try {
@@ -204,11 +210,28 @@ function openFirstHit() {
     <section v-if="site" class="section">
       <div class="site">
         <b>{{ site.domain }}</b>
-        <span class="st" :class="site.known ? 'st-offer' : 'st-withdrawn'">
-          {{ site.known ? 'Marks offers' : 'Not set up' }}
+        <span class="st" :class="site.known && site.access ? 'st-offer' : 'st-withdrawn'">
+          {{ !site.known ? 'Not set up' : site.access ? 'Marks offers' : 'No access' }}
         </span>
       </div>
       <ul class="checks">
+        <li>
+          <span :class="site.access ? 'yes' : 'no'">{{ site.access ? '✓' : '!' }}</span>
+          <span class="label">
+            Access to this site
+            <span v-if="!site.access" class="meta">Without it, DejaApply cannot read or mark offers here</span>
+          </span>
+          <button
+            v-if="!site.access"
+            class="btn sm primary"
+            type="button"
+            title="Let DejaApply read this site, so it can mark the offers you have applied to"
+            :disabled="busy"
+            @click="allowSite(site)"
+          >
+            Allow
+          </button>
+        </li>
         <li v-for="check in checks" :key="check.mode">
           <span :class="check.ok ? 'yes' : 'no'">{{ check.ok ? '✓' : '!' }}</span>
           <span class="label">
