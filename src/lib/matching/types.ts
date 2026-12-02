@@ -4,6 +4,10 @@ export const STATUSES = ['applied', 'interview', 'task', 'rejected', 'offer', 'w
 
 export type Status = (typeof STATUSES)[number];
 
+export const IN_PROGRESS: readonly Status[] = ['applied', 'interview', 'task', 'offer'];
+export const IN_TALKS: readonly Status[] = ['interview', 'task'];
+export const CLOSED: readonly Status[] = ['rejected', 'withdrawn'];
+
 export type Source = 'manual' | 'portal-marker';
 
 export interface Application {
