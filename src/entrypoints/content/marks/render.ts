@@ -10,6 +10,7 @@ import { HOST_DISPLAY } from '../own-ui';
 const SIG_ATTR = 'data-deja-apply-sig';
 const DIM_ATTR = 'data-deja-apply-dim';
 const POSITION_ATTR = 'data-deja-apply-position';
+const FOCUS_ATTR = 'data-deja-apply-focus';
 const STYLE_ID = 'deja-apply-style';
 
 // Custom properties pass through the host's `all: initial`, so the page's :hover can reach into the shadow root.
@@ -18,7 +19,10 @@ const PAGE_CSS = `
 [${SIG_ATTR}]:hover, [${SIG_ATTR}]:focus-within { --deja-apply-actions: 1; --deja-apply-actions-events: auto; }
 [${DIM_ATTR}] > :not([${UI_ATTR}]) { opacity: .45 !important; filter: grayscale(.85) !important; transition: opacity .15s, filter .15s; }
 [${DIM_ATTR}]:hover > :not([${UI_ATTR}]) { opacity: 1 !important; filter: none !important; }
+[${FOCUS_ATTR}] { animation: deja-apply-focus 1.6s ease-out !important; }
+@keyframes deja-apply-focus { 0%, 50% { outline: 3px solid #5b3fd0; outline-offset: -3px; } 100% { outline: 3px solid transparent; outline-offset: -3px; } }
 `;
+const FOCUS_MS = 1600;
 
 const SHADOW_CSS = `
 .ui { position: absolute; inset: 0; border-radius: inherit; font-size: 12px; line-height: 1.25; }
@@ -85,7 +89,7 @@ export function isRendered(card: Element, signature: string): boolean {
 
 export function clearMark(card: Element): void {
   ownUi(card)?.remove();
-  for (const attr of [SIG_ATTR, DIM_ATTR, POSITION_ATTR]) card.removeAttribute(attr);
+  for (const attr of [SIG_ATTR, DIM_ATTR, POSITION_ATTR, FOCUS_ATTR]) card.removeAttribute(attr);
 }
 
 export function clearAllMarks(): void {
@@ -95,6 +99,23 @@ export function clearAllMarks(): void {
 
 export function markedCards(): Element[] {
   return [...document.querySelectorAll(`[${SIG_ATTR}]`)];
+}
+
+export function undecidedCards(): Element[] {
+  return [...document.querySelectorAll(`[${SIG_ATTR}]:not([${DIM_ATTR}])`)];
+}
+
+const focusTimers = new WeakMap<Element, ReturnType<typeof setTimeout>>();
+
+export function flashCard(card: Element): void {
+  clearTimeout(focusTimers.get(card));
+  card.removeAttribute(FOCUS_ATTR);
+  void (card as HTMLElement).offsetWidth;
+  card.setAttribute(FOCUS_ATTR, '');
+  focusTimers.set(
+    card,
+    setTimeout(() => card.removeAttribute(FOCUS_ATTR), FOCUS_MS),
+  );
 }
 
 export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: OfferActions): void {

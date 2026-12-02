@@ -16,7 +16,8 @@ type BackgroundRequest =
   | { type: 'trackApply'; offer: OfferData }
   | { type: 'pendingsForTab' }
   | { type: 'listPendings' }
-  | { type: 'decidePending'; id: string; decision: PendingDecision };
+  | { type: 'decidePending'; id: string; decision: PendingDecision }
+  | { type: 'offerShortcuts' };
 
 interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
@@ -32,17 +33,25 @@ interface BackgroundResponses {
   pendingsForTab: PendingApplication[];
   listPendings: PendingApplication[];
   decidePending: void;
+  offerShortcuts: Record<OfferDirection, string>;
 }
 
 export type OfferSetup = 'unread' | 'apply';
 
 export type PickerMode = 'list' | 'offer' | 'marker';
 
-type TabRequest = { type: 'openPicker'; mode: PickerMode } | { type: 'pageHints' } | { type: 'ping' };
+export type OfferDirection = 'next' | 'previous';
+
+type TabRequest =
+  | { type: 'openPicker'; mode: PickerMode }
+  | { type: 'pageHints' }
+  | { type: 'navigateOffers'; direction: OfferDirection }
+  | { type: 'ping' };
 
 interface TabResponses {
   openPicker: void;
   pageHints: { marker: boolean; offerSetup: OfferSetup | null };
+  navigateOffers: void;
   ping: void;
 }
 

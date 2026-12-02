@@ -3,12 +3,9 @@ import { MATCH_SYMBOLS, summarizeMatch } from '@/lib/matching/describe';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
 import { el, iconButton, logo } from '../elements';
 import { actionButtons, matchTitle, openApplication, type OfferActions } from '../offer-actions';
-import { dock } from '../own-ui';
+import { dock, PILL_CSS } from '../own-ui';
 
 const CSS = `
-.pill { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(520px, calc(100vw - 32px));
-  padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: var(--pill-radius); background: var(--surface);
-  box-shadow: var(--shadow); }
 .pill[class*='lv-'] { border-color: color-mix(in srgb, var(--lv) 55%, var(--line)); }
 .pill.no-reply { border-style: dashed; }
 .pill .lv-ico { width: 24px; height: 24px; border-radius: 8px; font-size: 13px; }
@@ -17,9 +14,6 @@ const CSS = `
   border: 0; border-radius: var(--radius-sm); background: none; color: inherit; text-align: left; text-decoration: none; cursor: help; }
 a.summary, button.summary { cursor: pointer; }
 a.summary:hover, button.summary:hover { background: var(--surface-2); }
-.text { display: grid; min-width: 0; }
-.text b, .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.text span { color: var(--muted); font-size: 12px; }
 .actions { display: flex; flex: none; gap: 6px; }
 `;
 
@@ -79,7 +73,7 @@ export function renderPill(state: PillState): void {
   if (!state.result && !state.offer && !state.onSetUp) return removePill();
   const shadow = dock.slot('pill');
   dock.setLevel(state.result?.level ?? null);
-  shadow.replaceChildren(el('style', '', baseCss + CSS), el('div', 'ui', pillContent(state)));
+  shadow.replaceChildren(el('style', '', baseCss + PILL_CSS + CSS), el('div', 'ui', pillContent(state)));
 }
 
 export function removePill(): void {
