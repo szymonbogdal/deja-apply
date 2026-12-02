@@ -1,120 +1,65 @@
+import baseCss from '@/assets/style.css?inline';
 import { UI_ATTR } from '@/lib/extract/dom';
-import {
-  formatAppliedDate,
-  matchDetails,
-  OPEN_APPLICATION_HINT,
-  OPEN_OFFER_HINT,
-  STATUS_LABELS,
-} from '@/lib/matching/describe';
-import type { MatchLevel, MatchResult } from '@/lib/matching/types';
+import { MATCH_SYMBOLS, summarizeMatch } from '@/lib/matching/describe';
+import type { MatchResult } from '@/lib/matching/types';
+import { el } from '../elements';
+import { actionButtons, isSettled, matchTitle, openApplication, type OfferActions } from '../offer-actions';
 import { HOST_DISPLAY } from '../own-ui';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.
 const SIG_ATTR = 'data-deja-apply-sig';
-const LEVEL_ATTR = 'data-deja-apply-level';
 const DIM_ATTR = 'data-deja-apply-dim';
 const POSITION_ATTR = 'data-deja-apply-position';
 const STYLE_ID = 'deja-apply-style';
 
+// Custom properties pass through the host's `all: initial`, so the page's :hover can reach into the shadow root.
 const PAGE_CSS = `
-[${LEVEL_ATTR}="same-offer"] { outline: 3px solid #16a34a !important; outline-offset: -3px !important; }
-[${LEVEL_ATTR}="not-interested"] { outline: 3px solid #6b7280 !important; outline-offset: -3px !important; }
-[${LEVEL_ATTR}="likely-same"] { outline: 2px dashed #f59e0b !important; outline-offset: -2px !important; }
-[${LEVEL_ATTR}="same-company"] { outline: 2px dashed #2563eb !important; outline-offset: -2px !important; }
 [${POSITION_ATTR}] { position: relative !important; }
+[${SIG_ATTR}]:hover, [${SIG_ATTR}]:focus-within { --deja-apply-actions: 1; --deja-apply-actions-events: auto; }
 [${DIM_ATTR}] > :not([${UI_ATTR}]) { opacity: .45 !important; filter: grayscale(.85) !important; transition: opacity .15s, filter .15s; }
 [${DIM_ATTR}]:hover > :not([${UI_ATTR}]) { opacity: 1 !important; filter: none !important; }
 `;
 
 const SHADOW_CSS = `
-:host { all: initial; }
-.wrap { display: flex; gap: 4px; align-items: center; font: 600 12px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-.badge { display: inline-flex; max-width: 340px; padding: 3px 8px; border-radius: 999px; color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); white-space: nowrap; cursor: help; }
-.badge span { overflow: hidden; text-overflow: ellipsis; }
-a.badge, button.badge { text-decoration: none; cursor: pointer; }
-button.badge { border: 0; margin: 0; font: inherit; text-align: left; }
-a.badge:hover span, button.badge:hover span { text-decoration: underline; }
-.same-offer { background: #16a34a; }
-.not-interested { background: #4b5563; }
-.likely-same { background: #d97706; }
-.same-company { background: #2563eb; }
-button:not(.badge) { all: unset; cursor: pointer; padding: 3px 8px; border-radius: 999px; background: #fff; color: #111827; border: 1px solid #9ca3af; box-shadow: 0 1px 2px rgba(0,0,0,.15); font: inherit; }
-button:not(.badge):hover { background: #f3f4f6; border-color: #4b5563; }
-button:not(.badge):disabled { cursor: progress; opacity: .7; }
-button:not(.badge).error { border-color: #dc2626; color: #dc2626; }
+.ui { position: absolute; inset: 0; border-radius: inherit; font-size: 12px; line-height: 1.25; }
+.frame { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+.lv-same-offer .frame, .lv-not-interested .frame { box-shadow: inset 0 0 0 2px var(--lv); }
+.lv-likely-same .frame, .lv-same-company .frame { border: 2px dashed color-mix(in srgb, var(--lv) 80%, transparent); }
+.no-reply .frame { display: none; }
+.ribbon { position: absolute; top: 0; left: 16px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 32px);
+  margin: 0; padding: 3px 10px 4px 5px; border: 0; border-radius: 0 0 10px 10px; background: var(--lv); color: var(--on-level);
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--lv) 40%, transparent); font: inherit; white-space: nowrap;
+  text-decoration: none; pointer-events: auto; cursor: help; }
+a.ribbon, button.ribbon { cursor: pointer; }
+a.ribbon:hover b, button.ribbon:hover b { text-decoration: underline; }
+.ribbon b { font-weight: 600; }
+.ribbon .sub { overflow: hidden; text-overflow: ellipsis; opacity: .85; }
+.ribbon .lv-ico { width: 16px; height: 16px; background: color-mix(in srgb, var(--on-level) 22%, transparent); color: inherit; font-size: 10px; }
+.no-reply .ribbon { border: 1.5px dashed var(--lv); border-top: 0; background: var(--surface); color: var(--fg); box-shadow: none; }
+.no-reply .ribbon .sub { color: var(--muted); opacity: 1; }
+.no-reply .ribbon .lv-ico { background: color-mix(in srgb, var(--lv) 75%, transparent); color: var(--on-level); }
+.actions { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 4px; opacity: var(--deja-apply-actions, 0);
+  pointer-events: var(--deja-apply-actions-events, none); transition: opacity .15s; }
+.actions .btn { box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 `;
 
-function badgeText(result: MatchResult): string {
+function ribbon(result: MatchResult): { node: HTMLElement; noReply: number | null } {
+  const { main, sub, noReply } = summarizeMatch(result);
+  const { title, opensApplication } = matchTitle(result, noReply);
   const { best } = result;
-  const date = formatAppliedDate(best.appliedAt);
-  const status = best.status === 'applied' ? '' : ` · ${STATUS_LABELS[best.status]}`;
-  const texts: Record<MatchLevel, () => string> = {
-    'same-offer': () => `✓ Applied ${date}${status}`,
-    'not-interested': () => `✕ Not interested · ${date}`,
-    'likely-same': () => `? Possibly the same offer · ${date}: ${best.title}`,
-    'same-company': () => {
-      const more = result.companyApps.length > 1 ? ` (+${result.companyApps.length - 1})` : '';
-      return `• Applied to this company · ${date}: ${best.title}${more}`;
-    },
-  };
-  return texts[result.level]();
-}
-
-const isSettled = (result: MatchResult | null) => result?.level === 'same-offer' || result?.level === 'not-interested';
-
-function badgeElement(result: MatchResult, onOpen: (id: string) => void): HTMLElement {
-  if (isSettled(result)) {
-    const button = Object.assign(document.createElement('button'), { type: 'button' });
-    button.addEventListener('click', () => onOpen(result.best.id));
-    button.title = `${matchDetails(result)}\n\n${OPEN_APPLICATION_HINT}`;
-    return button;
+  let node: HTMLElement;
+  if (opensApplication) {
+    node = Object.assign(el('button', 'ribbon'), { type: 'button' });
+    node.addEventListener('click', () => openApplication(best.id));
+  } else if (best.url) {
+    node = Object.assign(el('a', 'ribbon'), { href: best.url, target: '_blank', rel: 'noopener noreferrer' });
+  } else {
+    node = el('div', 'ribbon');
   }
-  const { url } = result.best;
-  if (!url) return Object.assign(document.createElement('div'), { title: matchDetails(result) });
-  return Object.assign(document.createElement('a'), {
-    href: url,
-    target: '_blank',
-    rel: 'noopener noreferrer',
-    title: `${matchDetails(result)}\n\n${OPEN_OFFER_HINT}`,
-  });
-}
-
-function badge(result: MatchResult, onOpen: (id: string) => void): HTMLElement {
-  const el = badgeElement(result, onOpen);
-  el.classList.add('badge', result.level);
-  const text = document.createElement('span');
-  text.textContent = badgeText(result);
-  el.append(text);
-  return el;
-}
-
-interface Action {
-  text: string;
-  title: string;
-  busyText: string;
-  doneText: string;
-  run: () => Promise<void>;
-}
-
-function actionButton({ text, title, busyText, doneText, run }: Action): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.textContent = text;
-  button.title = title;
-  button.addEventListener('click', async () => {
-    button.disabled = true;
-    button.textContent = busyText;
-    try {
-      await run();
-      button.textContent = doneText;
-    } catch (error) {
-      button.disabled = false;
-      button.classList.add('error');
-      button.textContent = 'Failed, try again';
-      button.title = error instanceof Error ? error.message : String(error);
-    }
-  });
-  return button;
+  node.title = title;
+  node.append(el('i', 'lv-ico', MATCH_SYMBOLS[result.level]), el('b', '', main));
+  if (sub) node.append(el('span', 'sub', `· ${sub}`));
+  return { node, noReply };
 }
 
 function ensurePageStyle(): void {
@@ -140,7 +85,7 @@ export function isRendered(card: Element, signature: string): boolean {
 
 export function clearMark(card: Element): void {
   ownUi(card)?.remove();
-  for (const attr of [SIG_ATTR, LEVEL_ATTR, DIM_ATTR, POSITION_ATTR]) card.removeAttribute(attr);
+  for (const attr of [SIG_ATTR, DIM_ATTR, POSITION_ATTR]) card.removeAttribute(attr);
 }
 
 export function clearAllMarks(): void {
@@ -152,55 +97,32 @@ export function markedCards(): Element[] {
   return [...document.querySelectorAll(`[${SIG_ATTR}]`)];
 }
 
-interface MarkActions {
-  onSave: () => Promise<void>;
-  onNotInterested: () => Promise<void>;
-  onOpen: (id: string) => void;
-}
-
-export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: MarkActions): void {
+export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: OfferActions): void {
   clearMark(card);
   card.setAttribute(SIG_ATTR, signature);
-  const settled = isSettled(result);
-
   ensurePageStyle();
-  if (result) card.setAttribute(LEVEL_ATTR, result.level);
-  if (settled) card.setAttribute(DIM_ATTR, '');
   if (getComputedStyle(card).position === 'static') card.setAttribute(POSITION_ATTR, '');
+
+  const ui = el('div', 'ui');
+  let noReply: number | null = null;
+  if (result) {
+    const mark = ribbon(result);
+    noReply = mark.noReply;
+    ui.classList.add(`lv-${result.level}`);
+    ui.classList.toggle('no-reply', noReply !== null);
+    ui.append(el('div', 'frame'), mark.node);
+  }
+  if (isSettled(result, noReply)) card.setAttribute(DIM_ATTR, '');
+  const buttons = actionButtons(result, noReply, actions);
+  if (buttons.length) ui.append(el('div', 'actions', ...buttons));
 
   const host = document.createElement('div');
   host.setAttribute(UI_ATTR, '');
-  // Inline and !important against the portal's styles. Top left keeps clear of the portals' icons on the right;
-  // the z-index is above a card's overlay link (justjoin.it) but below sticky page headers.
-  host.style.cssText = `all: initial !important; position: absolute !important; z-index: 5 !important; top: 0 !important; left: 12px !important; transform: translateY(-50%) !important; ${HOST_DISPLAY} max-width: calc(100% - 24px) !important;`;
+  // Covers the card to draw its frame, but lets clicks through to it; the z-index is above a card's overlay link
+  // (justjoin.it) but below sticky page headers.
+  host.style.cssText = `all: initial !important; position: absolute !important; inset: 0 !important; z-index: 5 !important; pointer-events: none !important; border-radius: inherit !important; ${HOST_DISPLAY}`;
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
-  style.textContent = SHADOW_CSS;
-  const wrap = document.createElement('div');
-  wrap.className = 'wrap';
-  shadow.append(style, wrap);
-
-  if (result) {
-    wrap.append(badge(result, actions.onOpen));
-  }
-  if (!settled) {
-    wrap.append(
-      actionButton({
-        text: '+ Save',
-        title: 'Save this offer as applied today',
-        busyText: 'Saving…',
-        doneText: 'Saved',
-        run: actions.onSave,
-      }),
-      actionButton({
-        text: '✕ Not interested',
-        title: 'Mark this offer as not interested, so you can skip it on other job boards too',
-        busyText: 'Saving…',
-        doneText: 'Not interested',
-        run: actions.onNotInterested,
-      }),
-    );
-  }
+  shadow.append(el('style', '', baseCss + SHADOW_CSS), ui);
 
   // Cards are often links or have click handlers: using the mark must not open the offer.
   for (const type of ['click', 'auxclick', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'touchstart']) {

@@ -2,16 +2,14 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import type { PortalEntry } from '@/lib/config/portals';
 import { looksLikeOfferPage } from '@/lib/detect/offer-page';
 import { extractPageOffer } from '@/lib/extract/offer';
-import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
+import type { OfferData } from '@/lib/matching/types';
 import { sendToBackground, type OfferSetup } from '@/platform/messages';
-import { isPillCollapsed, setPillCollapsed } from '@/platform/storage';
+import { offerActions } from '../offer-actions';
 import { removePill, renderPill } from './render';
 
 export class OfferPill {
   private lastCheck = '';
   private offer: OfferData | null = null;
-  private result: MatchResult | null = null;
-  private collapsed: Promise<boolean> = isPillCollapsed(location.hostname);
   private unread = false;
 
   constructor(
@@ -48,29 +46,15 @@ export class OfferPill {
     });
     if (this.ctx.isInvalid) return;
     this.offer = offer;
-    this.result = result;
     this.unread = !offer && !result && looksLikeOfferPage(document, this.entry, location.href);
-    await this.render();
-  }
-
-  private async render(): Promise<void> {
-    const { offer, result } = this;
     renderPill({
       result,
-      collapsed: await this.collapsed,
-      onSave: offer ? () => this.save({ ...offer, url: location.href }, 'applied') : undefined,
-      onNotInterested: offer ? () => this.save({ ...offer, url: location.href }, 'not-interested') : undefined,
+      offer,
+      actions:
+        offer || result
+          ? offerActions({ company: offer?.company ?? '', title: offer?.title ?? '', url: location.href })
+          : null,
       onSetUp: this.unread ? this.onSetUp : undefined,
-      onOpenApplication: (id) => void sendToBackground({ type: 'openApplication', id }),
-      onCollapse: (collapsed) => {
-        this.collapsed = Promise.resolve(collapsed);
-        void setPillCollapsed(location.hostname, collapsed);
-        void this.render();
-      },
     });
-  }
-
-  private async save(offer: OfferData, status: Status): Promise<void> {
-    await sendToBackground({ type: 'saveOffer', offer, status });
   }
 }

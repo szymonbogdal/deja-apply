@@ -5,6 +5,7 @@ import { handleTabRequests, type PickerMode } from '@/platform/messages';
 import { loadLocalPortals, watchStorage } from '@/platform/storage';
 import { AppliedMarkerHint } from './hint/applied-hint';
 import { ListMarker } from './marks/list-marker';
+import { dock } from './own-ui';
 import { PageWatcher } from './page-watcher';
 import { ApplyClicks } from './pending/apply-clicks';
 import { PendingPrompt } from './pending/pending-prompt';
@@ -46,7 +47,7 @@ export default defineContentScript({
       }),
     );
     ctx.onInvalidated(() => picker?.close());
-    const site = await findSite();
+    const [site] = await Promise.all([findSite(), dock.load()]);
     const marker = new ListMarker(ctx, site.entry);
     const applyClicks = new ApplyClicks(ctx, site.entry);
     const pendingPrompt = new PendingPrompt(ctx);
