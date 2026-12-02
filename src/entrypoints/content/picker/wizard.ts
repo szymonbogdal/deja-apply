@@ -356,9 +356,7 @@ export class SitePicker {
       : [{ text: 'No “Apply” button found: pick it.', tone: 'warn' }];
     return {
       title: 'This offer',
-      text: draft.fromJsonLd
-        ? 'The title and company come from the description of the offer the page gives to search engines.'
-        : 'Check the highlighted title, company and “Apply” button.',
+      text: 'Check the highlighted title, company and “Apply” button.',
       notes: [...notes, ...this.builtInNote()],
       legend,
       offers: offer ? [offer] : [],
@@ -378,8 +376,7 @@ export class SitePicker {
     const read = draft.read(field);
     const legend = this.highlight({ [field]: read });
     const next = OFFER_STEPS[index + 1];
-    // An offer read from JSON-LD has no title or company to go back to.
-    const previous = field === 'apply' && draft.fromJsonLd ? undefined : OFFER_STEPS[index - 1];
+    const previous = OFFER_STEPS[index - 1];
     return {
       title: `${index + 1}/${OFFER_STEPS.length} · ${title}`,
       text,
@@ -389,11 +386,8 @@ export class SitePicker {
       actions: [
         {
           label: 'Back',
-          run: () => {
-            if (previous) return this.go({ name: 'offer-pick', field: previous.field });
-            draft.reset();
-            this.startOffer();
-          },
+          run: () => this.go(previous ? { name: 'offer-pick', field: previous.field } : { name: 'offer' }),
+          disabled: !previous && !draft.offer(),
         },
         {
           label: 'Next',
@@ -406,7 +400,11 @@ export class SitePicker {
   }
 
   private offerPickNotes(field: OfferField, read: Element[]): Note[] {
-    if (field !== 'apply') return read.length ? [{ text: `Reads “${elementText(read[0])}”.`, tone: 'ok' }] : [];
+    if (field !== 'apply') {
+      if (read.length) return [{ text: `Reads “${elementText(read[0])}”.`, tone: 'ok' }];
+      const described = this.offer!.described?.[field];
+      return described ? [{ text: `The page describes it as “${described}”.`, tone: 'ok' }] : [];
+    }
     if (read.length)
       return [{ text: `Found ${read.length === 1 ? '1 copy' : `${read.length} copies`} on this page.`, tone: 'ok' }];
     return [{ text: 'No such button here, like on an expired offer? Open another offer of this site.', tone: 'warn' }];

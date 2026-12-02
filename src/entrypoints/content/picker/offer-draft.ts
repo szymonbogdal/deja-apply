@@ -1,5 +1,6 @@
 import type { OfferSelectors } from '@/lib/config/portals';
 import { clickedButton, proposeApplyButton } from '@/lib/detect/apply-button';
+import { proposeOfferFields } from '@/lib/detect/offer-fields';
 import { elementText, queryAll } from '@/lib/extract/dom';
 import { extractPageOffer } from '@/lib/extract/offer';
 import type { OfferData } from '@/lib/matching/types';
@@ -7,23 +8,17 @@ import { pageButtonSelector, pageFieldSelector } from '@/lib/selectors/fields';
 
 export type OfferField = 'title' | 'company' | 'apply';
 
-type Selectors = { title?: string; company?: string; apply?: string };
-
 export class OfferDraft {
-  private selectors: Selectors;
-  private readonly jsonLd = extractPageOffer(document, null);
+  private selectors: Partial<Record<OfferField, string>>;
+  readonly described = extractPageOffer(document, null);
 
-  constructor(private readonly current: OfferSelectors | undefined) {
-    this.selectors = { ...current };
-    this.selectors.apply ??= proposeApplyButton(document) ?? undefined;
-  }
-
-  reset(): void {
-    this.selectors = { ...this.current, apply: this.selectors.apply };
-  }
-
-  get fromJsonLd(): boolean {
-    return !this.selectors.title && !this.selectors.company && !!this.jsonLd;
+  constructor(current: OfferSelectors | undefined) {
+    const proposed = proposeOfferFields(document, this.described);
+    this.selectors = {
+      title: current?.title ?? proposed.title,
+      company: current?.company ?? proposed.company,
+      apply: current?.apply ?? proposeApplyButton(document) ?? undefined,
+    };
   }
 
   read(field: OfferField): Element[] {
@@ -33,7 +28,6 @@ export class OfferDraft {
   }
 
   offer(): OfferData | null {
-    if (this.fromJsonLd) return this.jsonLd;
     const [title, company] = [elementText(this.read('title')[0]), elementText(this.read('company')[0])];
     return title && company ? { title, company } : null;
   }
@@ -51,8 +45,6 @@ export class OfferDraft {
 
   entry(): { offer: OfferSelectors } | null {
     const { title, company, apply } = this.selectors;
-    if (!apply || !this.offer()) return null;
-    if (this.fromJsonLd) return { offer: { apply } };
-    return title && company ? { offer: { title, company, apply } } : null;
+    return title && company && apply && this.offer() ? { offer: { title, company, apply } } : null;
   }
 }
