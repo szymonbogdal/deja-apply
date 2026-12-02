@@ -10,7 +10,7 @@ export const DISPLAY_VAR = '--deja-apply-display';
 
 export const HOST_DISPLAY = `display: var(${DISPLAY_VAR}, block) !important;`;
 
-const SLOTS = ['picker', 'notice', 'pending', 'pill', 'fab'] as const;
+const SLOTS = ['picker', 'notice', 'pending', 'list', 'pill', 'fab'] as const;
 
 export type DockSlot = Exclude<(typeof SLOTS)[number], 'fab'>;
 
@@ -26,6 +26,15 @@ export const CARD_CSS = `
 .card h2 { flex: 1; margin: 0; font-size: 13.5px; }
 .card p { margin: 6px 0 10px; }
 .card .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+`;
+
+export const PILL_CSS = `
+.pill { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(520px, calc(100vw - 32px));
+  padding: 6px 6px 6px 8px; border: 1px solid var(--line); border-radius: var(--pill-radius); background: var(--surface);
+  box-shadow: var(--shadow); }
+.text { display: grid; min-width: 0; }
+.text b, .text span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text span { color: var(--muted); font-size: 12px; }
 `;
 
 const FAB_CSS = `
@@ -117,7 +126,7 @@ class Dock {
       ? 'left: 16px !important; align-items: flex-start !important;'
       : 'right: 16px !important; align-items: flex-end !important;';
     container.style.cssText = `all: initial !important; position: fixed !important; z-index: 2147483647 !important; bottom: 16px !important; ${side} display: flex !important; flex-direction: column !important; gap: 8px !important; max-width: calc(100vw - 32px) !important;`;
-    const collapsible = (['notice', 'pending', 'pill'] as const).filter((slot) => this.host(slot));
+    const collapsible = (['notice', 'pending', 'list', 'pill'] as const).filter((slot) => this.host(slot));
     for (const slot of collapsible) {
       this.host(slot)!.style.cssText =
         `all: initial !important; ${this.collapsed ? 'display: none !important;' : HOST_DISPLAY}`;

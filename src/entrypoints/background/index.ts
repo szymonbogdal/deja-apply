@@ -7,7 +7,7 @@ import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { injectContentScript, registerContentScript } from '@/platform/content-scripts';
-import { handleBackgroundRequests, sendToTab } from '@/platform/messages';
+import { handleBackgroundRequests, sendToTab, type OfferDirection } from '@/platform/messages';
 import { hasAllSitesAccess, hasHostAccess, watchHostAccess } from '@/platform/permissions';
 import { shareSessionWithContentScripts } from '@/platform/session';
 import { bumpDataVersion, loadLocalPortals, watchStorage } from '@/platform/storage';
@@ -28,6 +28,17 @@ function syncContentScript(): void {
   registration = registration
     .then(async () => registerContentScript(await grantedCustomDomains()))
     .catch((error: unknown) => console.warn('[DejaApply]', error));
+}
+
+const OFFER_COMMANDS: Record<string, OfferDirection> = { 'next-offer': 'next', 'previous-offer': 'previous' };
+
+async function offerShortcuts(): Promise<Record<OfferDirection, string>> {
+  const shortcuts = { next: '', previous: '' };
+  for (const { name, shortcut } of await browser.commands.getAll()) {
+    const direction = name && OFFER_COMMANDS[name];
+    if (direction) shortcuts[direction] = shortcut ?? '';
+  }
+  return shortcuts;
 }
 
 const settingsUrl = (hash: string) => `${browser.runtime.getURL('/options.html')}#${hash}`;
@@ -82,6 +93,13 @@ export default defineBackground(() => {
     pendingsForTab: async (_, sender) => (sender.tab?.id === undefined ? [] : pendings.forTab(sender.tab.id)),
     listPendings: async () => pendings.list(),
     decidePending: async ({ id, decision }) => pendings.decide(id, decision),
+    offerShortcuts,
+  });
+
+  browser.commands.onCommand.addListener((command, tab) => {
+    const direction = OFFER_COMMANDS[command];
+    if (direction && tab?.id !== undefined)
+      void sendToTab(tab.id, { type: 'navigateOffers', direction }).catch(() => undefined);
   });
 
   browser.tabs.onCreated.addListener((tab) => {

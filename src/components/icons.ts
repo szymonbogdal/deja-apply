@@ -22,6 +22,8 @@ export const ICONS = {
   more: { filled: true, shapes: [circle(3.5, 8, 1.3), circle(8, 8, 1.3), circle(12.5, 8, 1.3)] },
   open: { shapes: [path('M9 3h4v4M13 3L7 9M11 9.5V13H3V5h3.5')] },
   minimize: { shapes: [path('M4 8h8')] },
+  up: { shapes: [path('M4 10l4-4 4 4')] },
+  down: { shapes: [path('M4 6l4 4 4-4')] },
   swap: { shapes: [path('M2.5 5.5h11M10.5 2.5l3 3-3 3M13.5 10.5h-11M5.5 7.5l-3 3 3 3')] },
   list: {
     strokeWidth: 1.5,

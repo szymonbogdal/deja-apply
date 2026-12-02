@@ -5,6 +5,7 @@ import { handleTabRequests, type PickerMode } from '@/platform/messages';
 import { loadLocalPortals, watchStorage } from '@/platform/storage';
 import { AppliedMarkerHint } from './hint/applied-hint';
 import { ListMarker } from './marks/list-marker';
+import { OfferNavigator } from './navigator/offer-navigator';
 import { dock } from './own-ui';
 import { PageWatcher } from './page-watcher';
 import { ApplyClicks } from './pending/apply-clicks';
@@ -24,6 +25,7 @@ export default defineContentScript({
     let picker: SitePicker | null = null;
     let hint: AppliedMarkerHint | null = null;
     let pill: OfferPill | null = null;
+    let listNavigator: OfferNavigator | null = null;
     const proposal = () => hint?.current ?? null;
     const openPicker = (mode: PickerMode, markerProposal = proposal()) => {
       picker?.close();
@@ -43,6 +45,7 @@ export default defineContentScript({
       handleTabRequests({
         openPicker: async ({ mode }) => openPicker(mode),
         pageHints: async () => ({ marker: proposal() !== null, offerSetup: pill?.setupNeeded ?? null }),
+        navigateOffers: async ({ direction }) => listNavigator?.step(direction),
         ping: async () => undefined,
       }),
     );
@@ -57,8 +60,11 @@ export default defineContentScript({
     hint = markerHint;
     const offerPill = new OfferPill(ctx, site.entry, () => openPicker('offer'));
     pill = offerPill;
+    const offerNavigator = new OfferNavigator(ctx, site.entry);
+    listNavigator = offerNavigator;
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
+      await offerNavigator.update();
       await markerHint.check();
       await offerPill.check(force);
     });
@@ -71,6 +77,7 @@ export default defineContentScript({
             applyClicks.updateEntry(entry);
             markerHint.updateEntry(domain, entry);
             offerPill.updateEntry(entry);
+            offerNavigator.updateEntry(entry);
             watcher.refresh();
           }),
       }),
