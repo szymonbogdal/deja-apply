@@ -1,4 +1,5 @@
-import { CLOSEST_PREFIX, listSelectors, type PortalEntry } from '../config/portals';
+import { CLOSEST_PREFIX, listSelectors, type ListSelectors, type PortalEntry } from '../config/portals';
+import { findCards, readCard } from '../extract/cards';
 import { elementText, queryAll } from '../extract/dom';
 import { textTokens } from './vocabulary';
 
@@ -29,9 +30,7 @@ function linkCompounds(selector: string): string[] {
   return compounds.filter(Boolean);
 }
 
-function matchesOfferLink(doc: Document, entry: PortalEntry, url: URL): boolean {
-  const list = listSelectors(entry);
-  if (!list) return true;
+function matchesLinkSelector(doc: Document, list: ListSelectors, url: URL): boolean {
   const card = list.card.startsWith(CLOSEST_PREFIX) ? list.card.slice(CLOSEST_PREFIX.length) : '';
   const compounds = [list.link ?? '', card].flatMap(linkCompounds).filter((part) => part.includes('[href'));
   const link = doc.createElement('a');
@@ -45,6 +44,30 @@ function matchesOfferLink(doc: Document, entry: PortalEntry, url: URL): boolean 
       }
     });
   });
+}
+
+const pathTokens = (url: URL) => url.pathname.split(/[/,;]/).filter(Boolean);
+
+/**
+ * Link selectors often do not use the href, so the shape comes from the card links on the page: offers linked as
+ * "/jobs/<slug>,offer,<id>" make "/jobs/backend-dev,offer,123" an offer URL, but not "/jobs/php;kw".
+ */
+function matchesCardLinks(doc: Document, list: ListSelectors, url: URL): boolean {
+  const links = findCards(doc, list, url.href).flatMap((card) => readCard(card, list, url.href).url ?? []);
+  const page = pathTokens(url);
+  const alike = links
+    .map((link) => new URL(link))
+    .filter((link) => link.host === url.host)
+    .map(pathTokens)
+    .filter((tokens) => tokens.length === page.length);
+  if (alike.length < 2 || alike.length * 2 < links.length) return false;
+  const fixed = page.map((_, i) => alike.every((tokens) => tokens[i] === alike[0]![i]));
+  return fixed.some(Boolean) && page.every((token, i) => !fixed[i] || token === alike[0]![i]);
+}
+
+function matchesOfferLink(doc: Document, entry: PortalEntry, url: URL): boolean {
+  const list = listSelectors(entry);
+  return !list || matchesLinkSelector(doc, list, url) || matchesCardLinks(doc, list, url);
 }
 
 function spellsHeading(doc: Document, url: URL): boolean {
@@ -64,5 +87,5 @@ function spellsHeading(doc: Document, url: URL): boolean {
  */
 export function looksLikeOfferPage(doc: Document, entry: PortalEntry, url: string): boolean {
   const parsed = new URL(url);
-  return matchesOfferLink(doc, entry, parsed) && spellsHeading(doc, parsed);
+  return spellsHeading(doc, parsed) && matchesOfferLink(doc, entry, parsed);
 }

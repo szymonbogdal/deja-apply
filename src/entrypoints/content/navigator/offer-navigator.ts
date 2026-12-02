@@ -1,5 +1,6 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { listSelectors, type PortalEntry } from '@/lib/config/portals';
+import { looksLikeOfferPage } from '@/lib/detect/offer-page';
 import { sendToBackground, type OfferDirection } from '@/platform/messages';
 import { flashCard, markedCards, undecidedCards } from '../marks/render';
 import { removeListPill, renderListPill } from './render';
@@ -18,6 +19,7 @@ export class OfferNavigator {
   private current: Element | null = null;
   private steppedAt = 0;
   private rendered = '';
+  private active = false;
   private shortcuts: Promise<Record<OfferDirection, string>> | null = null;
 
   constructor(
@@ -34,7 +36,9 @@ export class OfferNavigator {
 
   async update(): Promise<void> {
     const total = markedCards().length;
-    if (!listSelectors(this.entry) || total === 0) {
+    const list = listSelectors(this.entry);
+    this.active = total > 0 && list !== null && !looksLikeOfferPage(document, list, location.href);
+    if (!this.active) {
       this.rendered = '';
       return removeListPill();
     }
@@ -48,6 +52,7 @@ export class OfferNavigator {
   }
 
   step(direction: OfferDirection): void {
+    if (!this.active) return;
     const cards = undecidedCards();
     const target = direction === 'next' ? this.next(cards) : this.previous(cards);
     if (target) {
