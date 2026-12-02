@@ -1,4 +1,4 @@
-import { UI_ATTR } from '@/lib/extract/dom';
+import { elementText, UI_ATTR } from '@/lib/extract/dom';
 
 interface PointerListeners {
   onHover: (el: Element | null) => void;
@@ -10,13 +10,29 @@ const SWALLOWED = ['click', 'auxclick', 'dblclick', 'mousedown', 'mouseup', 'poi
 
 const isOwnUi = (target: EventTarget | null) => target instanceof Element && !!target.closest(`[${UI_ATTR}]`);
 
+function covers(el: Element, x: number, y: number): boolean {
+  const rect = el.getBoundingClientRect();
+  return x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+}
+
+// Hit testing skips elements with `pointer-events: none` and gives their
+// parent instead, so the text under the cursor is looked for among its children.
+function textElementAt(target: Element, x: number, y: number): Element {
+  let el = target;
+  for (;;) {
+    const child = [...el.children].find((c) => !isOwnUi(c) && elementText(c) && covers(c, x, y));
+    if (!child) return el;
+    el = child;
+  }
+}
+
 export class Pointer {
   private picking = false;
   private target: Element | null = null;
   private widened: Element[] = [];
 
   constructor(private listeners: PointerListeners) {
-    addEventListener('mouseover', this.onMouseOver, true);
+    addEventListener('mousemove', this.onMouseMove, true);
     addEventListener('keydown', this.onKeyDown, true);
     for (const type of SWALLOWED) addEventListener(type, this.onButton, true);
   }
@@ -28,7 +44,7 @@ export class Pointer {
   }
 
   destroy(): void {
-    removeEventListener('mouseover', this.onMouseOver, true);
+    removeEventListener('mousemove', this.onMouseMove, true);
     removeEventListener('keydown', this.onKeyDown, true);
     for (const type of SWALLOWED) removeEventListener(type, this.onButton, true);
   }
@@ -37,9 +53,11 @@ export class Pointer {
     return this.widened.at(-1) ?? this.target;
   }
 
-  private onMouseOver = (event: Event) => {
+  private onMouseMove = (event: MouseEvent) => {
     if (isOwnUi(event.target) || !(event.target instanceof Element)) return;
-    this.target = event.target;
+    const target = textElementAt(event.target, event.clientX, event.clientY);
+    if (target === this.target) return;
+    this.target = target;
     this.widened = [];
     if (this.picking) this.listeners.onHover(this.target);
   };
@@ -48,9 +66,10 @@ export class Pointer {
     if (!this.picking || isOwnUi(event.target)) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.type !== 'click') return;
-    if (event.target !== this.target && event.target instanceof Element) {
-      this.target = event.target;
+    if (event.type !== 'click' || !(event instanceof MouseEvent) || !(event.target instanceof Element)) return;
+    const target = textElementAt(event.target, event.clientX, event.clientY);
+    if (target !== this.target) {
+      this.target = target;
       this.widened = [];
     }
     if (this.current) this.listeners.onPick(this.current);
