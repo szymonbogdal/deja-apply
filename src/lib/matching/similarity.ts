@@ -47,3 +47,12 @@ export function seniorityConflict(a: Set<string>, b: Set<string>): boolean {
   for (const l of la) if (lb.has(l)) return false;
   return true;
 }
+
+const MIN_PREFIX_LENGTH = 3;
+
+export function companyPrefixMatch(a: string, b: string): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
+  return shorter.length >= MIN_PREFIX_LENGTH && longer.startsWith(shorter + ' ');
+}

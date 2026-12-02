@@ -100,6 +100,37 @@ export function updateApplication(db: DejaApplyDb, id: string, patch: Partial<Ap
   });
 }
 
+export async function setStatus(db: DejaApplyDb, ids: string[], status: Status): Promise<void> {
+  const updatedAt = new Date().toISOString();
+  await db.transaction('rw', db.applications, async () => {
+    const apps = await db.applications.bulkGet(ids);
+    const changed = apps.filter((app) => app && app.status !== status) as Application[];
+    await db.applications.bulkPut(changed.map((app) => ({ ...app, status, updatedAt })));
+  });
+  await db.changed();
+}
+
+export function applyAgain(
+  db: DejaApplyDb,
+  id: string,
+  url: string | undefined,
+  now = new Date(),
+): Promise<Application> {
+  return modifyApplication(db, id, (app) => ({
+    ...app,
+    status: 'applied',
+    appliedAt: today(now),
+    urls: url ? mergeUrls(app.urls, [url]) : app.urls,
+    notes: [app.notes, `Applied before on ${app.appliedAt}.`].filter(Boolean).join('\n\n'),
+  }));
+}
+
+/** Puts back records exactly as they were, with the same ids: undo of an edit or a deletion. */
+export async function restoreApplications(db: DejaApplyDb, apps: Application[]): Promise<void> {
+  await db.applications.bulkPut(apps);
+  await db.changed();
+}
+
 export function addUrlToApplication(db: DejaApplyDb, id: string, url: string): Promise<Application> {
   return modifyApplication(db, id, (app) => ({ ...app, urls: mergeUrls(app.urls, [url]) }));
 }

@@ -48,20 +48,20 @@ function save() {
 </script>
 
 <template>
-  <form class="box editor" @submit.prevent="save">
+  <form id="portal-form" class="editor" @submit.prevent="save">
     <label v-if="!props.domain" class="field">
       <span>Domain (the site and its subdomains), or a link to its list of offers</span>
-      <input v-model="domainText" type="text" placeholder="nofluffjobs.com" required />
+      <input v-model="domainText" class="input" type="text" placeholder="nofluffjobs.com" required />
     </label>
-    <p v-if="!props.domain && domainText && domainError" class="err small">{{ domainError }}</p>
+    <p v-if="!props.domain && domainText && domainError" class="err">{{ domainError }}</p>
     <label class="field">
       <span>Selectors (JSON)</span>
-      <textarea v-model="json" rows="10" spellcheck="false" />
+      <textarea v-model="json" class="input code" rows="14" spellcheck="false" />
     </label>
-    <ul v-if="parsed.errors.length" class="err small">
+    <ul v-if="parsed.errors.length" class="err">
       <li v-for="error in parsed.errors" :key="error">{{ error }}</li>
     </ul>
-    <details class="small muted">
+    <details class="meta">
       <summary>Fields</summary>
       <ul>
         <li>
@@ -83,19 +83,22 @@ function save() {
       Avoid generated class names such as <code>css-1abc</code> or <code>sc-…</code>: they change with every release of
       the site.
     </details>
-    <div class="row">
-      <button class="primary" type="submit" :disabled="!!domainError || !parsed.entry">Save</button>
-      <button type="button" @click="emit('cancel')">Cancel</button>
-    </div>
   </form>
+  <div class="actions">
+    <button class="btn" type="button" @click="emit('cancel')">Cancel</button>
+    <button class="btn primary" type="submit" form="portal-form" :disabled="!!domainError || !parsed.entry">
+      Save
+    </button>
+  </div>
 </template>
 
 <style scoped>
 .editor {
-  margin-top: 8px;
+  display: grid;
+  gap: 12px;
 }
 
-textarea {
+.code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
 }
@@ -105,7 +108,13 @@ ul {
   padding-left: 18px;
 }
 
-details {
-  margin-bottom: 8px;
+p {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 </style>

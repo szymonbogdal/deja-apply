@@ -1,4 +1,4 @@
-import type { CalendarDate } from '../dates';
+import { daysBetween, today, type CalendarDate } from '../dates';
 import type { AppSummary, MatchLevel, MatchResult, Status } from './types';
 
 export const STATUS_LABELS: Record<Status, string> = {
@@ -30,6 +30,14 @@ export const OPEN_APPLICATION_HINT = 'Click to change its status or remove it.';
 
 const DETAILS_APPS = 8;
 
+const NO_REPLY_AFTER_DAYS = 30;
+
+export function noReplyDays(app: Pick<AppSummary, 'status' | 'appliedAt'>, now = new Date()): number | null {
+  if (app.status !== 'applied') return null;
+  const days = daysBetween(app.appliedAt, today(now));
+  return days > NO_REPLY_AFTER_DAYS ? days : null;
+}
+
 export function formatAppliedDate(date: CalendarDate, now = new Date()): string {
   const [year, month, day] = date.split('-').map(Number) as [number, number, number];
   return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
@@ -59,3 +67,33 @@ export function matchDetails(result: MatchResult): string {
   }
   return lines.join('\n');
 }
+
+interface MatchSummary {
+  main: string;
+  sub: string;
+  noReply: number | null;
+}
+
+export function summarizeMatch(result: MatchResult, now = new Date()): MatchSummary {
+  const { best } = result;
+  const date = formatAppliedDate(best.appliedAt, now);
+  const status = best.status === 'applied' || best.status === 'not-interested' ? '' : STATUS_LABELS[best.status];
+  const noReply = result.level === 'same-offer' ? noReplyDays(best, now) : null;
+  switch (result.level) {
+    case 'same-offer':
+      if (noReply !== null) return { main: `Applied ${date} · no reply`, sub: `${noReply} days ago`, noReply };
+      return { main: `Applied ${date}`, sub: status, noReply };
+    case 'not-interested':
+      return { main: 'Not interested', sub: date, noReply };
+    case 'likely-same':
+      return { main: `Possibly applied · ${date}`, sub: best.title, noReply };
+    case 'same-company': {
+      const more = result.companyApps.length - 1;
+      const sub = [best.title, status, more > 0 ? `+${more} more` : ''].filter(Boolean).join(' · ');
+      return { main: `Applied to ${best.company} · ${date}`, sub, noReply };
+    }
+  }
+}
+
+export const noReplyHint = (days: number) =>
+  `You applied ${days} days ago and got no reply. The offer may have expired and been posted again.`;

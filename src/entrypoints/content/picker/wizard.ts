@@ -183,7 +183,7 @@ export class SitePicker {
     const picking = this.step.name === 'list-pick' || this.step.name === 'offer-pick';
     this.pointer.setPicking(picking);
     this.ui.hideOwnUi(this.step.name !== 'saved');
-    this.ui.panel.classList.toggle('left', this.left);
+    this.ui.moveLeft(this.left);
     renderPanel(
       this.ui.panel,
       {

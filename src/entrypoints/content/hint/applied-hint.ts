@@ -34,7 +34,7 @@ export class AppliedMarkerHint {
     this.proposal = proposal;
     await this.showHints(proposal ? 1 : 0);
     if (!proposal || proposal === this.closedFor) return removeMarkerNotice();
-    renderMarkerNotice({
+    renderMarkerNotice(proposal, {
       onCheck: () => {
         removeMarkerNotice();
         this.onCheck(this.proposal ?? proposal);

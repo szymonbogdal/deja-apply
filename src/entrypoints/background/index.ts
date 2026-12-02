@@ -2,7 +2,7 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
-import { createApplication, listApplications } from '@/lib/db/applications';
+import { applyAgain, createApplication, listApplications, setStatus } from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
@@ -59,6 +59,10 @@ export default defineBackground(() => {
       });
       await pendings.forgetOffer(offer);
     },
+    applyAgain: async ({ id, url }) => {
+      await applyAgain(db, id, url);
+    },
+    setStatus: async ({ id, status }) => setStatus(db, [id], status),
     openApplication: async ({ id }) => {
       await browser.tabs.create({ url: settingsUrl(`applications/${encodeURIComponent(id)}`) });
     },

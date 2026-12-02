@@ -3,8 +3,9 @@ import { listSelectors, type PortalEntry } from '@/lib/config/portals';
 import { parseMarkerDate } from '@/lib/dates';
 import type { MarkedOffer } from '@/lib/db/markers';
 import { findCards, readCard, type CardData } from '@/lib/extract/cards';
-import type { OfferData, Status } from '@/lib/matching/types';
+import type { OfferData } from '@/lib/matching/types';
 import { sendToBackground } from '@/platform/messages';
+import { offerActions } from '../offer-actions';
 import { clearAllMarks, clearMark, isRendered, markedCards, renderMark } from './render';
 
 function hashText(text: string): string {
@@ -15,8 +16,6 @@ function hashText(text: string): string {
 
 const signature = (data: CardData) =>
   hashText([data.company, data.title, data.url ?? '', data.appliedText ?? '\u0000'].join('\u0001'));
-
-const openApplication = (id: string) => void sendToBackground({ type: 'openApplication', id });
 
 const offerOf = ({ company, title, url }: CardData): OfferData => ({ company, title, url });
 
@@ -62,15 +61,8 @@ export class ListMarker {
     if (this.ctx.isInvalid || generation !== this.generation) return;
     todo.forEach(({ card, data, signature }, i) => {
       if (!card.isConnected) return;
-      const result = results[i] ?? null;
-      const onSave = () => this.save(offerOf(data), 'applied');
-      const onNotInterested = () => this.save(offerOf(data), 'not-interested');
-      renderMark(card, signature, result, { onSave, onNotInterested, onOpen: openApplication });
+      renderMark(card, signature, results[i] ?? null, offerActions(offerOf(data)));
     });
-  }
-
-  private async save(offer: OfferData, status: Status): Promise<void> {
-    await sendToBackground({ type: 'saveOffer', offer, status });
   }
 
   private async importMarkers(cards: CardData[]): Promise<void> {

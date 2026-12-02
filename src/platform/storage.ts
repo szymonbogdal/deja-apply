@@ -4,9 +4,11 @@ import { parseLocalPortals } from '@/lib/config/validate';
 
 /** Content scripts cannot see the extension's IndexedDB, but they can watch this key change after writes. */
 const DATA_VERSION_KEY = 'dataVersion';
-const COLLAPSED_PILLS_KEY = 'collapsedPills';
+const COLLAPSED_DOCKS_KEY = 'collapsedDocks';
 const PORTALS_KEY = 'portals';
 const DISMISSED_MARKERS_KEY = 'dismissedMarkers';
+const DIFFERENT_COMPANIES_KEY = 'differentCompanies';
+const LAST_EXPORT_KEY = 'lastExport';
 
 export async function loadLocalPortals(): Promise<LocalPortals> {
   const stored = (await browser.storage.local.get(PORTALS_KEY))[PORTALS_KEY];
@@ -23,20 +25,20 @@ export async function bumpDataVersion(): Promise<void> {
   await browser.storage.local.set({ [DATA_VERSION_KEY]: crypto.randomUUID() });
 }
 
-async function collapsedPills(): Promise<Record<string, boolean>> {
-  const stored = (await browser.storage.local.get(COLLAPSED_PILLS_KEY))[COLLAPSED_PILLS_KEY];
+async function collapsedDocks(): Promise<Record<string, boolean>> {
+  const stored = (await browser.storage.local.get(COLLAPSED_DOCKS_KEY))[COLLAPSED_DOCKS_KEY];
   return stored && typeof stored === 'object' ? (stored as Record<string, boolean>) : {};
 }
 
-export async function isPillCollapsed(hostname: string): Promise<boolean> {
-  return (await collapsedPills())[hostname] === true;
+export async function isDockCollapsed(hostname: string): Promise<boolean> {
+  return (await collapsedDocks())[hostname] === true;
 }
 
-export async function setPillCollapsed(hostname: string, collapsed: boolean): Promise<void> {
-  const pills = await collapsedPills();
-  if (collapsed) pills[hostname] = true;
-  else delete pills[hostname];
-  await browser.storage.local.set({ [COLLAPSED_PILLS_KEY]: pills });
+export async function setDockCollapsed(hostname: string, collapsed: boolean): Promise<void> {
+  const docks = await collapsedDocks();
+  if (collapsed) docks[hostname] = true;
+  else delete docks[hostname];
+  await browser.storage.local.set({ [COLLAPSED_DOCKS_KEY]: docks });
 }
 
 async function dismissedMarkers(): Promise<Record<string, string[]>> {
@@ -59,6 +61,25 @@ export async function clearDismissedMarkers(domain: string): Promise<void> {
   if (!(domain in markers)) return;
   delete markers[domain];
   await browser.storage.local.set({ [DISMISSED_MARKERS_KEY]: markers });
+}
+
+export async function loadDifferentCompanies(): Promise<Set<string>> {
+  const stored = (await browser.storage.local.get(DIFFERENT_COMPANIES_KEY))[DIFFERENT_COMPANIES_KEY];
+  return new Set(Array.isArray(stored) ? (stored as string[]) : []);
+}
+
+export async function markDifferentCompanies(pair: string): Promise<void> {
+  const pairs = await loadDifferentCompanies();
+  await browser.storage.local.set({ [DIFFERENT_COMPANIES_KEY]: [...pairs.add(pair)] });
+}
+
+export async function loadLastExport(): Promise<string | null> {
+  const stored = (await browser.storage.local.get(LAST_EXPORT_KEY))[LAST_EXPORT_KEY];
+  return typeof stored === 'string' ? stored : null;
+}
+
+export async function saveLastExport(exportedAt: string): Promise<void> {
+  await browser.storage.local.set({ [LAST_EXPORT_KEY]: exportedAt });
 }
 
 interface StorageListeners {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { addAlias, listAliases, removeAlias } from '@/lib/db/aliases';
+import { addAlias, listAliases, removeAlias, separateCompany } from '@/lib/db/aliases';
 import { createApplication } from '@/lib/db/applications';
+import { CompanyResolver } from '@/lib/matching/aliases';
 import { matchLevels, useTestDb } from './test-db';
 
 const t = useTestDb();
@@ -69,5 +70,123 @@ describe('removeAlias', () => {
     const alias = await addAlias(t.db, 'Hays', 'Ideamotive');
     await removeAlias(t.db, alias!.aliasKey);
     expect(await levels(['Hays'], 'Dev')).toEqual([null]);
+  });
+});
+
+describe('separateCompany', () => {
+  const groups = async (keys: string[]) => {
+    const resolver = new CompanyResolver(await listAliases(t.db));
+    const byRoot = new Map<string, string[]>();
+    for (const key of keys) byRoot.set(resolver.root(key), [...(byRoot.get(resolver.root(key)) ?? []), key]);
+    const sorted = [...byRoot.values()].map((group) => group.sort());
+    return sorted.sort((a, b) => b.length - a.length || a[0]!.localeCompare(b[0]!));
+  };
+  const link = (pairs: [string, string][]) =>
+    t.db.companyAliases.bulkPut(pairs.map(([aliasKey, canonicalKey]) => ({ aliasKey, canonicalKey })));
+
+  it.each<[string, [string, string][], string, string[][]]>([
+    ['a name linked to the main one', [['a', 'b']], 'a', [['a'], ['b']]],
+    ['the main name of two', [['a', 'b']], 'b', [['a'], ['b']]],
+    [
+      'a name in the middle of a chain',
+      [
+        ['a', 'b'],
+        ['b', 'c'],
+      ],
+      'b',
+      [['a', 'c'], ['b']],
+    ],
+    [
+      'the main name of three',
+      [
+        ['a', 'c'],
+        ['b', 'c'],
+      ],
+      'c',
+      [['a', 'b'], ['c']],
+    ],
+    [
+      'the main name of a deeper tree',
+      [
+        ['a', 'c'],
+        ['b', 'c'],
+        ['d', 'a'],
+        ['e', 'b'],
+      ],
+      'c',
+      [['a', 'b', 'd', 'e'], ['c']],
+    ],
+    [
+      'a name with names linked to it',
+      [
+        ['a', 'c'],
+        ['b', 'a'],
+        ['d', 'a'],
+      ],
+      'a',
+      [['b', 'c', 'd'], ['a']],
+    ],
+    [
+      'a leaf of a deeper tree',
+      [
+        ['a', 'c'],
+        ['b', 'c'],
+        ['d', 'a'],
+      ],
+      'd',
+      [['a', 'b', 'c'], ['d']],
+    ],
+    [
+      'a name in a cycle from an edited backup',
+      [
+        ['a', 'b'],
+        ['b', 'a'],
+      ],
+      'a',
+      [['a'], ['b']],
+    ],
+    [
+      'a name in a longer cycle',
+      [
+        ['a', 'b'],
+        ['b', 'c'],
+        ['c', 'a'],
+      ],
+      'b',
+      [['a', 'c'], ['b']],
+    ],
+  ])('takes out %s and keeps the rest together', async (_, pairs, key, expected) => {
+    await link(pairs);
+    await separateCompany(t.db, key);
+    const keys = [...new Set(pairs.flat())];
+    expect(await groups(keys)).toEqual(expected);
+  });
+
+  it('leaves other companies alone', async () => {
+    await link([
+      ['a', 'b'],
+      ['x', 'y'],
+    ]);
+    await separateCompany(t.db, 'a');
+    expect(await groups(['a', 'b', 'x', 'y'])).toEqual([['x', 'y'], ['a'], ['b']]);
+  });
+
+  it('keeps the names of the links it moves', async () => {
+    await createApplication(t.db, { company: 'Ideamotive', title: 'Dev' });
+    await addAlias(t.db, 'Hays Poland', 'Ideamotive');
+    await addAlias(t.db, 'Antal', 'Hays Poland');
+    await separateCompany(t.db, 'hays poland');
+    expect(await listAliases(t.db)).toEqual([
+      { aliasKey: 'antal', canonicalKey: 'ideamotive', aliasName: 'Antal', canonicalName: 'Ideamotive' },
+    ]);
+    expect(await levels(['Antal', 'Hays Poland'], 'Dev')).toEqual(['same-offer', null]);
+  });
+
+  it('changes nothing for a name without aliases', async () => {
+    await link([['a', 'b']]);
+    t.onChange.mockClear();
+    await separateCompany(t.db, 'c');
+    expect(await listAliases(t.db)).toHaveLength(1);
+    expect(t.onChange).not.toHaveBeenCalled();
   });
 });

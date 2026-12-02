@@ -1,20 +1,11 @@
 import { CompanyResolver } from './aliases';
 import { normalizeCompany, normalizeTitle, titleTokens } from './normalize';
-import { jaccard, seniorityConflict } from './similarity';
+import { companyPrefixMatch, jaccard, seniorityConflict } from './similarity';
 import type { Application, AppSummary, CompanyAlias, MatchLevel, MatchResult, OfferData } from './types';
 import { cleanUrl, urlKey } from './url';
 
 const SAME_OFFER_FROM = 0.8;
 const LIKELY_SAME_FROM = 0.6;
-
-const MIN_PREFIX_LENGTH = 3;
-
-function companyPrefixMatch(a: string, b: string): boolean {
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const [shorter, longer] = a.length < b.length ? [a, b] : [b, a];
-  return shorter.length >= MIN_PREFIX_LENGTH && longer.startsWith(shorter + ' ');
-}
 
 function summarize(app: Application): AppSummary {
   const { id, company, title, status, appliedAt } = app;
