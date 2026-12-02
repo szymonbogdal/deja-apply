@@ -6,6 +6,7 @@ import { formatAppliedDate, noReplyDays } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
 import { changeStatus, removeApplication, siteOf } from './application-changes';
 import CompanyAvatar from './CompanyAvatar.vue';
+import { companyLink } from './links';
 import PopMenu from './PopMenu.vue';
 import StatusMenu from './StatusMenu.vue';
 import { run } from './toast';
@@ -35,7 +36,14 @@ const openOffer = () => offerUrl.value && window.open(offerUrl.value, '_blank', 
     <div class="text">
       <div class="who">
         <b>{{ app.company }}</b>
-        <span v-if="mainName !== app.company" class="aka">as {{ mainName }}</span>
+        <a
+          v-if="company && mainName !== app.company"
+          class="aka"
+          :href="companyLink(company.key)"
+          title="Show the company"
+          @click.stop
+          >as {{ mainName }}</a
+        >
         <span v-if="app.source === 'portal-marker'" class="tag" title="Saved from the job board's “Applied” marker">
           from job board
         </span>
@@ -104,6 +112,12 @@ const openOffer = () => offerUrl.value && window.open(offerUrl.value, '_blank', 
 .aka {
   color: var(--muted);
   font-size: 12px;
+  text-decoration: none;
+}
+
+.aka:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }
 
 .date {

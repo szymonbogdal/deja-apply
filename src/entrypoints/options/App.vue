@@ -85,7 +85,13 @@ const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
         :focus-id="focusId"
         :loaded="loaded"
       />
-      <CompaniesView v-else-if="view === 'companies'" :companies="companies" />
+      <CompaniesView
+        v-else-if="view === 'companies'"
+        :companies="companies"
+        :company-index="companyIndex"
+        :focus-key="focusId"
+        :loaded="loaded"
+      />
       <SitesView v-else-if="view === 'sites'" :portals="portals" />
       <BackupView
         v-else-if="view === 'backup'"

@@ -2,7 +2,7 @@
 import { onMounted, onUnmounted } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 
-defineProps<{ label: string }>();
+defineProps<{ label: string; wide?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 
 const onKey = (event: KeyboardEvent) => {
@@ -14,7 +14,7 @@ onUnmounted(() => removeEventListener('keydown', onKey));
 
 <template>
   <div class="scrim" @click="emit('close')"></div>
-  <aside class="panel" role="dialog" :aria-label="label">
+  <aside class="panel" :class="{ wide }" role="dialog" :aria-label="label">
     <header>
       <slot name="header" />
       <button class="ibtn close" type="button" aria-label="Close" @click="emit('close')">
@@ -47,6 +47,10 @@ onUnmounted(() => removeEventListener('keydown', onKey));
   border-left: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow);
+}
+
+.panel.wide {
+  width: 760px;
 }
 
 header {
