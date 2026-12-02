@@ -9,6 +9,7 @@ const PORTALS_KEY = 'portals';
 const DISMISSED_MARKERS_KEY = 'dismissedMarkers';
 const DIFFERENT_COMPANIES_KEY = 'differentCompanies';
 const LAST_EXPORT_KEY = 'lastExport';
+const SORT_ORDERS_KEY = 'sortOrders';
 
 export async function loadLocalPortals(): Promise<LocalPortals> {
   const stored = (await browser.storage.local.get(PORTALS_KEY))[PORTALS_KEY];
@@ -80,6 +81,19 @@ export async function loadLastExport(): Promise<string | null> {
 
 export async function saveLastExport(exportedAt: string): Promise<void> {
   await browser.storage.local.set({ [LAST_EXPORT_KEY]: exportedAt });
+}
+
+async function sortOrders(): Promise<Record<string, string>> {
+  const stored = (await browser.storage.local.get(SORT_ORDERS_KEY))[SORT_ORDERS_KEY];
+  return stored && typeof stored === 'object' ? (stored as Record<string, string>) : {};
+}
+
+export async function loadSortOrder(list: string): Promise<string | undefined> {
+  return (await sortOrders())[list];
+}
+
+export async function saveSortOrder(list: string, order: string): Promise<void> {
+  await browser.storage.local.set({ [SORT_ORDERS_KEY]: { ...(await sortOrders()), [list]: order } });
 }
 
 interface StorageListeners {
