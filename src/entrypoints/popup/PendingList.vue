@@ -30,29 +30,29 @@ onUnmounted(watchPendings(() => void load()));
 </script>
 
 <template>
-  <section v-if="pendings.length" class="pendings">
-    <p class="small">
-      <span class="count">{{ pendings.length }}</span>
-      Did you apply?
-    </p>
+  <section v-if="pendings.length" class="section">
+    <h2>
+      Did you apply? <span class="count">{{ pendings.length }}</span>
+    </h2>
     <ul>
-      <li v-for="pending in pendings" :key="pending.id" class="box">
-        <a v-if="pending.offer.url" class="offer" :href="pending.offer.url" target="_blank" rel="noopener noreferrer">
+      <li v-for="pending in pendings" :key="pending.id" class="pending">
+        <a v-if="pending.offer.url" class="title" :href="pending.offer.url" target="_blank" rel="noopener noreferrer">
           {{ pending.offer.title }}
         </a>
-        <span v-else class="offer">{{ pending.offer.title }}</span>
-        <span class="small muted">{{ pending.offer.company }}</span>
-        <div class="row">
+        <b v-else class="title">{{ pending.offer.title }}</b>
+        <span class="muted">{{ pending.offer.company }}</span>
+        <div class="actions">
           <button
-            class="save"
+            class="btn sm primary"
             type="button"
             title="Save this offer as applied today"
             :disabled="busy === pending.id"
             @click="decide(pending, 'applied')"
           >
-            Applied
+            ✓ Applied
           </button>
           <button
+            class="btn sm"
             type="button"
             title="Save this offer as not interested, so you can skip it on other job boards too"
             :disabled="busy === pending.id"
@@ -61,7 +61,7 @@ onUnmounted(watchPendings(() => void load()));
             Not interested
           </button>
           <button
-            class="link dismiss"
+            class="btn sm quiet dismiss"
             type="button"
             title="Save nothing and leave the offer unmarked"
             :disabled="busy === pending.id"
@@ -72,21 +72,11 @@ onUnmounted(watchPendings(() => void load()));
         </div>
       </li>
     </ul>
-    <p class="small muted">Applied and Not interested save the offer. Dismiss saves nothing.</p>
-    <p v-if="error" class="err small">{{ error }}</p>
+    <p v-if="error" class="err">{{ error }}</p>
   </section>
 </template>
 
 <style scoped>
-.pendings {
-  display: grid;
-  gap: 6px;
-}
-
-.pendings p {
-  margin: 0;
-}
-
 ul {
   display: grid;
   gap: 6px;
@@ -97,31 +87,39 @@ ul {
   list-style: none;
 }
 
-li {
+.pending {
   display: grid;
   gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
 }
 
-.offer {
+.title {
   overflow: hidden;
+  color: var(--fg);
   font-weight: 600;
+  text-decoration: none;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.row {
-  margin-top: 4px;
-  gap: 6px;
+a.title:hover {
+  text-decoration: underline;
 }
 
-.save {
-  background: var(--ok);
-  border-color: var(--ok);
-  color: #fff;
-  font-weight: 600;
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
 }
 
 .dismiss {
   margin-left: auto;
+}
+
+p {
+  margin: 0;
 }
 </style>
