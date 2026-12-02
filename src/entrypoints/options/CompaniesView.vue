@@ -1,48 +1,64 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
-import { namePair, similarPairs, type Company, type CompanyName } from '@/lib/companies/companies';
+import { describeCompany, namePair, similarPairs, type Company } from '@/lib/companies/companies';
 import { fold } from '@/lib/matching/normalize';
-import { formatAppliedDate, STATUS_LABELS } from '@/lib/matching/describe';
+import { STATUS_LABELS } from '@/lib/matching/describe';
 import { STATUSES } from '@/lib/matching/types';
 import { loadDifferentCompanies, markDifferentCompanies } from '@/platform/storage';
-import { joinCompany, leaveCompany } from './company-changes';
+import { joinCompany } from './company-changes';
 import CompanyAvatar from './CompanyAvatar.vue';
-import CompanyCombobox from './CompanyCombobox.vue';
-import NameChip from './NameChip.vue';
+import CompanyPanel from './CompanyPanel.vue';
+import ComparePanel from './ComparePanel.vue';
+import { companyLink } from './links';
+import { useSortOrder } from './sort-order';
+import SortSelect from './SortSelect.vue';
 import { run } from './toast';
 
-const props = defineProps<{ companies: Company[] }>();
+const props = defineProps<{
+  companies: Company[];
+  companyIndex: Map<string, Company>;
+  focusKey?: string;
+  loaded: boolean;
+}>();
+
+const SORT_ORDERS = { name: 'Name', recent: 'Most recent' };
 
 const query = ref('');
-const adding = ref<string | null>(null);
+const sort = useSortOrder('companies', SORT_ORDERS);
 const different = ref(new Set<string>());
+const comparing = ref<[Company, Company] | null>(null);
 
 const reloadDifferent = async () => (different.value = await loadDifferentCompanies());
 onMounted(reloadDifferent);
 
 const pairs = computed(() => similarPairs(props.companies, different.value));
 
+const sorted = computed(() =>
+  sort.value === 'recent'
+    ? [...props.companies].sort((a, b) => b.apps[0]!.appliedAt.localeCompare(a.apps[0]!.appliedAt))
+    : props.companies,
+);
+
 const shown = computed(() => {
   const q = fold(query.value.trim());
-  return q ? props.companies.filter((c) => c.names.some((n) => fold(n.name).includes(q))) : props.companies;
+  return q ? sorted.value.filter((c) => c.names.some((n) => fold(n.name).includes(q))) : sorted.value;
 });
+
+const selected = computed(() => (props.focusKey ? props.companyIndex.get(props.focusKey) : undefined));
 
 const statuses = (company: Company) => STATUSES.filter((status) => company.apps.some((app) => app.status === status));
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const open = (company: Company) => (location.hash = companyLink(company.key));
+const close = () => (location.hash = 'companies');
 
-async function join(name: string, company: Company) {
-  if (await run(() => joinCompany(name, company))) adding.value = null;
+async function join([a, b]: [Company, Company]) {
+  if (await run(() => joinCompany(b.name, a))) comparing.value = null;
 }
 
-const leave = async (name: CompanyName, company: Company) => {
-  await run(() => leaveCompany(name, company));
-  await reloadDifferent();
-};
-
-async function markDifferent(a: Company, b: Company) {
+async function markDifferent([a, b]: [Company, Company]) {
   await run(() => markDifferentCompanies(namePair(a.key, b.key)));
+  comparing.value = null;
   await reloadDifferent();
 }
 </script>
@@ -53,73 +69,98 @@ async function markDifferent(a: Company, b: Company) {
     <span class="muted">Names linked here count as one company in every mark.</span>
   </header>
 
-  <label class="search find">
-    <AppIcon name="search" />
-    <input v-model="query" class="input" type="search" placeholder="Search companies…" aria-label="Search" />
-  </label>
+  <div class="toolbar">
+    <label class="search find">
+      <AppIcon name="search" />
+      <input v-model="query" class="input" type="search" placeholder="Search companies…" aria-label="Search" />
+    </label>
+    <SortSelect v-model="sort" :options="SORT_ORDERS" />
+  </div>
 
   <section v-if="pairs.length" class="suggestions">
     <h2>Possibly the same company</h2>
-    <div v-for="[a, b] in pairs" :key="`${a.key}|${b.key}`" class="pair">
-      <CompanyAvatar :name="a.name" small />
-      <b>{{ a.name }}</b>
-      <span class="muted">{{ a.apps.length }}</span>
+    <div v-for="pair in pairs" :key="`${pair[0].key}|${pair[1].key}`" class="pair">
+      <CompanyAvatar :name="pair[0].name" small />
+      <b>{{ pair[0].name }}</b>
+      <span class="muted">{{ pair[0].apps.length }}</span>
       <span class="muted">and</span>
-      <b>{{ b.name }}</b>
-      <span class="muted">{{ b.apps.length }}</span>
+      <b>{{ pair[1].name }}</b>
+      <span class="muted">{{ pair[1].apps.length }}</span>
       <span class="push">
-        <button class="btn sm primary" type="button" @click="join(b.name, a)">
-          <AppIcon name="merge" />Same company
-        </button>
-        <button class="btn sm quiet" type="button" @click="markDifferent(a, b)">Different</button>
+        <button class="btn sm" type="button" @click="comparing = pair">Compare</button>
+        <button class="btn sm primary" type="button" @click="join(pair)"><AppIcon name="merge" />Same company</button>
+        <button class="btn sm quiet" type="button" @click="markDifferent(pair)">Different</button>
       </span>
     </div>
   </section>
 
+  <p v-if="focusKey && loaded && !selected" class="banner">This company no longer exists.</p>
   <p v-if="companies.length === 0" class="empty muted">No companies yet: they come from your applications.</p>
   <p v-else-if="shown.length === 0" class="empty muted">No company matches “{{ query.trim() }}”.</p>
 
   <div class="cards">
-    <article v-for="company in shown" :key="company.key" class="card">
+    <button
+      v-for="company in shown"
+      :key="company.key"
+      class="card"
+      :class="{ selected: company === selected }"
+      type="button"
+      @click="open(company)"
+    >
       <CompanyAvatar :name="company.name" />
       <div class="about">
         <div class="names">
           <b>{{ company.name }}</b>
-          <NameChip
-            v-for="name in company.names.slice(1)"
-            :key="name.key"
-            :name="name.name"
-            @separate="leave(name, company)"
-          />
+          <span v-if="company.names.length > 1" class="aka">
+            also
+            {{
+              company.names
+                .slice(1)
+                .map((n) => n.name)
+                .join(', ')
+            }}
+          </span>
         </div>
-        <div class="meta">
-          {{ plural(company.apps.length, 'application') }} · last {{ formatAppliedDate(company.apps[0]!.appliedAt) }}
-        </div>
+        <div class="meta">{{ describeCompany(company) }}</div>
       </div>
       <div class="statuses">
         <span v-for="status in statuses(company)" :key="status" class="st" :class="`st-${status}`">
           {{ STATUS_LABELS[status] }}
         </span>
       </div>
-      <CompanyCombobox
-        v-if="adding === company.key"
-        class="combo"
-        :company="company"
-        :companies="companies"
-        @merge="join($event, company)"
-        @cancel="adding = null"
-      />
-      <button v-else class="btn sm add" type="button" @click="adding = company.key">
-        <AppIcon name="merge" />Add a name
-      </button>
-    </article>
+    </button>
   </div>
+
+  <CompanyPanel
+    v-if="selected"
+    :company="selected"
+    :companies="companies"
+    @close="close"
+    @separated="reloadDifferent"
+  />
+  <ComparePanel
+    v-if="comparing"
+    :pair="comparing"
+    @close="comparing = null"
+    @same="join(comparing)"
+    @different="markDifferent(comparing)"
+  />
 </template>
 
 <style scoped>
-.find {
-  max-width: 340px;
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   margin: 0 0 14px;
+}
+
+.find {
+  flex: 1;
+  min-width: 220px;
+  max-width: 340px;
 }
 
 .suggestions {
@@ -165,12 +206,24 @@ async function markDifferent(a: Company, b: Company) {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--muted);
+}
+
+.card.selected {
+  border-color: var(--accent);
 }
 
 .names {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
 }
 
@@ -178,20 +231,24 @@ async function markDifferent(a: Company, b: Company) {
   font-size: 14px;
 }
 
-.statuses,
-.add,
-.combo {
-  grid-column: 1 / -1;
+.aka {
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .statuses {
   display: flex;
   flex-wrap: wrap;
+  grid-column: 1 / -1;
   gap: 4px;
 }
 
-.add {
-  justify-self: start;
+.banner {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 
 .empty {

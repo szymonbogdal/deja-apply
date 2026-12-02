@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import AppIcon from '@/components/AppIcon.vue';
-import type { Company, CompanyName } from '@/lib/companies/companies';
+import type { Company } from '@/lib/companies/companies';
 import { parseCalendarDate } from '@/lib/dates';
 import { restoreApplications, updateApplication, type ApplicationInput } from '@/lib/db/applications';
-import { formatAppliedDate, STATUS_LABELS } from '@/lib/matching/describe';
+import { formatAppliedDate } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
 import { changeStatus, removeApplication, siteOf } from './application-changes';
-import { joinCompany, leaveCompany } from './company-changes';
+import CompanyApplications from './CompanyApplications.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
-import CompanyCombobox from './CompanyCombobox.vue';
+import CompanyNames from './CompanyNames.vue';
 import { db } from './data';
-import NameChip from './NameChip.vue';
+import { companyLink } from './links';
 import SidePanel from './SidePanel.vue';
 import StatusMenu from './StatusMenu.vue';
 import { run } from './toast';
@@ -47,7 +46,6 @@ watch(
   (adding) => adding && (combo.value = true),
 );
 
-const otherNames = computed(() => props.company?.names.filter((n) => n.key !== props.app.companyKey) ?? []);
 const otherApps = computed(() => props.company?.apps.filter((a) => a.id !== props.app.id) ?? []);
 const links = computed(() => props.app.urls.filter((url) => /^https?:/.test(url)));
 const site = computed(() => siteOf(props.app));
@@ -85,16 +83,6 @@ const setStatus = (status: Status) => run(() => changeStatus([props.app], status
 async function remove() {
   if (await run(() => removeApplication(props.app))) emit('close');
 }
-
-async function join(name: string) {
-  const company = props.company;
-  if (company && (await run(() => joinCompany(name, company)))) combo.value = false;
-}
-
-function leave(name: CompanyName) {
-  const company = props.company;
-  if (company) void run(() => leaveCompany(name, company));
-}
 </script>
 
 <template>
@@ -102,7 +90,10 @@ function leave(name: CompanyName) {
     <template #header>
       <CompanyAvatar :name="company?.name ?? app.company" />
       <div class="heading">
-        <h2>{{ app.company }}</h2>
+        <h2>
+          <a v-if="company" :href="companyLink(company.key)" title="Show the company">{{ app.company }}</a>
+          <template v-else>{{ app.company }}</template>
+        </h2>
         <div class="muted">{{ app.title }}</div>
       </div>
     </template>
@@ -148,32 +139,20 @@ function leave(name: CompanyName) {
       </div>
     </form>
 
-    <div class="field">
-      <span>Same company, other names</span>
-      <div class="names">
-        <NameChip v-for="name in otherNames" :key="name.key" :name="name.name" @separate="leave(name)" />
-        <button v-if="!combo" class="btn sm" type="button" @click="combo = true">
-          <AppIcon name="merge" />Add a name
-        </button>
-      </div>
-      <CompanyCombobox
-        v-if="combo && company"
-        :company="company"
-        :companies="companies"
-        @merge="join"
-        @cancel="combo = false"
-      />
-    </div>
+    <CompanyNames
+      v-if="company"
+      v-model:adding="combo"
+      :company="company"
+      :companies="companies"
+      :shown-as="app.companyKey"
+    />
 
     <div v-if="otherApps.length" class="field">
-      <span>Other applications to {{ company?.name }}</span>
-      <div class="others">
-        <button v-for="other in otherApps" :key="other.id" type="button" @click="emit('open', other.id)">
-          <span class="title">{{ other.title }}</span>
-          <span class="meta">{{ formatAppliedDate(other.appliedAt) }}</span>
-          <span class="st" :class="`st-${other.status}`">{{ STATUS_LABELS[other.status] }}</span>
-        </button>
-      </div>
+      <span>
+        Other applications to {{ company?.name }}
+        <a v-if="company" :href="companyLink(company.key)" class="btn sm quiet">Show the company</a>
+      </span>
+      <CompanyApplications :apps="otherApps" @open="emit('open', $event)" />
     </div>
 
     <template #footer>
@@ -243,41 +222,13 @@ h2 {
   text-decoration: underline;
 }
 
-.names {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
+h2 a {
+  color: inherit;
+  text-decoration: none;
 }
 
-.others {
-  display: grid;
-  gap: 2px;
-  padding: 6px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-
-.others button {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 8px;
-  align-items: center;
-  padding: 4px 6px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  text-align: left;
-}
-
-.others button:hover {
-  background: var(--surface);
-}
-
-.others .title {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+h2 a:hover {
+  text-decoration: underline;
 }
 
 .push {

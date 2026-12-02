@@ -1,4 +1,5 @@
 import { CompanyResolver } from '../matching/aliases';
+import { formatAppliedDate } from '../matching/describe';
 import { fold } from '../matching/normalize';
 import { companyPrefixMatch } from '../matching/similarity';
 import type { Application, CompanyAlias } from '../matching/types';
@@ -82,4 +83,9 @@ export function searchApplications(apps: Application[], index: Map<string, Compa
     const text = fold([app.company, ...names, app.title, app.notes, app.salary, ...app.urls].join(' '));
     return words.every((word) => text.includes(word));
   });
+}
+
+export function describeCompany(company: Company): string {
+  const count = company.apps.length;
+  return `${count} application${count === 1 ? '' : 's'} · last ${formatAppliedDate(company.apps[0]!.appliedAt)}`;
 }

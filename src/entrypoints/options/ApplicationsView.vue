@@ -7,6 +7,9 @@ import { CLOSED, IN_PROGRESS, IN_TALKS, type Application } from '@/lib/matching/
 import { changeStatus } from './application-changes';
 import ApplicationPanel from './ApplicationPanel.vue';
 import ApplicationRow from './ApplicationRow.vue';
+import { applicationLink, companyLink } from './links';
+import { useSortOrder } from './sort-order';
+import SortSelect from './SortSelect.vue';
 import { run } from './toast';
 
 const props = defineProps<{
@@ -29,7 +32,10 @@ const FILTERS: { key: FilterKey; label: string; test: (app: Application) => bool
   { key: 'not-interested', label: 'Not interested', test: (app) => app.status === 'not-interested' },
 ];
 
+const SORT_ORDERS = { applied: 'Date applied', company: 'Company' };
+
 const query = ref('');
+const sort = useSortOrder('applications', SORT_ORDERS);
 const filter = ref<FilterKey>('all');
 const addingName = ref(false);
 
@@ -44,15 +50,39 @@ const stats = computed<{ key: FilterKey; label: string }[]>(() => [
 
 const shown = computed(() => searchApplications(matching(filter.value), props.companyIndex, query.value));
 
-const months = computed(() => {
-  const groups: { month: string; apps: Application[] }[] = [];
-  for (const app of shown.value) {
-    const [year, month] = app.appliedAt.split('-').map(Number) as [number, number];
-    const label = new Date(year, month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    if (groups.at(-1)?.month !== label) groups.push({ month: label, apps: [] });
+interface Group {
+  label: string;
+  link?: string;
+  apps: Application[];
+}
+
+function monthOf(app: Application): Omit<Group, 'apps'> {
+  const [year, month] = app.appliedAt.split('-').map(Number) as [number, number];
+  return { label: new Date(year, month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) };
+}
+
+function companyOf(app: Application): Omit<Group, 'apps'> {
+  const company = props.companyIndex.get(app.companyKey);
+  return company ? { label: company.name, link: companyLink(company.key) } : { label: app.company };
+}
+
+function groupBy(apps: Application[], header: (app: Application) => Omit<Group, 'apps'>): Group[] {
+  const groups: Group[] = [];
+  for (const app of apps) {
+    const group = header(app);
+    if (groups.at(-1)?.label !== group.label) groups.push({ ...group, apps: [] });
     groups.at(-1)!.apps.push(app);
   }
   return groups;
+}
+
+const groups = computed<Group[]>(() => {
+  if (sort.value === 'applied') return groupBy(shown.value, monthOf);
+  const name = (app: Application) => companyOf(app).label;
+  return groupBy(
+    [...shown.value].sort((a, b) => name(a).localeCompare(name(b))),
+    companyOf,
+  );
 });
 
 const selected = computed(() => props.applications.find((app) => app.id === props.focusId));
@@ -60,7 +90,7 @@ const noReply = computed(() => matching('no-reply'));
 
 function open(id: string, withCombo = false) {
   addingName.value = withCombo;
-  location.hash = `applications/${encodeURIComponent(id)}`;
+  location.hash = applicationLink(id);
 }
 
 function close() {
@@ -106,6 +136,7 @@ function clear() {
         autocomplete="off"
       />
     </label>
+    <SortSelect v-model="sort" :options="SORT_ORDERS" />
     <div class="chips" role="group" aria-label="Filter">
       <button
         v-for="item in FILTERS"
@@ -142,8 +173,11 @@ function clear() {
     <button class="btn sm" type="button" @click="clear">Show all</button>
   </p>
 
-  <section v-for="group in months" :key="group.month">
-    <h2 class="month">{{ group.month }}</h2>
+  <section v-for="group in groups" :key="group.label">
+    <h2 class="month">
+      <a v-if="group.link" :href="group.link" title="Show the company">{{ group.label }}</a>
+      <template v-else>{{ group.label }}</template>
+    </h2>
     <div class="rows">
       <ApplicationRow
         v-for="app in group.apps"
@@ -260,6 +294,16 @@ function clear() {
   color: var(--muted);
   font-size: 12px;
   font-weight: 600;
+}
+
+.month a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.month a:hover {
+  color: var(--fg);
+  text-decoration: underline;
 }
 
 .rows {
