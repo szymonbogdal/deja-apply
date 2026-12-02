@@ -18,32 +18,46 @@ onUnmounted(() => browser.action.onUserSettingsChanged.removeListener(onSettings
 
 <template>
   <section class="welcome">
-    <h2>Welcome to DejaApply</h2>
+    <h1>Welcome to DejaApply</h1>
     <p>
       DejaApply marks the offers and companies you have already applied to, on every job board. When you click “Apply”
       on an offer, it asks you afterwards whether you sent the application, and saves your answer in this browser.
     </p>
-    <div v-if="pinned === false" class="box">
-      <strong>Pin DejaApply to the toolbar</strong>
-      <p class="small">
+    <div v-if="pinned === false" class="card">
+      <b>Pin DejaApply to the toolbar</b>
+      <p class="muted">
         Click the puzzle piece next to the address bar, then the pin next to DejaApply. The number on its icon counts
         what waits for your decision, like the offers you clicked “Apply” on.
       </p>
     </div>
-    <p v-else-if="pinned" class="ok small">DejaApply is pinned: watch the number on its icon.</p>
+    <p v-else-if="pinned" class="ok">DejaApply is pinned: watch the number on its icon.</p>
     <AllSitesAccess />
-    <p><a href="#applications">Go to your applications</a></p>
+    <p><a class="btn primary" href="#applications">Go to your applications</a></p>
   </section>
 </template>
 
 <style scoped>
 .welcome {
   display: grid;
-  gap: 12px;
-  max-width: 640px;
+  gap: 14px;
+  max-width: 680px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
 }
 
 p {
   margin: 0;
+}
+
+.card {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
 }
 </style>

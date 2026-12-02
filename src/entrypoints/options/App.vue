@@ -1,88 +1,222 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue';
-import AliasList from './AliasList.vue';
-import AllSitesAccess from './AllSitesAccess.vue';
-import ApplicationList from './ApplicationList.vue';
-import BackupPanel from './BackupPanel.vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import AppIcon from '@/components/AppIcon.vue';
+import type { IconName } from '@/components/icons';
+import { listPortals } from '@/lib/config/layers';
+import { BUILTIN_PORTALS } from '@/lib/config/portals';
+import { loadLastExport } from '@/platform/storage';
+import ApplicationsView from './ApplicationsView.vue';
+import BackupView from './BackupView.vue';
+import CompaniesView from './CompaniesView.vue';
 import { useStoredData } from './data';
-import PortalList from './PortalList.vue';
+import SitesView from './SitesView.vue';
+import ToastBar from './ToastBar.vue';
 import WelcomePage from './WelcomePage.vue';
 
-const TABS = {
-  applications: 'Applications',
-  aliases: 'Company aliases',
-  sites: 'Sites',
-  backup: 'Backup',
-} as const;
+const VIEWS = {
+  applications: { label: 'Applications', icon: 'list' },
+  companies: { label: 'Companies', icon: 'building' },
+  sites: { label: 'Sites', icon: 'globe' },
+  backup: { label: 'Backup', icon: 'box' },
+} satisfies Record<string, { label: string; icon: IconName }>;
 
-type Tab = keyof typeof TABS | 'welcome';
+type View = keyof typeof VIEWS | 'welcome';
 
-function readHash(): { tab: Tab; id?: string } {
-  const [tab = '', id] = location.hash.slice(1).split('/');
-  if (tab === 'welcome') return { tab };
-  return tab in TABS ? { tab: tab as Tab, id: id ? decodeURIComponent(id) : undefined } : { tab: 'applications' };
+function readHash(): { view: View; id?: string } {
+  const [view = '', id] = location.hash.slice(1).split('/');
+  if (view === 'welcome') return { view };
+  if (!(view in VIEWS)) return { view: 'applications' };
+  return { view: view as View, id: id ? decodeURIComponent(id) : undefined };
 }
 
-const tab = ref<Tab>(readHash().tab);
+const view = ref<View>(readHash().view);
 const focusId = ref(readHash().id);
-const onHashChange = () => ({ tab: tab.value, id: focusId.value } = readHash());
+const onHashChange = () => ({ view: view.value, id: focusId.value } = readHash());
 window.addEventListener('hashchange', onHashChange);
 onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 
-const { applications, aliases, portals } = useStoredData();
+const { applications, aliases, portals, companies, companyIndex, loaded } = useStoredData();
+
+const lastExport = ref<string | null>(null);
+const reloadLastExport = async () => (lastExport.value = await loadLastExport());
+onMounted(reloadLastExport);
+
+const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
+  applications: applications.value.length,
+  companies: companies.value.length,
+  sites: listPortals(BUILTIN_PORTALS, portals.value).filter((row) => row.source !== 'disabled').length,
+  backup: null,
+}));
 </script>
 
 <template>
-  <main>
-    <header>
-      <h1>DejaApply</h1>
-      <nav>
-        <a v-for="(label, id) in TABS" :key="id" :href="`#${id}`" :class="{ active: tab === id }">{{ label }}</a>
-      </nav>
-    </header>
-    <WelcomePage v-if="tab === 'welcome'" />
-    <ApplicationList v-else-if="tab === 'applications'" :applications="applications" :focus-id="focusId" />
-    <AliasList v-else-if="tab === 'aliases'" :aliases="aliases" />
-    <template v-else-if="tab === 'sites'">
-      <AllSitesAccess />
-      <PortalList :portals="portals" />
-    </template>
-    <BackupPanel v-else-if="tab === 'backup'" :portals="portals" />
-  </main>
+  <div class="layout">
+    <nav class="side" aria-label="DejaApply">
+      <div class="brand">
+        <span class="logo"><AppIcon name="logo" /></span>
+        DejaApply
+      </div>
+      <a
+        v-for="(item, id) in VIEWS"
+        :key="id"
+        :href="`#${id}`"
+        :class="{ on: view === id }"
+        :aria-current="view === id ? 'page' : undefined"
+      >
+        <AppIcon :name="item.icon" />
+        {{ item.label }}
+        <span class="n">{{ counts[id] }}</span>
+      </a>
+      <div class="grow"></div>
+      <div class="foot">
+        Data stays in this browser. Last backup:
+        {{ lastExport ? new Date(lastExport).toLocaleDateString('en-GB') : 'never' }}.
+        <a href="#backup">Export now</a>
+      </div>
+    </nav>
+
+    <main class="main">
+      <WelcomePage v-if="view === 'welcome'" />
+      <ApplicationsView
+        v-else-if="view === 'applications'"
+        :applications="applications"
+        :companies="companies"
+        :company-index="companyIndex"
+        :focus-id="focusId"
+        :loaded="loaded"
+      />
+      <CompaniesView v-else-if="view === 'companies'" :companies="companies" />
+      <SitesView v-else-if="view === 'sites'" :portals="portals" />
+      <BackupView
+        v-else-if="view === 'backup'"
+        :portals="portals"
+        :applications="applications.length"
+        :aliases="aliases.length"
+        :last-export="lastExport"
+        @exported="reloadLastExport"
+      />
+    </main>
+  </div>
+  <ToastBar />
 </template>
 
-<style scoped>
-main {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 24px 16px 48px;
-}
-
-header {
-  margin-bottom: 16px;
-}
-
-nav {
+<style>
+.main .head {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
-  border-bottom: 1px solid var(--border);
+  align-items: baseline;
+  gap: 8px 12px;
+  margin-bottom: 14px;
 }
 
-nav a {
-  padding: 6px 12px;
-  border-bottom: 2px solid transparent;
+.main .head h1 {
+  margin: 0;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+</style>
+
+<style scoped>
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+.side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100vh;
+  padding: 16px 10px;
+  border-right: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 8px 16px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.side a:not(.foot a) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
   color: var(--muted);
   text-decoration: none;
 }
 
-nav a:hover {
+.side a:not(.foot a):hover {
+  background: var(--surface-2);
   color: var(--fg);
 }
 
-nav a.active {
-  border-bottom-color: var(--accent);
+.side a.on {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
   color: var(--fg);
   font-weight: 600;
+}
+
+.side a svg {
+  width: 16px;
+  height: 16px;
+}
+
+.n {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.grow {
+  flex: 1;
+}
+
+.foot {
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.main {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 28px 64px;
+}
+
+@media (max-width: 760px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .brand,
+  .grow,
+  .foot {
+    display: none;
+  }
+
+  .main {
+    padding: 16px;
+  }
 }
 </style>
