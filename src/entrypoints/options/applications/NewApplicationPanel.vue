@@ -5,11 +5,11 @@ import { createApplication, deleteApplication } from '@/lib/db/applications';
 import { MATCH_LABELS, MATCH_SYMBOLS, summarizeMatch } from '@/lib/matching/describe';
 import { Matcher } from '@/lib/matching/matcher';
 import type { Application, CompanyAlias, Status } from '@/lib/matching/types';
+import { db } from '../data';
+import { run } from '../toast';
+import SidePanel from '../ui/SidePanel.vue';
 import ApplicationFields, { type ApplicationDraft } from './ApplicationFields.vue';
-import { db } from './data';
-import SidePanel from './SidePanel.vue';
 import StatusMenu from './StatusMenu.vue';
-import { run } from './toast';
 
 const props = defineProps<{ applications: Application[]; aliases: CompanyAlias[] }>();
 const emit = defineEmits<{ close: []; open: [id: string] }>();

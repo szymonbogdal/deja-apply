@@ -1,8 +1,8 @@
 import { namePair, type Company, type CompanyName } from '@/lib/companies/companies';
 import { addAlias, listAliases, restoreAliases, separateCompany } from '@/lib/db/aliases';
 import { markDifferentCompanies } from '@/platform/storage';
-import { db } from './data';
-import type { Change } from './toast';
+import { db } from '../data';
+import type { Change } from '../toast';
 
 export async function joinCompany(name: string, company: Company): Promise<Change | string> {
   const before = await listAliases(db);

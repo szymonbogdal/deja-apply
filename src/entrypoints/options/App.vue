@@ -10,7 +10,7 @@ import BackupView from './BackupView.vue';
 import CompaniesView from './CompaniesView.vue';
 import { useStoredData } from './data';
 import SitesView from './SitesView.vue';
-import ToastBar from './ToastBar.vue';
+import ToastBar from './ui/ToastBar.vue';
 import WelcomePage from './WelcomePage.vue';
 
 const VIEWS = {

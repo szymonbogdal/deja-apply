@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { STATUS_LABELS } from '@/lib/matching/describe';
 import { STATUSES, type Status } from '@/lib/matching/types';
-import PopMenu from './PopMenu.vue';
+import PopMenu from '../ui/PopMenu.vue';
 
 defineProps<{ status: Status }>();
 const emit = defineEmits<{ change: [status: Status] }>();

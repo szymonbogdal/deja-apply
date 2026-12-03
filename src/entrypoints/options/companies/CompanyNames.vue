@@ -2,10 +2,10 @@
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import type { Company, CompanyName } from '@/lib/companies/companies';
+import { run } from '../toast';
 import { joinCompany, leaveCompany } from './company-changes';
 import CompanyCombobox from './CompanyCombobox.vue';
 import NameChip from './NameChip.vue';
-import { run } from './toast';
 
 const props = defineProps<{ company: Company; companies: Company[]; shownAs: string }>();
 const emit = defineEmits<{ separated: [] }>();

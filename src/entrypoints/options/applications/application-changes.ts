@@ -1,8 +1,8 @@
 import { deleteApplication, restoreApplications, setStatus } from '@/lib/db/applications';
 import { STATUS_LABELS } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
-import { db } from './data';
-import type { Change } from './toast';
+import { db } from '../data';
+import type { Change } from '../toast';
 
 export async function changeStatus(apps: Application[], status: Status): Promise<Change> {
   await setStatus(

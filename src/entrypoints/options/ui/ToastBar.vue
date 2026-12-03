@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
-import { closeToast, toast, undoToast } from './toast';
+import { closeToast, toast, undoToast } from '../toast';
 </script>
 
 <template>

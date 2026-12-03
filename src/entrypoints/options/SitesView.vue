@@ -18,11 +18,11 @@ import {
   watchHostAccess,
 } from '@/platform/permissions';
 import { saveLocalPortals } from '@/platform/storage';
-import AllSitesAccess from './AllSitesAccess.vue';
-import PopMenu from './PopMenu.vue';
-import PortalEditor from './PortalEditor.vue';
-import SidePanel from './SidePanel.vue';
+import AllSitesAccess from './sites/AllSitesAccess.vue';
+import PortalEditor from './sites/PortalEditor.vue';
 import { run, type Change } from './toast';
+import PopMenu from './ui/PopMenu.vue';
+import SidePanel from './ui/SidePanel.vue';
 
 const props = defineProps<{ portals: LocalPortals }>();
 

@@ -6,14 +6,14 @@ import { fold } from '@/lib/matching/normalize';
 import { STATUS_LABELS } from '@/lib/matching/describe';
 import { STATUSES } from '@/lib/matching/types';
 import { loadDifferentCompanies, markDifferentCompanies } from '@/platform/storage';
-import { joinCompany } from './company-changes';
-import CompanyAvatar from './CompanyAvatar.vue';
-import CompanyPanel from './CompanyPanel.vue';
-import ComparePanel from './ComparePanel.vue';
+import { joinCompany } from './companies/company-changes';
+import CompanyAvatar from './companies/CompanyAvatar.vue';
+import CompanyPanel from './companies/CompanyPanel.vue';
+import ComparePanel from './companies/ComparePanel.vue';
 import { companyLink } from './links';
 import { useSortOrder } from './sort-order';
-import SortSelect from './SortSelect.vue';
 import { run } from './toast';
+import SortSelect from './ui/SortSelect.vue';
 
 const props = defineProps<{
   companies: Company[];

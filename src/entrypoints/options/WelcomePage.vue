@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { browser, type Browser } from 'wxt/browser';
-import AllSitesAccess from './AllSitesAccess.vue';
+import AllSitesAccess from './sites/AllSitesAccess.vue';
 
 const pinned = ref<boolean | null>(null);
 
