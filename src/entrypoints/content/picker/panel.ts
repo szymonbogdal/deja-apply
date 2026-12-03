@@ -1,5 +1,6 @@
 import { el, iconButton, logo } from '../elements';
 import type { HighlightKind } from './highlights';
+import { t, tn } from '@/platform/i18n';
 
 export interface PanelAction {
   label: string;
@@ -20,11 +21,11 @@ export interface PanelView {
 }
 
 const LEGEND: Partial<Record<HighlightKind, string>> = {
-  card: 'Offer',
-  title: 'Title',
-  company: 'Company',
-  applied: '“Applied” marker',
-  apply: '“Apply” button',
+  card: t('legendOffer'),
+  title: t('legendTitle'),
+  company: t('wizardCompany'),
+  applied: t('appliedMarker'),
+  apply: t('applyButton'),
 };
 
 const PREVIEW = 5;
@@ -42,10 +43,15 @@ function button({ label, run, primary, disabled }: PanelAction, last: boolean): 
 }
 
 function preview(offers: { title: string; company: string }[]): HTMLElement {
-  const cell = (text: string) => (text ? el('span', '', text) : el('span', 'missing', 'not read'));
-  const list = el('ol', 'offers', el('li', 'head', el('span', '', 'Title'), el('span', '', 'Company')));
+  const cell = (text: string) => (text ? el('span', '', text) : el('span', 'missing', t('previewNotRead')));
+  const list = el(
+    'ol',
+    'offers',
+    el('li', 'head', el('span', '', t('legendTitle')), el('span', '', t('wizardCompany'))),
+  );
   for (const offer of offers.slice(0, PREVIEW)) list.append(el('li', '', cell(offer.title), cell(offer.company)));
-  if (offers.length > PREVIEW) list.append(el('li', '', el('span', 'more', `and ${offers.length - PREVIEW} more`)));
+  if (offers.length > PREVIEW)
+    list.append(el('li', '', el('span', 'more', tn('previewMore', offers.length - PREVIEW))));
   return list;
 }
 
@@ -56,8 +62,8 @@ export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => v
       '',
       logo(),
       el('h2', '', view.title),
-      iconButton('swap', 'Move to the other side', onMove),
-      iconButton('close', 'Close (Esc)', onClose),
+      iconButton('swap', t('panelMove'), onMove),
+      iconButton('close', t('panelClose'), onClose),
     ),
   ];
   if (view.scope) body.unshift(el('p', 'scope meta', view.scope));

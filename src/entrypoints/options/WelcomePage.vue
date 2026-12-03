@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import { browser, type Browser } from 'wxt/browser';
+import { t } from '@/platform/i18n';
 import AllSitesAccess from './sites/AllSitesAccess.vue';
 
 const pinned = ref<boolean | null>(null);
@@ -18,21 +19,17 @@ onUnmounted(() => browser.action.onUserSettingsChanged.removeListener(onSettings
 
 <template>
   <section class="welcome">
-    <h1>Welcome to DejaApply</h1>
-    <p>
-      DejaApply marks the offers and companies you have already applied to, on every job board. When you click “Apply”
-      on an offer, it asks you afterwards whether you sent the application, and saves your answer in this browser.
-    </p>
+    <h1>{{ t('welcomeTitle') }}</h1>
+    <p>{{ t('welcomeIntro') }}</p>
     <div v-if="pinned === false" class="card">
-      <b>Pin DejaApply to the toolbar</b>
-      <p class="muted">
-        Click the puzzle piece next to the address bar, then the pin next to DejaApply. The number on its icon counts
-        what waits for your decision, like the offers you clicked “Apply” on.
-      </p>
+      <b>{{ t('welcomePin') }}</b>
+      <p class="muted">{{ t('welcomePinHint') }}</p>
     </div>
-    <p v-else-if="pinned" class="ok">DejaApply is pinned: watch the number on its icon.</p>
+    <p v-else-if="pinned" class="ok">{{ t('welcomePinned') }}</p>
     <AllSitesAccess />
-    <p><a class="btn primary" href="#applications">Go to your applications</a></p>
+    <p>
+      <a class="btn primary" href="#applications">{{ t('welcomeGo') }}</a>
+    </p>
   </section>
 </template>
 

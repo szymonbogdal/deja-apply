@@ -1,9 +1,11 @@
 import baseCss from '@/assets/style.css?inline';
-import { MATCH_SYMBOLS, summarizeMatch } from '@/lib/matching/describe';
+import { matchHeadline } from '@/components/match-text';
+import { MATCH_SYMBOLS } from '@/lib/matching/describe';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
 import { el, iconButton, logo } from '../elements';
 import { actionButtons, matchTitle, openApplication, type OfferActions } from '../offer-actions';
 import { dock, PILL_CSS } from '../own-ui';
+import { t } from '@/platform/i18n';
 
 const CSS = `
 .pill[class*='lv-'] { border-color: color-mix(in srgb, var(--lv) 55%, var(--line)); }
@@ -27,7 +29,7 @@ export interface PillState {
 const text = (main: string, sub: string) => el('span', 'text', el('b', '', main), el('span', '', sub));
 
 function matchSummary(result: MatchResult): { summary: HTMLElement; noReply: number | null } {
-  const { main, sub, noReply } = summarizeMatch(result);
+  const { main, sub, noReply } = matchHeadline(result);
   const { best } = result;
   const { title, opensApplication } = matchTitle(result, noReply);
   let summary: HTMLElement;
@@ -56,16 +58,16 @@ function pillContent({ result, offer, actions, onSetUp }: PillState): HTMLElemen
     pill.classList.toggle('no-reply', noReply !== null);
     pill.append(match.summary);
   } else if (offer) {
-    pill.append(logo(), text('Not saved yet', `${offer.company} · ${offer.title}`));
+    pill.append(logo(), text(t('pillNotSaved'), `${offer.company} · ${offer.title}`));
   } else if (onSetUp) {
-    const setUp = el('button', 'btn sm primary', 'Set up');
+    const setUp = el('button', 'btn sm primary', t('pillSetUp'));
     setUp.type = 'button';
-    setUp.title = 'Pick the job title, the company and the “Apply” button of this offer';
+    setUp.title = t('pillSetUpHint');
     setUp.addEventListener('click', onSetUp);
-    pill.append(logo(), text('Cannot read this offer', 'This site’s offer pages are not set up'), setUp);
+    pill.append(logo(), text(t('pillCannotRead'), t('pillNotSetUp')), setUp);
   }
   if (actions) pill.append(el('span', 'actions', ...actionButtons(result, noReply, actions)));
-  pill.append(iconButton('minimize', 'Collapse', () => dock.collapse(true)));
+  pill.append(iconButton('minimize', t('collapse'), () => dock.collapse(true)));
   return pill;
 }
 

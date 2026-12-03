@@ -1,4 +1,6 @@
 import { fold } from './matching/normalize';
+import { VOCABULARY } from './vocabulary/languages';
+import type { DateUnit } from './vocabulary/types';
 
 /**
  * A day in the calendar, "YYYY-MM-DD", with no time or time zone. It stays a string so it survives
@@ -47,25 +49,18 @@ interface MarkerDate {
   approximate: boolean;
 }
 
-const DAYS_BACK: Record<string, number> = {
-  dzis: 0,
-  dzisiaj: 0,
-  today: 0,
-  wczoraj: 1,
-  yesterday: 1,
-  przedwczoraj: 2,
-};
+const DAYS_BACK = new Map(Object.entries(VOCABULARY.daysBack).map(([word, days]) => [fold(word), days]));
 
-type Unit = 'minute' | 'hour' | 'day' | 'week' | 'month' | 'year';
+const DATE_UNITS = (Object.entries(VOCABULARY.dateUnits) as [DateUnit, string[]][]).flatMap(([unit, stems]) =>
+  stems.map((stem) => ({ stem: fold(stem), unit })),
+);
 
-const UNITS: [RegExp, Unit][] = [
-  [/^minut/, 'minute'],
-  [/^(godzin|hour)/, 'hour'],
-  [/^(dzien|dni|days?$)/, 'day'],
-  [/^(tydzien|tygodni|week)/, 'week'],
-  [/^(miesiac|miesiec|month)/, 'month'],
-  [/^(rok|lat|years?$)/, 'year'],
-];
+const alternatives = (words: string[]) => words.map(fold).join('|');
+
+const RELATIVE_DATE = new RegExp(
+  `(?:^|[^\\p{L}\\d])(\\d+|${alternatives(VOCABULARY.dateOne)})?\\s*(\\p{L}+)\\s+(?:${alternatives(VOCABULARY.dateAgo)})(?![\\p{L}\\d])`,
+  'u',
+);
 
 const daysBefore = (now: Date, days: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - days);
 
@@ -79,10 +74,11 @@ function monthsBefore(now: Date, months: number): Date {
 function relativeDate(text: string, now: Date): MarkerDate | null {
   const folded = fold(text);
   for (const [w] of folded.matchAll(/\p{L}+/gu)) {
-    if (w in DAYS_BACK) return { date: today(daysBefore(now, DAYS_BACK[w]!)), approximate: false };
+    const days = DAYS_BACK.get(w);
+    if (days !== undefined) return { date: today(daysBefore(now, days)), approximate: false };
   }
-  const m = /(?:^|[^\p{L}\d])(\d+|an?|jeden|jedna)?\s*(\p{L}+)\s+(?:temu|ago)(?![\p{L}\d])/u.exec(folded);
-  const unit = m && UNITS.find(([pattern]) => pattern.test(m[2]!))?.[1];
+  const m = RELATIVE_DATE.exec(folded);
+  const unit = m && DATE_UNITS.find(({ stem }) => m[2]!.startsWith(stem))?.unit;
   if (!m || !unit) return null;
   const count = m[1] && /\d/.test(m[1]) ? Number(m[1]) : 1;
   switch (unit) {

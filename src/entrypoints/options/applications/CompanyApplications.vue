@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { formatAppliedDate } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
+import { formatDate, t } from '@/platform/i18n';
 import { run } from '../toast';
 import { changeStatus, siteOf } from './application-changes';
 import StatusMenu from './StatusMenu.vue';
@@ -19,13 +19,13 @@ const setStatus = (app: Application, status: Status) => run(() => changeStatus([
       class="app"
       role="button"
       tabindex="0"
-      title="Open the application"
+      :title="t('openApplication')"
       @click="emit('open', app.id)"
       @keydown.enter.self="emit('open', app.id)"
     >
       <span class="text">
         <span class="title">{{ app.title }}</span>
-        <span class="meta">{{ [formatAppliedDate(app.appliedAt), siteOf(app)].filter(Boolean).join(' · ') }}</span>
+        <span class="meta">{{ [formatDate(app.appliedAt), siteOf(app)].filter(Boolean).join(' · ') }}</span>
       </span>
       <StatusMenu :status="app.status" @change="setStatus(app, $event)" />
     </div>

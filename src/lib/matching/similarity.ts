@@ -1,3 +1,7 @@
+import { VOCABULARY } from '../vocabulary/languages';
+import type { Seniority } from '../vocabulary/types';
+import { fold } from './normalize';
+
 export function jaccard(a: Set<string>, b: Set<string>): number {
   if (a.size === 0 && b.size === 0) return 0;
   let common = 0;
@@ -5,26 +9,10 @@ export function jaccard(a: Set<string>, b: Set<string>): number {
   return common / (a.size + b.size - common);
 }
 
-const SENIORITY_GROUPS: Record<string, string[]> = {
-  intern: [
-    'intern',
-    'internship',
-    'trainee',
-    'stazysta',
-    'stazystka',
-    'praktykant',
-    'praktykantka',
-    'staz',
-    'praktyki',
-  ],
-  junior: ['junior', 'jr', 'mlodszy', 'mlodsza'],
-  mid: ['mid', 'regular', 'middle', 'medior', 'intermediate'],
-  senior: ['senior', 'sr', 'starszy', 'starsza', 'expert', 'ekspert'],
-  lead: ['lead', 'principal', 'staff', 'head'],
-};
-
-const SENIORITY = new Map<string, string>(
-  Object.entries(SENIORITY_GROUPS).flatMap(([level, words]) => words.map((w) => [w, level] as const)),
+const SENIORITY = new Map(
+  (Object.entries(VOCABULARY.seniority) as [Seniority, string[]][]).flatMap(([level, words]) =>
+    words.map((word) => [fold(word), level] as const),
+  ),
 );
 
 function seniorityLevels(tokens: Set<string>): Set<string> {

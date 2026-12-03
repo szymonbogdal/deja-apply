@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
-import { describeCompany, type Company } from '@/lib/companies/companies';
+import type { Company } from '@/lib/companies/companies';
 import CompanyApplications from '../applications/CompanyApplications.vue';
 import { applicationLink } from '../links';
 import SidePanel from '../ui/SidePanel.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
+import { describeCompany } from './describe-company';
+import { t } from '@/platform/i18n';
 
 defineProps<{ pair: [Company, Company] }>();
 const emit = defineEmits<{ close: []; same: []; different: [] }>();
@@ -13,11 +15,11 @@ const openApplication = (id: string) => (location.hash = applicationLink(id));
 </script>
 
 <template>
-  <SidePanel label="Compare companies" wide @close="emit('close')">
+  <SidePanel :label="t('compareCompanies')" wide @close="emit('close')">
     <template #header>
       <div class="heading">
-        <h2>Is this the same company?</h2>
-        <div class="muted">Compare the offers you applied to under each name.</div>
+        <h2>{{ t('compareTitle') }}</h2>
+        <div class="muted">{{ t('compareIntro') }}</div>
       </div>
     </template>
 
@@ -31,12 +33,14 @@ const openApplication = (id: string) => (location.hash = applicationLink(id));
           </div>
         </div>
         <p v-if="company.names.length > 1" class="meta">
-          Also:
           {{
-            company.names
-              .slice(1)
-              .map((n) => n.name)
-              .join(', ')
+            t(
+              'alsoNamedList',
+              company.names
+                .slice(1)
+                .map((n) => n.name)
+                .join(', '),
+            )
           }}
         </p>
         <CompanyApplications :apps="company.apps" @open="openApplication" />
@@ -44,10 +48,12 @@ const openApplication = (id: string) => (location.hash = applicationLink(id));
     </div>
 
     <template #footer>
-      <button class="btn quiet" type="button" @click="emit('different')">Different companies</button>
+      <button class="btn quiet" type="button" @click="emit('different')">{{ t('compareDifferent') }}</button>
       <span class="push">
-        <button class="btn" type="button" @click="emit('close')">Cancel</button>
-        <button class="btn primary" type="button" @click="emit('same')"><AppIcon name="merge" />Same company</button>
+        <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
+        <button class="btn primary" type="button" @click="emit('same')">
+          <AppIcon name="merge" />{{ t('sameCompany') }}
+        </button>
       </span>
     </template>
   </SidePanel>

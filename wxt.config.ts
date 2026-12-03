@@ -6,17 +6,18 @@ export default defineConfig({
   imports: false,
   manifest: {
     name: 'DejaApply',
-    description: 'Marks job offers and companies you have already applied to, on any job board.',
+    description: '__MSG_extDescription__',
+    default_locale: 'en',
     permissions: ['storage', 'scripting', 'activeTab'],
     optional_host_permissions: ['*://*/*'],
     commands: {
       'next-offer': {
         suggested_key: { default: 'Alt+Shift+J' },
-        description: 'Go to the next offer without a decision',
+        description: '__MSG_nextOfferCommand__',
       },
       'previous-offer': {
         suggested_key: { default: 'Alt+Shift+K' },
-        description: 'Go to the previous offer without a decision',
+        description: '__MSG_previousOfferCommand__',
       },
     },
   },

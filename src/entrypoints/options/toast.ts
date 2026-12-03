@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue';
+import { t } from '@/platform/i18n';
 
 interface Toast {
   id: number;
@@ -49,6 +50,6 @@ export async function undoToast(): Promise<void> {
   closeToast();
   await run(async () => {
     await undo();
-    return 'Undone.';
+    return t('undone');
   });
 }

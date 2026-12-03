@@ -83,11 +83,22 @@ function parseAlias(raw: Partial<Record<keyof CompanyAlias, unknown>>): CompanyA
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 
+export type BackupProblem = 'not-backup' | 'unsupported-version' | 'no-applications';
+
+export class BackupError extends Error {
+  constructor(
+    readonly problem: BackupProblem,
+    readonly version?: unknown,
+  ) {
+    super(`Invalid backup: ${problem}`);
+  }
+}
+
 /** Checks a backup file before import. Problems with single records become warnings, not errors. */
 export function parseBackup(data: unknown): { backup: Backup; warnings: string[] } {
-  if (!isObject(data) || !BACKUP_APPS.has(data.app as string)) throw new Error('This is not a DejaApply backup.');
-  if (data.version !== 1) throw new Error(`Unsupported backup version: ${String(data.version)}.`);
-  if (!Array.isArray(data.applications)) throw new Error('The backup has no list of applications.');
+  if (!isObject(data) || !BACKUP_APPS.has(data.app as string)) throw new BackupError('not-backup');
+  if (data.version !== 1) throw new BackupError('unsupported-version', data.version);
+  if (!Array.isArray(data.applications)) throw new BackupError('no-applications');
 
   const now = new Date();
   const warnings: string[] = [];

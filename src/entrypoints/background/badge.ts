@@ -1,20 +1,18 @@
 import { browser } from 'wxt/browser';
+import { t, tn, type MessageKey } from '@/platform/i18n';
 import type { PageHint } from '@/platform/messages';
 import { loadHints, saveHints } from '@/platform/session';
 
 const BADGE_COLOR = '#ea580c';
 
-const HINT_LINES: Record<PageHint, string> = {
-  marker: '“Applied” marker found: finish setting up this site',
-  list: 'Offer lists here stopped working: fix them from this menu',
+const HINT_LINES: Record<PageHint, MessageKey> = {
+  marker: 'badgeMarkerHint',
+  list: 'badgeListHint',
 };
 
 function title(hints: PageHint[], pendings: number): string {
   const name = browser.runtime.getManifest().name;
-  const lines = [
-    ...(pendings > 0 ? [`${pendings === 1 ? '1 offer' : `${pendings} offers`} to confirm: did you apply?`] : []),
-    ...hints.map((hint) => HINT_LINES[hint]),
-  ];
+  const lines = [...(pendings > 0 ? [tn('badgePendings', pendings)] : []), ...hints.map((hint) => t(HINT_LINES[hint]))];
   return lines.length > 0 ? `${name}: ${lines.join('\n')}` : name;
 }
 

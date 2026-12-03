@@ -1,0 +1,511 @@
+{
+  "language": {
+    "message": "en-GB",
+    "description": "BCP 47 code of this catalog's language, for plural forms and dates."
+  },
+  "extDescription": { "message": "Marks job offers and companies you have already applied to, on any job board." },
+  "statusApplied": { "message": "Applied" },
+  "statusInterview": { "message": "Interview" },
+  "statusTask": { "message": "Task" },
+  "statusRejected": { "message": "Rejected" },
+  "statusOffer": { "message": "Offer" },
+  "statusWithdrawn": { "message": "Withdrawn" },
+  "statusNotInterested": { "message": "Not interested" },
+  "matchSameOffer": { "message": "Already applied to this offer" },
+  "matchNotInterested": { "message": "Not interested in this offer" },
+  "matchLikelySame": { "message": "Possibly the same offer" },
+  "matchSameCompany": { "message": "Already applied to this company" },
+  "matchViaUrl": { "message": "The same offer address." },
+  "matchTitleSimilarity": { "message": "Job title similarity: $1%.", "description": "$1: a number from 0 to 100." },
+  "matchNotInterestedOn": {
+    "message": "Marked as not interested on $1: $2",
+    "description": "$1: date, $2: job title."
+  },
+  "matchCompanyApps": { "message": "Applications to $1:", "description": "$1: company name." },
+  "matchMoreApps_one": { "message": "…and $1 more" },
+  "matchMoreApps_other": { "message": "…and $1 more" },
+  "headlineApplied": { "message": "Applied $1", "description": "$1: date, e.g. \"12 Nov\"." },
+  "headlineNoReply": { "message": "Applied $1 · no reply", "description": "$1: date." },
+  "daysAgo_one": { "message": "$1 day ago" },
+  "daysAgo_other": { "message": "$1 days ago" },
+  "headlineLikelySame": { "message": "Possibly applied · $1", "description": "$1: date." },
+  "headlineSameCompany": { "message": "Applied to $1 · $2", "description": "$1: company name, $2: date." },
+  "headlineMoreApps_one": { "message": "+$1 more" },
+  "headlineMoreApps_other": { "message": "+$1 more" },
+  "noReplyHint_one": {
+    "message": "You applied $1 day ago and got no reply. The offer may have expired and been posted again."
+  },
+  "noReplyHint_other": {
+    "message": "You applied $1 days ago and got no reply. The offer may have expired and been posted again."
+  },
+  "openOfferHint": { "message": "Click to open the offer you applied to." },
+  "openApplicationHint": { "message": "Click to change its status or remove it." },
+  "actionAppliedAgain": { "message": "✓ Applied again" },
+  "actionAppliedAgainHint": { "message": "Save that you applied again today; the earlier date goes to the notes" },
+  "actionNotInterestedEarlierHint": { "message": "Mark your earlier application as not interested" },
+  "actionApplied": { "message": "✓ Applied" },
+  "actionAppliedHint": { "message": "Save this offer as applied today" },
+  "actionNotInterestedHint": {
+    "message": "Mark this offer as not interested, so you can skip it on other job boards too"
+  },
+  "markerNoticeCheck": { "message": "Check" },
+  "markerNoticeTitle": { "message": "“Applied” marker found" },
+  "hideUntilReload": { "message": "Hide until the page reloads" },
+  "markerNoticeText": {
+    "message": "This site seems to mark the offers you have applied to. Check the marker, and DejaApply saves those applications too."
+  },
+  "navigatorNext": { "message": "Next offer without a decision" },
+  "navigatorPrevious": { "message": "Previous offer without a decision" },
+  "withShortcut": { "message": "$1 ($2)", "description": "$1: action, $2: keyboard shortcut." },
+  "navigatorNewOffers_one": { "message": "$1 new offer" },
+  "navigatorNewOffers_other": { "message": "$1 new offers" },
+  "navigatorOfTotal_one": { "message": "without a decision, of $1 on this page" },
+  "navigatorOfTotal_other": { "message": "without a decision, of $1 on this page" },
+  "navigatorNoNewOffers": { "message": "No new offers" },
+  "navigatorAllDecided_one": { "message": "All $1 on this page have a decision" },
+  "navigatorAllDecided_other": { "message": "All $1 on this page have a decision" },
+  "collapse": { "message": "Collapse" },
+  "openOffer": { "message": "Open the offer" },
+  "pendingDismiss": { "message": "Dismiss: save nothing and leave the offer unmarked" },
+  "pendingTitle": { "message": "Did you apply?" },
+  "pendingMore_one": { "message": "$1 more in the DejaApply menu" },
+  "pendingMore_other": { "message": "$1 more in the DejaApply menu" },
+  "pillNotSaved": { "message": "Not saved yet" },
+  "pillSetUp": { "message": "Set up" },
+  "pillSetUpHint": { "message": "Pick the job title, the company and the “Apply” button of this offer" },
+  "pillCannotRead": { "message": "Cannot read this offer" },
+  "pillNotSetUp": { "message": "This site’s offer pages are not set up" },
+  "dockWaiting_one": { "message": "$1 thing waits for you" },
+  "dockWaiting_other": { "message": "$1 things wait for you" },
+  "failedTryAgain": { "message": "Failed, try again" },
+  "wizardJobTitle": { "message": "Job title" },
+  "wizardCompany": { "message": "Company" },
+  "wizardMarkerOptional": { "message": "“Applied” marker (optional)" },
+  "wizardListTitleStep": { "message": "Click the job title in any offer." },
+  "wizardListCompanyStep": { "message": "Click the company name, or its logo, in any offer." },
+  "wizardListMarkerStep": {
+    "message": "If the site marks offers you have applied to, click that marker on one of them. DejaApply imports those offers. Skip when there is none."
+  },
+  "wizardOfferTitleStep": { "message": "Click the job title of this offer." },
+  "wizardOfferCompanyStep": { "message": "Click the company name, or its logo." },
+  "applyButton": { "message": "“Apply” button" },
+  "wizardOfferApplyStep": {
+    "message": "Click the button you apply with, like “Apply” or “Send CV”. After you click it, DejaApply asks whether you applied."
+  },
+  "wizardScopeList": { "message": "Offer lists · use a page that lists many offers, like search results" },
+  "wizardScopeOffer": { "message": "Offer pages · use the page of a single offer" },
+  "wizardListKeys": {
+    "message": "↑ ↓ widen or narrow the outline · click something highlighted to leave it out · Esc cancels"
+  },
+  "wizardOfferKeys": { "message": "↑ ↓ widen or narrow the outline · Esc cancels" },
+  "wizardCouldNotStart": { "message": "Could not start" },
+  "wizardLooking": { "message": "Looking for offers…" },
+  "appliedMarker": { "message": "“Applied” marker" },
+  "wizardNoList": {
+    "message": "No offers found on this page. Open a list of offers on this site and pick the marker there."
+  },
+  "close": { "message": "Close" },
+  "wizardBuiltInNote": {
+    "message": "Your version replaces the built-in one; the options tell you when the built-in one changes."
+  },
+  "wizardLowConfidence": { "message": "Not sure this is the list of offers: check it." },
+  "wizardNoCompany": { "message": "No company name found: pick it by hand." },
+  "wizardMarkerFound_one": { "message": "Found the “Applied” marker on $1 offer. DejaApply imports it." },
+  "wizardMarkerFound_other": { "message": "Found the “Applied” marker on $1 offers. DejaApply imports them." },
+  "wizardListViewTitle": { "message": "Offers on this page" },
+  "wizardListViewText_one": { "message": "Found $1 offer. Check that the highlighted title and company are right." },
+  "wizardListViewText_other": {
+    "message": "Found $1 offers. Check that the highlighted titles and companies are right."
+  },
+  "wizardLooksRight": { "message": "Looks right, save" },
+  "wizardFixManually": { "message": "Fix manually" },
+  "next": { "message": "Next" },
+  "skip": { "message": "Skip" },
+  "back": { "message": "Back" },
+  "save": { "message": "Save" },
+  "wizardMarkersHighlighted": {
+    "message": "The highlighted markers are what DejaApply imports. Click one only if it is not that marker."
+  },
+  "wizardFoundIn_one": {
+    "message": "Found in $2 of $1 offers.",
+    "description": "$1: number of offers, $2: how many of them have the field."
+  },
+  "wizardFoundIn_other": {
+    "message": "Found in $2 of $1 offers.",
+    "description": "$1: number of offers, $2: how many of them have the field."
+  },
+  "wizardMarkerStep": { "message": "Click the marker the site shows on the offers you have applied to." },
+  "wizardMarkerProposed": {
+    "message": "DejaApply found this marker on the highlighted offers. Save it if it marks the offers you have applied to, or click the right one."
+  },
+  "wizardNotThis": { "message": "Not this" },
+  "wizardCouldNotSaveChoice": { "message": "Could not save your choice" },
+  "wizardApplyFound": {
+    "message": "DejaApply asks whether you applied after you click the highlighted “Apply” button."
+  },
+  "wizardNoApply": { "message": "No “Apply” button found: pick it." },
+  "wizardOfferViewTitle": { "message": "This offer" },
+  "wizardOfferViewText": { "message": "Check the highlighted title, company and “Apply” button." },
+  "wizardPickButton": { "message": "Pick the button" },
+  "wizardReads": { "message": "Reads “$1”.", "description": "$1: text read from the page." },
+  "wizardDescribed": {
+    "message": "The page describes it as “$1”.",
+    "description": "$1: text from the page's description of the offer."
+  },
+  "wizardCopies_one": { "message": "Found $1 copy on this page." },
+  "wizardCopies_other": { "message": "Found $1 copies on this page." },
+  "wizardNoButton": { "message": "No such button here, like on an expired offer? Open another offer of this site." },
+  "wizardSaved": { "message": "Saved" },
+  "wizardSavedMarker": {
+    "message": "DejaApply now saves the offers that $1 marks as applied.",
+    "description": "$1: domain."
+  },
+  "wizardSavedList": { "message": "Offers on the lists of $1 get marked now.", "description": "$1: domain." },
+  "wizardSavedOffer": { "message": "Offer pages of $1 get marked now.", "description": "$1: domain." },
+  "wizardOtherDomain": {
+    "message": "The offers of this list open on $1. Mark them there too?",
+    "description": "$1: domain."
+  },
+  "wizardAddDomain": { "message": "Add $1", "description": "$1: domain." },
+  "couldNotSave": { "message": "Could not save" },
+  "wizardDomainAdded": { "message": "Added $1.", "description": "$1: domain." },
+  "wizardDomainAddedAllow": {
+    "message": "Added $1. Allow access to it in the DejaApply tab that has just opened.",
+    "description": "$1: domain."
+  },
+  "wizardCouldNotAdd": { "message": "Could not add $1", "description": "$1: domain." },
+  "legendOffer": { "message": "Offer" },
+  "legendTitle": { "message": "Title" },
+  "previewNotRead": { "message": "not read" },
+  "previewMore_one": { "message": "and $1 more" },
+  "previewMore_other": { "message": "and $1 more" },
+  "panelMove": { "message": "Move to the other side" },
+  "panelClose": { "message": "Close (Esc)" },
+  "pickUnrecognized": { "message": "This element says nothing DejaApply could recognize. Try a wider outline (↑)." },
+  "pickNoText": { "message": "This element has no text to read. Try a wider outline (↑)." },
+  "pickNothingElse": { "message": "Nothing else reads this field now: pick the right element." },
+  "pickInsideOffer": { "message": "Pick it inside one of the offers outlined in blue." },
+  "pickNoLink": { "message": "No link to an offer found around this text. Pick the title of an offer." },
+  "pickNoSelector": { "message": "No selector reads this element in the offers. Try a wider outline (↑)." },
+  "badgeMarkerHint": { "message": "“Applied” marker found: finish setting up this site" },
+  "badgeListHint": { "message": "Offer lists here stopped working: fix them from this menu" },
+  "badgePendings_one": { "message": "$1 offer to confirm: did you apply?" },
+  "badgePendings_other": { "message": "$1 offers to confirm: did you apply?" },
+  "statInProgress_one": { "message": "in progress" },
+  "statInProgress_other": { "message": "in progress" },
+  "statInterviews_one": { "message": "interview" },
+  "statInterviews_other": { "message": "interviews" },
+  "statOffers_one": { "message": "offer" },
+  "statOffers_other": { "message": "offers" },
+  "checkOfferUnread": { "message": "Cannot read the offer on this page" },
+  "checkOfferApply": { "message": "The “Apply” button is not set up, so DejaApply cannot ask whether you applied" },
+  "checkLists": { "message": "Offer lists" },
+  "checkListStopped": { "message": "Found no offers here, though it used to" },
+  "checkFix": { "message": "Fix" },
+  "checkListsHint": {
+    "message": "Open a page that lists many offers, like search results, and pick what DejaApply reads there"
+  },
+  "checkOffers": { "message": "Offer pages" },
+  "checkOffersHint": {
+    "message": "Open the page of a single offer and pick its job title, company and “Apply” button"
+  },
+  "checkMarkerFound": { "message": "Found on this page: check it" },
+  "checkMarkerLater": { "message": "Once you apply to an offer here, pick how the site marks it" },
+  "checkMarkerHint": {
+    "message": "Pick the marker the site shows on offers you have applied to, so DejaApply saves them on its own"
+  },
+  "popupNoAccess": {
+    "message": "Without access to $1, DejaApply cannot mark offers there.",
+    "description": "$1: domain."
+  },
+  "popupCouldNotStart": { "message": "Could not start on this page: $1", "description": "$1: error message." },
+  "popupOpenApplications": { "message": "Open your applications" },
+  "siteNotSetUp": { "message": "Not set up" },
+  "siteMarksOffers": { "message": "Marks offers" },
+  "siteNoAccess": { "message": "No access" },
+  "checkAccess": { "message": "Access to this site" },
+  "checkAccessMissing": { "message": "Without it, DejaApply cannot read or mark offers here" },
+  "checkAccessHint": { "message": "Let DejaApply read this site, so it can mark the offers you have applied to" },
+  "allow": { "message": "Allow" },
+  "popupSearchPlaceholder": { "message": "Have I applied to…? Company or job title" },
+  "popupSearchLabel": { "message": "Search your applications" },
+  "asCompany": {
+    "message": "as $1",
+    "description": "Another name of the company, e.g. \"Pekao as Bank Pekao\". $1: the main company name."
+  },
+  "popupNoHits": { "message": "No applications to “$1”.", "description": "$1: search text." },
+  "couldNotSaveError": { "message": "Could not save: $1", "description": "$1: error message." },
+  "pendingDismissHint": { "message": "Save nothing and leave the offer unmarked" },
+  "dismiss": { "message": "Dismiss" },
+  "companySummary_one": { "message": "$1 application · last $2", "description": "$2: date." },
+  "companySummary_other": { "message": "$1 applications · last $2", "description": "$2: date." },
+  "statusChanged_one": { "message": "$1 application: $2", "description": "$2: the new status." },
+  "statusChanged_other": { "message": "$1 applications: $2", "description": "$2: the new status." },
+  "applicationDeleted": { "message": "Deleted: $1, $2", "description": "$1: company, $2: job title." },
+  "companyAlreadyJoined": { "message": "These names already mean the same company." },
+  "companyJoined": { "message": "$1 and $2 are now one company.", "description": "$1, $2: company names." },
+  "companySeparated": { "message": "$1 is a separate company again.", "description": "$1: company name." },
+  "changeStatus": { "message": "Change the status" },
+  "undone": { "message": "Undone." },
+  "sortName": { "message": "Name" },
+  "sortRecent": { "message": "Most recent" },
+  "navCompanies": { "message": "Companies" },
+  "companiesIntro": { "message": "Names linked here count as one company in every mark." },
+  "companiesSearch": { "message": "Search companies…" },
+  "search": { "message": "Search" },
+  "companiesSimilar": { "message": "Possibly the same company" },
+  "and": { "message": "and" },
+  "compare": { "message": "Compare" },
+  "sameCompany": { "message": "Same company" },
+  "differentCompanies": { "message": "Different" },
+  "companyGone": { "message": "This company no longer exists." },
+  "companiesEmpty": { "message": "No companies yet: they come from your applications." },
+  "companiesNoMatch": { "message": "No company matches “$1”.", "description": "$1: search text." },
+  "alsoNamed": { "message": "also $1", "description": "$1: other names of the company, separated by commas." },
+  "navApplications": { "message": "Applications" },
+  "compareCompanies": { "message": "Compare companies" },
+  "compareTitle": { "message": "Is this the same company?" },
+  "compareIntro": { "message": "Compare the offers you applied to under each name." },
+  "alsoNamedList": { "message": "Also: $1", "description": "$1: other names of the company, separated by commas." },
+  "compareDifferent": { "message": "Different companies" },
+  "cancel": { "message": "Cancel" },
+  "otherNames": { "message": "Same company, other names" },
+  "addName": { "message": "Add a name" },
+  "separateHint": { "message": "$1 is a different company", "description": "$1: company name." },
+  "separate": { "message": "Separate" },
+  "applicationCount_one": { "message": "$1 application" },
+  "applicationCount_other": { "message": "$1 applications" },
+  "comboSimilar": { "message": "Similar names" },
+  "comboAll": { "message": "All companies" },
+  "comboMatches": { "message": "Matches" },
+  "comboNewName": { "message": "New name" },
+  "comboNoApplications": { "message": "no applications yet" },
+  "comboConfirm": {
+    "message": "Treat <b>$1</b> and <b>$2</b> as one company? Offers under either name get marked as the same company.",
+    "description": "$1, $2: company names. <b> marks bold text."
+  },
+  "comboLabel": {
+    "message": "Another name of <b>$1</b>: a recruitment agency, or the name used on another job board",
+    "description": "$1: company name."
+  },
+  "comboPlaceholder_one": { "message": "Search $1 company or type a new name" },
+  "comboPlaceholder_other": { "message": "Search $1 companies or type a new name" },
+  "comboAdd": { "message": "+ Add “$1”", "description": "$1: the new company name." },
+  "comboEmpty": { "message": "No other companies yet. Type a new name." },
+  "comboKeys": { "message": "↑↓ to move, ↵ to pick, Esc to cancel" },
+  "fieldAppliedOn": { "message": "Applied on" },
+  "fieldSalary": { "message": "Salary" },
+  "fieldSalaryPlaceholder": { "message": "e.g. 20k PLN B2B" },
+  "fieldNotes": { "message": "Notes" },
+  "fieldNotesPlaceholder": { "message": "Recruiter, next steps, impressions…" },
+  "showCompany": { "message": "Show the company" },
+  "fromJobBoardHint": { "message": "Saved from the job board's “Applied” marker" },
+  "fromJobBoard": { "message": "from job board" },
+  "noReplyDays": { "message": "no reply · $1 d", "description": "$1: number of days; \"d\" is short for days." },
+  "moreActions": { "message": "More actions" },
+  "edit": { "message": "Edit" },
+  "sameCompanyAs": { "message": "Same company as…" },
+  "delete": { "message": "Delete" },
+  "openApplication": { "message": "Open the application" },
+  "invalidDate": { "message": "Enter a valid application date." },
+  "savedCompany": { "message": "Saved: $1", "description": "$1: company name." },
+  "application": { "message": "Application" },
+  "appliedOnSite": { "message": "applied $1 on $2", "description": "$1: date, $2: website domain." },
+  "appliedDate": { "message": "applied $1", "description": "$1: date." },
+  "fromJobBoardNote": {
+    "message": "Saved from the job board’s “Applied” marker. If you delete it, it comes back the next time a list with that marker is opened."
+  },
+  "offerLinks": { "message": "Offer links" },
+  "offerLinksPlaceholder": { "message": "One address per line" },
+  "none": { "message": "None" },
+  "otherApplications": { "message": "Other applications to $1", "description": "$1: company name." },
+  "applicationAdded": { "message": "Added: $1, $2", "description": "$1: company, $2: job title." },
+  "newApplication": { "message": "New application" },
+  "newApplicationIntro": {
+    "message": "For applications sent by email, through a recruiter or on a site DejaApply cannot read."
+  },
+  "status": { "message": "Status" },
+  "openIt": { "message": "Open it" },
+  "add": { "message": "Add" },
+  "filterAll": { "message": "All" },
+  "filterInProgress": { "message": "In progress" },
+  "filterInterviews": { "message": "Interviews" },
+  "filterOffers": { "message": "Offers" },
+  "filterNoReply": { "message": "No reply 30+ days" },
+  "filterClosed": { "message": "Closed" },
+  "sortApplied": { "message": "Date applied" },
+  "statInterviewsAndTasks_one": { "message": "interviews and tasks" },
+  "statInterviewsAndTasks_other": { "message": "interviews and tasks" },
+  "statNoReply_one": { "message": "no reply for 30+ days" },
+  "statNoReply_other": { "message": "no reply for 30+ days" },
+  "addApplication": { "message": "Add application" },
+  "applicationsSearch": { "message": "Search companies, titles, notes…" },
+  "filter": { "message": "Filter" },
+  "applicationGone": { "message": "This application no longer exists." },
+  "noReplyBanner_one": { "message": "$1 application got no reply for over 30 days." },
+  "noReplyBanner_other": { "message": "$1 applications got no reply for over 30 days." },
+  "noReplyBannerText": {
+    "message": "Most applications end this way. Close them so they stop counting as in progress; marks on job boards stay."
+  },
+  "noReplyClose_one": { "message": "Move $1 to Closed" },
+  "noReplyClose_other": { "message": "Move $1 to Closed" },
+  "applicationsEmpty": {
+    "message": "No applications yet. Save offers with “✓ Applied” on job boards, add one by hand, or import a backup."
+  },
+  "nothingMatches": { "message": "Nothing matches." },
+  "showAll": { "message": "Show all" },
+  "importNewSite": { "message": "new site" },
+  "importReplacesYours": { "message": "replaces your config" },
+  "importDisablesBuiltIn": { "message": "disables the built-in site" },
+  "importReplacesBuiltIn": { "message": "replaces the built-in config" },
+  "backupNotBackup": { "message": "This is not a DejaApply backup." },
+  "backupUnsupportedVersion": {
+    "message": "Unsupported backup version: $1.",
+    "description": "$1: version number from the file."
+  },
+  "backupNoApplications": { "message": "The backup has no list of applications." },
+  "exported_one": {
+    "message": "Exported $1 application and $2 other company names.",
+    "description": "$2: number of other company names."
+  },
+  "exported_other": {
+    "message": "Exported $1 applications and $2 other company names.",
+    "description": "$2: number of other company names."
+  },
+  "cannotReadFile": { "message": "Cannot read $1: $2", "description": "$1: file name, $2: error message." },
+  "imported_one": {
+    "message": "Imported $2 new and $3 updated application, $4 other company names.",
+    "description": "$1: new + updated, $2: new, $3: updated, $4: other company names."
+  },
+  "imported_other": {
+    "message": "Imported $2 new and $3 updated applications, $4 other company names.",
+    "description": "$1: new + updated, $2: new, $3: updated, $4: other company names."
+  },
+  "importedSites_one": { "message": "$1 site config imported." },
+  "importedSites_other": { "message": "$1 site configs imported." },
+  "importNoAccess": { "message": "Without access to the new sites they get no marks: allow it on the Sites page." },
+  "navBackup": { "message": "Backup" },
+  "export": { "message": "Export" },
+  "exportIntro": {
+    "message": "Your data is only in this browser and is lost when you remove the extension. Keep a copy, e.g. in a cloud folder."
+  },
+  "backupApplications_one": { "message": "<b>$1</b> application" },
+  "backupApplications_other": { "message": "<b>$1</b> applications" },
+  "backupAliases_one": { "message": "<b>$1</b> other company name" },
+  "backupAliases_other": { "message": "<b>$1</b> other company names" },
+  "backupSites_one": { "message": "<b>$1</b> site config" },
+  "backupSites_other": { "message": "<b>$1</b> site configs" },
+  "exportBackup": { "message": "Export backup" },
+  "lastExport": { "message": "Last export: $1", "description": "$1: date, or \"never\"." },
+  "never": { "message": "never" },
+  "import": { "message": "Import" },
+  "exportedOn": { "message": "exported $1", "description": "$1: date." },
+  "backupContents_one": {
+    "message": "$1 application, $2 other company names",
+    "description": "$2: number of other company names."
+  },
+  "backupContents_other": {
+    "message": "$1 applications, $2 other company names",
+    "description": "$2: number of other company names."
+  },
+  "backupProblems_one": { "message": "$1 problem found; that record is fixed or skipped" },
+  "backupProblems_other": { "message": "$1 problems found; those records are fixed or skipped" },
+  "merge": { "message": "Merge" },
+  "mergeHint": { "message": "Add what is missing; the newer version of each application wins." },
+  "replace": { "message": "Replace" },
+  "replaceHint": { "message": "Delete all current applications and company names first." },
+  "importSites": { "message": "Site configs from the file" },
+  "replaceConfirm": { "message": "Delete current data and import" },
+  "importApplications_one": { "message": "Import $1 application" },
+  "importApplications_other": { "message": "Import $1 applications" },
+  "dropFile": { "message": "Drop a backup file here" },
+  "dropFileHint": { "message": "or click to choose a .json file" },
+  "prototypeBackups": { "message": "Backups from the earlier test version work too." },
+  "navSites": { "message": "Sites" },
+  "navFooter": { "message": "Data stays in this browser. Last backup: $1.", "description": "$1: date, or \"never\"." },
+  "exportNow": { "message": "Export now" },
+  "welcomeTitle": { "message": "Welcome to DejaApply" },
+  "welcomeIntro": {
+    "message": "DejaApply marks the offers and companies you have already applied to, on every job board. When you click “Apply” on an offer, it asks you afterwards whether you sent the application, and saves your answer in this browser."
+  },
+  "welcomePin": { "message": "Pin DejaApply to the toolbar" },
+  "welcomePinHint": {
+    "message": "Click the puzzle piece next to the address bar, then the pin next to DejaApply. The number on its icon counts what waits for your decision, like the offers you clicked “Apply” on."
+  },
+  "welcomePinned": { "message": "DejaApply is pinned: watch the number on its icon." },
+  "welcomeGo": { "message": "Go to your applications" },
+  "undo": { "message": "Undo" },
+  "changeOrder": { "message": "Change the order" },
+  "sortBy": { "message": "Sort by" },
+  "sourceBuiltIn": { "message": "Built-in" },
+  "sourceModified": { "message": "Modified" },
+  "sourceCustom": { "message": "Custom" },
+  "sourceDisabled": { "message": "Disabled" },
+  "reloadNote": { "message": "Open tabs of this site show marks after a reload." },
+  "siteSaved": { "message": "Saved $1. Open tabs update on their own.", "description": "$1: domain." },
+  "siteSavedNoAccess": {
+    "message": "Saved $1, but without access to the site it gets no marks.",
+    "description": "$1: domain."
+  },
+  "siteDisabled": { "message": "$1 is disabled.", "description": "$1: domain." },
+  "siteEnabled": { "message": "$1 is enabled.", "description": "$1: domain." },
+  "siteUsesBuiltIn": { "message": "$1 uses the built-in config.", "description": "$1: domain." },
+  "siteKeepsYours": { "message": "$1 keeps your config.", "description": "$1: domain." },
+  "siteRemoved": { "message": "Removed $1.", "description": "$1: domain." },
+  "addSite": { "message": "Add a site" },
+  "site": { "message": "Site" },
+  "capMarked": { "message": "Marked" },
+  "capRead": { "message": "Read" },
+  "capSaved": { "message": "Saved on its own" },
+  "siteActions": { "message": "Actions for $1", "description": "$1: domain." },
+  "openSite": { "message": "Open the site" },
+  "editConfig": { "message": "Edit config" },
+  "disable": { "message": "Disable" },
+  "enable": { "message": "Enable" },
+  "useBuiltIn": { "message": "Use built-in" },
+  "remove": { "message": "Remove" },
+  "outdatedDisabled": { "message": "The built-in config of this site has changed since you disabled it." },
+  "outdatedEdited": { "message": "The built-in config of this site has changed since you edited it." },
+  "keepDisabled": { "message": "Keep disabled" },
+  "keepMine": { "message": "Keep mine" },
+  "siteNoAccessNote": { "message": "No access to this site, so it gets no marks." },
+  "allowAccess": { "message": "Allow access" },
+  "sitesHint": { "message": "Open a site and use the DejaApply menu to set up what is missing there." },
+  "siteConfig": { "message": "Site config" },
+  "domainMissing": { "message": "Enter the domain of the site." },
+  "domainInvalid": { "message": "Enter a bare domain, e.g. nofluffjobs.com." },
+  "domainTaken": { "message": "This site is already on the list: edit it there." },
+  "invalidJson": { "message": "Invalid JSON: $1", "description": "$1: error message." },
+  "domainLabel": { "message": "Domain (the site and its subdomains), or a link to its list of offers" },
+  "selectorsJson": { "message": "Selectors (JSON)" },
+  "fields": { "message": "Fields" },
+  "fieldCard": {
+    "message": "<code>card</code>: one offer on the list; <code>closest:<link selector></code> takes the largest element around each offer link that holds no other offer",
+    "description": "Keep the JSON field names in <code> untranslated."
+  },
+  "fieldTitleCompany": { "message": "<code>title</code>, <code>company</code>: inside the card" },
+  "fieldLink": { "message": "<code>link</code> (optional): the link to the offer, inside the card" },
+  "fieldApplied": {
+    "message": "<code>applied</code> (optional): the job board's own “applied” marker, inside the card"
+  },
+  "fieldOffer": {
+    "message": "<code>offer</code> (optional): <code>{ \"title\": …, \"company\": …, \"apply\": … }</code> on the page of a single offer; <code>apply</code> is its “Apply” button, so DejaApply can ask whether you applied. Without the title and the company, the offer is read from the data the page gives to search engines."
+  },
+  "fieldsOfferOnly": {
+    "message": "Leave out <code>card</code>, <code>title</code> and <code>company</code> for a site where offers only open, such as <code>{}</code>: its offer pages are then read from the data they give to search engines."
+  },
+  "fieldsGeneratedClasses": {
+    "message": "Avoid generated class names such as <code>css-1abc</code> or <code>sc-…</code>: they change with every release of the site."
+  },
+  "allSitesOn": {
+    "message": "<b>DejaApply works on all sites.</b> On a job board that is not listed, open the DejaApply menu and set up what to read there. After you click “Apply”, it also asks whether you applied on the employer’s own site."
+  },
+  "turnOff": { "message": "Turn off" },
+  "allSitesOff": {
+    "message": "<b>Enable DejaApply on all sites.</b> After you click “Apply” on a job board, the application form often opens on the employer’s own site. With access to all sites, DejaApply asks you there whether you applied, but only in tabs opened from the offer, and new job boards need no further permission. Without it, it asks on the job boards it knows, and the number on its icon reminds you everywhere else."
+  },
+  "enableAllSites": { "message": "Enable on all sites" },
+  "sendsNothing": { "message": "DejaApply sends nothing anywhere: your applications stay in this browser." },
+  "nextOfferCommand": { "message": "Go to the next offer without a decision" },
+  "previousOfferCommand": { "message": "Go to the previous offer without a decision" }
+}

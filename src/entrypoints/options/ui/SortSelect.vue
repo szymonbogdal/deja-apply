@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
 import { computed } from 'vue';
+import { t } from '@/platform/i18n';
 import PopMenu from './PopMenu.vue';
 
 const props = defineProps<{ options: Record<T, string> }>();
@@ -11,8 +12,9 @@ const entries = computed(() => Object.entries(props.options) as [T, string][]);
 <template>
   <PopMenu>
     <template #trigger="{ toggle }">
-      <button class="sort" type="button" title="Change the order" @click.stop="toggle">
-        <span class="muted">Sort by</span> {{ options[order] }}
+      <button class="sort" type="button" :title="t('changeOrder')" @click.stop="toggle">
+        <span class="muted">{{ t('sortBy') }}</span>
+        {{ options[order] }}
       </button>
     </template>
     <button

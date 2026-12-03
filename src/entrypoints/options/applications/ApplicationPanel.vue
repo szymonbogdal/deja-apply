@@ -3,8 +3,8 @@ import { computed, ref, watch } from 'vue';
 import type { Company } from '@/lib/companies/companies';
 import { parseCalendarDate } from '@/lib/dates';
 import { restoreApplications, updateApplication, type ApplicationInput } from '@/lib/db/applications';
-import { formatAppliedDate } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
+import { formatDate, t } from '@/platform/i18n';
 import CompanyAvatar from '../companies/CompanyAvatar.vue';
 import CompanyNames from '../companies/CompanyNames.vue';
 import { db } from '../data';
@@ -57,7 +57,7 @@ function patch(): Partial<ApplicationInput> {
   if (edited.title !== before.title) changes.title = edited.title;
   if (edited.appliedAt !== before.appliedAt) {
     const appliedAt = parseCalendarDate(edited.appliedAt);
-    if (!appliedAt) throw new Error('Enter a valid application date.');
+    if (!appliedAt) throw new Error(t('invalidDate'));
     changes.appliedAt = appliedAt;
   }
   if (edited.salary !== before.salary) changes.salary = edited.salary;
@@ -72,7 +72,7 @@ async function save() {
     const changes = patch();
     if (Object.keys(changes).length === 0) return;
     await updateApplication(db, before.id, changes);
-    return { text: `Saved: ${draft.value.company}`, undo: () => restoreApplications(db, [before]) };
+    return { text: t('savedCompany', draft.value.company), undo: () => restoreApplications(db, [before]) };
   });
   if (saved) emit('close');
 }
@@ -85,12 +85,12 @@ async function remove() {
 </script>
 
 <template>
-  <SidePanel label="Application" @close="emit('close')">
+  <SidePanel :label="t('application')" @close="emit('close')">
     <template #header>
       <CompanyAvatar :name="company?.name ?? app.company" />
       <div class="heading">
         <h2>
-          <a v-if="company" :href="companyLink(company.key)" title="Show the company">{{ app.company }}</a>
+          <a v-if="company" :href="companyLink(company.key)" :title="t('showCompany')">{{ app.company }}</a>
           <template v-else>{{ app.company }}</template>
         </h2>
         <div class="muted">{{ app.title }}</div>
@@ -99,28 +99,35 @@ async function remove() {
 
     <div class="status">
       <StatusMenu :status="app.status" @change="setStatus" />
-      <span class="meta"
-        >applied {{ formatAppliedDate(app.appliedAt) }}<template v-if="site"> on {{ site }}</template></span
-      >
+      <span class="meta">{{
+        site ? t('appliedOnSite', formatDate(app.appliedAt), site) : t('appliedDate', formatDate(app.appliedAt))
+      }}</span>
     </div>
     <p v-if="app.source === 'portal-marker'" class="note">
-      Saved from the job board’s “Applied” marker. If you delete it, it comes back the next time a list with that marker
-      is opened.
+      {{ t('fromJobBoardNote') }}
     </p>
 
     <form id="application-form" class="form" @submit.prevent="save">
       <ApplicationFields v-model="draft" />
       <div class="field">
         <span>
-          Offer links
-          <button v-if="!editingLinks" class="btn sm quiet" type="button" @click="editingLinks = true">Edit</button>
+          {{ t('offerLinks') }}
+          <button v-if="!editingLinks" class="btn sm quiet" type="button" @click="editingLinks = true">
+            {{ t('edit') }}
+          </button>
         </span>
-        <textarea v-if="editingLinks" v-model="draft.urls" class="input" rows="2" placeholder="One address per line" />
+        <textarea
+          v-if="editingLinks"
+          v-model="draft.urls"
+          class="input"
+          rows="2"
+          :placeholder="t('offerLinksPlaceholder')"
+        />
         <div v-else class="links">
           <a v-for="url in links" :key="url" :href="url" target="_blank" rel="noopener">{{
             url.replace(/^https?:\/\//, '')
           }}</a>
-          <span v-if="links.length === 0" class="muted">None</span>
+          <span v-if="links.length === 0" class="muted">{{ t('none') }}</span>
         </div>
       </div>
     </form>
@@ -135,17 +142,17 @@ async function remove() {
 
     <div v-if="otherApps.length" class="field">
       <span>
-        Other applications to {{ company?.name }}
-        <a v-if="company" :href="companyLink(company.key)" class="btn sm quiet">Show the company</a>
+        {{ t('otherApplications', company?.name ?? '') }}
+        <a v-if="company" :href="companyLink(company.key)" class="btn sm quiet">{{ t('showCompany') }}</a>
       </span>
       <CompanyApplications :apps="otherApps" @open="emit('open', $event)" />
     </div>
 
     <template #footer>
-      <button class="btn danger" type="button" @click="remove">Delete</button>
+      <button class="btn danger" type="button" @click="remove">{{ t('delete') }}</button>
       <span class="push">
-        <button class="btn" type="button" @click="emit('close')">Cancel</button>
-        <button class="btn primary" type="submit" form="application-form">Save</button>
+        <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
+        <button class="btn primary" type="submit" form="application-form">{{ t('save') }}</button>
       </span>
     </template>
   </SidePanel>

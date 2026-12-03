@@ -5,6 +5,7 @@ import { elementText, queryAll } from '@/lib/extract/dom';
 import { extractPageOffer } from '@/lib/extract/offer';
 import type { OfferData } from '@/lib/matching/types';
 import { pageButtonSelector, pageFieldSelector } from '@/lib/selectors/fields';
+import { t } from '@/platform/i18n';
 
 export type OfferField = 'title' | 'company' | 'apply';
 
@@ -35,9 +36,7 @@ export class OfferDraft {
   click(field: OfferField, el: Element): string | null {
     const selector = field === 'apply' ? pageButtonSelector(clickedButton(el)) : pageFieldSelector(el);
     if (!selector) {
-      return field === 'apply'
-        ? 'This element says nothing DejaApply could recognize. Try a wider outline (↑).'
-        : 'This element has no text to read. Try a wider outline (↑).';
+      return field === 'apply' ? t('pickUnrecognized') : t('pickNoText');
     }
     this.selectors[field] = selector;
     return null;

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { describeCompany, type Company } from '@/lib/companies/companies';
+import type { Company } from '@/lib/companies/companies';
 import CompanyApplications from '../applications/CompanyApplications.vue';
 import { applicationLink } from '../links';
 import SidePanel from '../ui/SidePanel.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
 import CompanyNames from './CompanyNames.vue';
+import { describeCompany } from './describe-company';
+import { t } from '@/platform/i18n';
 
 defineProps<{ company: Company; companies: Company[] }>();
 const emit = defineEmits<{ close: []; separated: [] }>();
@@ -13,7 +15,7 @@ const openApplication = (id: string) => (location.hash = applicationLink(id));
 </script>
 
 <template>
-  <SidePanel label="Company" @close="emit('close')">
+  <SidePanel :label="t('wizardCompany')" @close="emit('close')">
     <template #header>
       <CompanyAvatar :name="company.name" />
       <div class="heading">
@@ -25,7 +27,8 @@ const openApplication = (id: string) => (location.hash = applicationLink(id));
     <CompanyNames :company="company" :companies="companies" :shown-as="company.key" @separated="emit('separated')" />
 
     <div class="field">
-      <span>Applications</span>
+      <span>{{ t('navApplications') }}</span>
+
       <CompanyApplications :apps="company.apps" @open="openApplication" />
     </div>
   </SidePanel>

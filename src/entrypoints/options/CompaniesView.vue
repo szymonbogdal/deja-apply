@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
-import { describeCompany, namePair, similarPairs, type Company } from '@/lib/companies/companies';
+import { statusLabel } from '@/components/match-text';
+import { namePair, similarPairs, type Company } from '@/lib/companies/companies';
 import { fold } from '@/lib/matching/normalize';
-import { STATUS_LABELS } from '@/lib/matching/describe';
 import { STATUSES } from '@/lib/matching/types';
+import { t } from '@/platform/i18n';
 import { loadDifferentCompanies, markDifferentCompanies } from '@/platform/storage';
 import { joinCompany } from './companies/company-changes';
+import { describeCompany } from './companies/describe-company';
 import CompanyAvatar from './companies/CompanyAvatar.vue';
 import CompanyPanel from './companies/CompanyPanel.vue';
 import ComparePanel from './companies/ComparePanel.vue';
@@ -22,7 +24,7 @@ const props = defineProps<{
   loaded: boolean;
 }>();
 
-const SORT_ORDERS = { name: 'Name', recent: 'Most recent' };
+const SORT_ORDERS = { name: t('sortName'), recent: t('sortRecent') };
 
 const query = ref('');
 const sort = useSortOrder('companies', SORT_ORDERS);
@@ -65,38 +67,46 @@ async function markDifferent([a, b]: [Company, Company]) {
 
 <template>
   <header class="head">
-    <h1>Companies</h1>
-    <span class="muted">Names linked here count as one company in every mark.</span>
+    <h1>{{ t('navCompanies') }}</h1>
+    <span class="muted">{{ t('companiesIntro') }}</span>
   </header>
 
   <div class="toolbar">
     <label class="search find">
       <AppIcon name="search" />
-      <input v-model="query" class="input" type="search" placeholder="Search companies…" aria-label="Search" />
+      <input
+        v-model="query"
+        class="input"
+        type="search"
+        :placeholder="t('companiesSearch')"
+        :aria-label="t('search')"
+      />
     </label>
     <SortSelect v-model="sort" :options="SORT_ORDERS" />
   </div>
 
   <section v-if="pairs.length" class="suggestions">
-    <h2>Possibly the same company</h2>
+    <h2>{{ t('companiesSimilar') }}</h2>
     <div v-for="pair in pairs" :key="`${pair[0].key}|${pair[1].key}`" class="pair">
       <CompanyAvatar :name="pair[0].name" small />
       <b>{{ pair[0].name }}</b>
       <span class="muted">{{ pair[0].apps.length }}</span>
-      <span class="muted">and</span>
+      <span class="muted">{{ t('and') }}</span>
       <b>{{ pair[1].name }}</b>
       <span class="muted">{{ pair[1].apps.length }}</span>
       <span class="push">
-        <button class="btn sm" type="button" @click="comparing = pair">Compare</button>
-        <button class="btn sm primary" type="button" @click="join(pair)"><AppIcon name="merge" />Same company</button>
-        <button class="btn sm quiet" type="button" @click="markDifferent(pair)">Different</button>
+        <button class="btn sm" type="button" @click="comparing = pair">{{ t('compare') }}</button>
+        <button class="btn sm primary" type="button" @click="join(pair)">
+          <AppIcon name="merge" />{{ t('sameCompany') }}
+        </button>
+        <button class="btn sm quiet" type="button" @click="markDifferent(pair)">{{ t('differentCompanies') }}</button>
       </span>
     </div>
   </section>
 
-  <p v-if="focusKey && loaded && !selected" class="banner">This company no longer exists.</p>
-  <p v-if="companies.length === 0" class="empty muted">No companies yet: they come from your applications.</p>
-  <p v-else-if="shown.length === 0" class="empty muted">No company matches “{{ query.trim() }}”.</p>
+  <p v-if="focusKey && loaded && !selected" class="banner">{{ t('companyGone') }}</p>
+  <p v-if="companies.length === 0" class="empty muted">{{ t('companiesEmpty') }}</p>
+  <p v-else-if="shown.length === 0" class="empty muted">{{ t('companiesNoMatch', query.trim()) }}</p>
 
   <div class="cards">
     <button
@@ -112,12 +122,14 @@ async function markDifferent([a, b]: [Company, Company]) {
         <div class="names">
           <b>{{ company.name }}</b>
           <span v-if="company.names.length > 1" class="aka">
-            also
             {{
-              company.names
-                .slice(1)
-                .map((n) => n.name)
-                .join(', ')
+              t(
+                'alsoNamed',
+                company.names
+                  .slice(1)
+                  .map((n) => n.name)
+                  .join(', '),
+              )
             }}
           </span>
         </div>
@@ -125,7 +137,7 @@ async function markDifferent([a, b]: [Company, Company]) {
       </div>
       <div class="statuses">
         <span v-for="status in statuses(company)" :key="status" class="st" :class="`st-${status}`">
-          {{ STATUS_LABELS[status] }}
+          {{ statusLabel(status) }}
         </span>
       </div>
     </button>

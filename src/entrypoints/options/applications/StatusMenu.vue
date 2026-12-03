@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { STATUS_LABELS } from '@/lib/matching/describe';
+import { statusLabel } from '@/components/match-text';
 import { STATUSES, type Status } from '@/lib/matching/types';
 import PopMenu from '../ui/PopMenu.vue';
+import { t } from '@/platform/i18n';
 
 defineProps<{ status: Status }>();
 const emit = defineEmits<{ change: [status: Status] }>();
@@ -10,8 +11,8 @@ const emit = defineEmits<{ change: [status: Status] }>();
 <template>
   <PopMenu>
     <template #trigger="{ toggle }">
-      <button class="st" :class="`st-${status}`" type="button" title="Change the status" @click.stop="toggle">
-        {{ STATUS_LABELS[status] }}
+      <button class="st" :class="`st-${status}`" type="button" :title="t('changeStatus')" @click.stop="toggle">
+        {{ statusLabel(status) }}
       </button>
     </template>
     <button
@@ -22,7 +23,7 @@ const emit = defineEmits<{ change: [status: Status] }>();
       role="menuitem"
       @click="option !== status && emit('change', option)"
     >
-      <span class="st" :class="`st-${option}`">{{ STATUS_LABELS[option] }}</span>
+      <span class="st" :class="`st-${option}`">{{ statusLabel(option) }} </span>
     </button>
   </PopMenu>
 </template>

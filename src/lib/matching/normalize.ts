@@ -1,3 +1,5 @@
+import { VOCABULARY } from '../vocabulary/languages';
+
 const SPECIAL_CHARS: Record<string, string> = {
   ł: 'l',
   ø: 'o',
@@ -21,84 +23,13 @@ function tokenize(text: string): string[] {
   return text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
 
-const phrase = (s: string) => s.split(' ');
 const longestFirst = (a: string[], b: string[]) => b.length - a.length;
 
 /** Long, unambiguous legal forms, removed anywhere in the name. */
-const LEGAL_ANYWHERE: string[][] = [
-  'spolka z ograniczona odpowiedzialnoscia',
-  'prosta spolka akcyjna',
-  'spolka komandytowo akcyjna',
-  'spolka akcyjna',
-  'spolka komandytowa',
-  'spolka jawna',
-  'spolka partnerska',
-  'spolka cywilna',
-  'spolka z o o',
-  'spolka z oo',
-  'sp z o o',
-  'sp z oo',
-  'sp zo o',
-  'sp zoo',
-  'spzoo',
-  's k a',
-  'sp k',
-  'sp j',
-  'sp p',
-  'w organizacji',
-  'w likwidacji',
-  'oddzial w polsce',
-]
-  .map(phrase)
-  .sort(longestFirst);
+const LEGAL_ANYWHERE = VOCABULARY.legalForms.map((form) => tokenize(fold(form))).sort(longestFirst);
 
 /** Short legal forms, removed only from the end of the name, repeatedly ("GmbH & Co. KG"). */
-const LEGAL_TAIL: string[][] = [
-  'sa',
-  's a',
-  'ska',
-  'spk',
-  'psa',
-  'p s a',
-  'sp',
-  'sc',
-  's c',
-  'ltd',
-  'limited',
-  'gmbh',
-  'mbh',
-  'inc',
-  'llc',
-  'llp',
-  'lp',
-  'plc',
-  'corp',
-  'corporation',
-  'co',
-  'ag',
-  'kg',
-  'se',
-  'bv',
-  'b v',
-  'nv',
-  'n v',
-  'sro',
-  's r o',
-  'srl',
-  's r l',
-  'sarl',
-  'sas',
-  'spa',
-  's p a',
-  'oy',
-  'ab',
-  'as',
-  'aps',
-  'pte',
-  'pty',
-]
-  .map(phrase)
-  .sort(longestFirst);
+const LEGAL_TAIL = VOCABULARY.legalFormsAtEnd.map((form) => tokenize(fold(form))).sort(longestFirst);
 
 function startsWithAt(tokens: string[], at: number, words: string[]): boolean {
   if (at + words.length > tokens.length) return false;
@@ -153,7 +84,7 @@ const GENDER_WORD = '(?:[kmfdnxwh*]|div|inna|inne|she|he|they|her|him|them)';
 const GENDER_PAREN = new RegExp(`\\(\\s*${GENDER_WORD}(?:\\s*[/|,\\\\]\\s*${GENDER_WORD})+\\s*\\)`, 'gu');
 /** "k/m/x", "m/f/d" without parentheses. Single letters only, so that "UX/UI" stays. */
 const GENDER_BARE = /(^|[^\p{L}\p{N}])[kmfdnxw*](?:\s*\/\s*[kmfdnxw*]){1,3}(?=$|[^\p{L}\p{N}])/gu;
-const GENDER_PHRASES = /\((?:all genders|any gender|wszystkie plcie)\)/gu;
+const GENDER_PHRASES = new RegExp(`\\((?:${VOCABULARY.allGenders.map(fold).join('|')})\\)`, 'gu');
 
 /** Technologies that would collapse into a single letter once punctuation is removed. */
 function replaceTech(text: string): string {

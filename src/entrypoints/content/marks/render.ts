@@ -1,6 +1,7 @@
 import baseCss from '@/assets/style.css?inline';
+import { matchHeadline } from '@/components/match-text';
 import { UI_ATTR } from '@/lib/extract/dom';
-import { MATCH_SYMBOLS, summarizeMatch } from '@/lib/matching/describe';
+import { MATCH_SYMBOLS } from '@/lib/matching/describe';
 import type { MatchResult } from '@/lib/matching/types';
 import { el } from '../elements';
 import { actionButtons, isSettled, matchTitle, openApplication, type OfferActions } from '../offer-actions';
@@ -48,7 +49,7 @@ a.ribbon:hover b, button.ribbon:hover b { text-decoration: underline; }
 `;
 
 function ribbon(result: MatchResult): { node: HTMLElement; noReply: number | null } {
-  const { main, sub, noReply } = summarizeMatch(result);
+  const { main, sub, noReply } = matchHeadline(result);
   const { title, opensApplication } = matchTitle(result, noReply);
   const { best } = result;
   let node: HTMLElement;

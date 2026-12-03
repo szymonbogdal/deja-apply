@@ -3,6 +3,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { areSimilar, type Company } from '@/lib/companies/companies';
 import { fold, normalizeCompany } from '@/lib/matching/normalize';
+import { t, tn } from '@/platform/i18n';
+import { MessageText } from '../ui/message-text';
 
 const props = defineProps<{ company: Company; companies: Company[] }>();
 const emit = defineEmits<{ merge: [name: string]; cancel: [] }>();
@@ -22,11 +24,9 @@ const root = ref<HTMLElement | null>(null);
 const input = ref<HTMLInputElement | null>(null);
 const listId = `combo-${Math.random().toString(36).slice(2)}`;
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
-
 function option(company: Company, group: string): Option {
   const others = company.names.slice(1).map((n) => n.name);
-  const meta = [plural(company.apps.length, 'application'), others.length ? `also ${others.join(', ')}` : '']
+  const meta = [tn('applicationCount', company.apps.length), others.length ? t('alsoNamed', others.join(', ')) : '']
     .filter(Boolean)
     .join(' · ');
   return { id: company.key, group, name: company.name, meta };
@@ -39,16 +39,16 @@ const options = computed<Option[]>(() => {
   if (!q) {
     const similar = others.filter((c) => areSimilar(c, props.company));
     return [
-      ...similar.map((c) => option(c, 'Similar names')),
-      ...others.filter((c) => !similar.includes(c)).map((c) => option(c, 'All companies')),
+      ...similar.map((c) => option(c, t('comboSimilar'))),
+      ...others.filter((c) => !similar.includes(c)).map((c) => option(c, t('comboAll'))),
     ];
   }
   const matches = others.filter((c) => c.names.some((n) => fold(n.name).includes(q)));
-  const list = matches.map((c) => option(c, 'Matches'));
+  const list = matches.map((c) => option(c, t('comboMatches')));
   const key = normalizeCompany(text);
   const known = props.companies.some((c) => c.names.some((n) => n.key === key));
   if (key && !known)
-    list.push({ id: `new:${key}`, group: 'New name', name: text, meta: 'no applications yet', fresh: true });
+    list.push({ id: `new:${key}`, group: t('comboNewName'), name: text, meta: t('comboNoApplications'), fresh: true });
   return list;
 });
 
@@ -98,18 +98,15 @@ onMounted(() => {
 <template>
   <div ref="root" class="combo">
     <div v-if="picked" class="confirm">
-      <p>
-        Treat <b>{{ picked }}</b> and <b>{{ company.name }}</b> as one company? Offers under either name get marked as
-        the same company.
-      </p>
+      <p><MessageText message="comboConfirm" :values="[picked, company.name]" /></p>
       <button class="btn sm primary" type="button" @click="emit('merge', picked)">
-        <AppIcon name="merge" />Same company
+        <AppIcon name="merge" />{{ t('sameCompany') }}
       </button>
-      <button class="btn sm" type="button" @click="back">Back</button>
+      <button class="btn sm" type="button" @click="back">{{ t('back') }}</button>
     </div>
     <template v-else>
       <label class="muted" :for="`${listId}-input`">
-        Another name of <b>{{ company.name }}</b>: a recruitment agency, or the name used on another job board
+        <MessageText message="comboLabel" :values="[company.name]" />
       </label>
       <label class="search">
         <AppIcon name="search" />
@@ -118,7 +115,7 @@ onMounted(() => {
           ref="input"
           v-model="query"
           class="input"
-          :placeholder="`Search ${companies.length - 1} companies or type a new name`"
+          :placeholder="tn('comboPlaceholder', companies.length - 1)"
           autocomplete="off"
           role="combobox"
           aria-expanded="true"
@@ -139,7 +136,7 @@ onMounted(() => {
             @mousemove="active = i"
             @click="pick(i)"
           >
-            <span v-if="item.fresh">+ Add “{{ item.name }}”</span>
+            <span v-if="item.fresh">{{ t('comboAdd', item.name) }}</span>
             <span v-else>
               {{ highlight(item.name)[0] }}<mark>{{ highlight(item.name)[1] }}</mark
               >{{ highlight(item.name)[2] }}
@@ -147,11 +144,11 @@ onMounted(() => {
             <span class="meta">{{ item.meta }}</span>
           </div>
         </template>
-        <p v-if="options.length === 0" class="muted empty">No other companies yet. Type a new name.</p>
+        <p v-if="options.length === 0" class="muted empty">{{ t('comboEmpty') }}</p>
       </div>
       <div class="foot">
-        <span class="meta">↑↓ to move, ↵ to pick, Esc to cancel</span>
-        <button class="btn sm" type="button" @click="emit('cancel')">Cancel</button>
+        <span class="meta">{{ t('comboKeys') }}</span>
+        <button class="btn sm" type="button" @click="emit('cancel')">{{ t('cancel') }}</button>
       </div>
     </template>
   </div>

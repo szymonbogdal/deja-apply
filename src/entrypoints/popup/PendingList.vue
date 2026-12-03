@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
 import type { PendingApplication, PendingDecision } from '@/lib/pending/pending';
+import { t } from '@/platform/i18n';
 import { sendToBackground } from '@/platform/messages';
 import { watchPendings } from '@/platform/session';
 
@@ -19,7 +20,7 @@ async function decide({ id }: PendingApplication, decision: PendingDecision) {
   try {
     await sendToBackground({ type: 'decidePending', id, decision });
   } catch (e) {
-    error.value = `Could not save: ${e instanceof Error ? e.message : String(e)}`;
+    error.value = t('couldNotSaveError', e instanceof Error ? e.message : String(e));
   } finally {
     busy.value = null;
   }
@@ -32,7 +33,7 @@ onUnmounted(watchPendings(() => void load()));
 <template>
   <section v-if="pendings.length" class="section">
     <h2>
-      Did you apply? <span class="count">{{ pendings.length }}</span>
+      {{ t('pendingTitle') }} <span class="count">{{ pendings.length }}</span>
     </h2>
     <ul>
       <li v-for="pending in pendings" :key="pending.id" class="pending">
@@ -45,29 +46,29 @@ onUnmounted(watchPendings(() => void load()));
           <button
             class="btn sm primary"
             type="button"
-            title="Save this offer as applied today"
+            :title="t('actionAppliedHint')"
             :disabled="busy === pending.id"
             @click="decide(pending, 'applied')"
           >
-            ✓ Applied
+            {{ t('actionApplied') }}
           </button>
           <button
             class="btn sm"
             type="button"
-            title="Save this offer as not interested, so you can skip it on other job boards too"
+            :title="t('actionNotInterestedHint')"
             :disabled="busy === pending.id"
             @click="decide(pending, 'not-interested')"
           >
-            Not interested
+            {{ t('statusNotInterested') }}
           </button>
           <button
             class="btn sm quiet dismiss"
             type="button"
-            title="Save nothing and leave the offer unmarked"
+            :title="t('pendingDismissHint')"
             :disabled="busy === pending.id"
             @click="decide(pending, 'dismiss')"
           >
-            Dismiss
+            {{ t('dismiss') }}
           </button>
         </div>
       </li>

@@ -1,5 +1,6 @@
-import { matchDetails, noReplyHint, OPEN_APPLICATION_HINT, OPEN_OFFER_HINT } from '@/lib/matching/describe';
+import { matchDetails, noReplyHint } from '@/components/match-text';
 import type { MatchResult, Status } from '@/lib/matching/types';
+import { t } from '@/platform/i18n';
 import { sendToBackground } from '@/platform/messages';
 import { actionButton } from './elements';
 
@@ -23,11 +24,12 @@ export const isSettled = (result: MatchResult | null, noReply: number | null) =>
   noReply === null && (result?.level === 'same-offer' || result?.level === 'not-interested');
 
 export function matchTitle(result: MatchResult, noReply: number | null): { title: string; opensApplication: boolean } {
-  if (noReply !== null) return { title: `${noReplyHint(noReply)}\n\n${OPEN_APPLICATION_HINT}`, opensApplication: true };
+  if (noReply !== null)
+    return { title: `${noReplyHint(noReply)}\n\n${t('openApplicationHint')}`, opensApplication: true };
   if (isSettled(result, noReply))
-    return { title: `${matchDetails(result)}\n\n${OPEN_APPLICATION_HINT}`, opensApplication: true };
+    return { title: `${matchDetails(result)}\n\n${t('openApplicationHint')}`, opensApplication: true };
   return {
-    title: `${matchDetails(result)}${result.best.url ? `\n\n${OPEN_OFFER_HINT}` : ''}`,
+    title: `${matchDetails(result)}${result.best.url ? `\n\n${t('openOfferHint')}` : ''}`,
     opensApplication: false,
   };
 }
@@ -42,30 +44,30 @@ export function actionButtons(
     const { id } = result.best;
     return [
       actionButton({
-        label: '✓ Applied again',
+        label: t('actionAppliedAgain'),
         className: 'btn sm primary',
-        title: 'Save that you applied again today; the earlier date goes to the notes',
+        title: t('actionAppliedAgainHint'),
         run: () => actions.applyAgain(id),
       }),
       actionButton({
-        label: 'Not interested',
+        label: t('statusNotInterested'),
         className: 'btn sm',
-        title: 'Mark your earlier application as not interested',
+        title: t('actionNotInterestedEarlierHint'),
         run: () => actions.setStatus(id, 'not-interested'),
       }),
     ];
   }
   return [
     actionButton({
-      label: '✓ Applied',
+      label: t('actionApplied'),
       className: 'btn sm primary',
-      title: 'Save this offer as applied today',
+      title: t('actionAppliedHint'),
       run: () => actions.save('applied'),
     }),
     actionButton({
-      label: 'Not interested',
+      label: t('statusNotInterested'),
       className: 'btn sm',
-      title: 'Mark this offer as not interested, so you can skip it on other job boards too',
+      title: t('actionNotInterestedHint'),
       run: () => actions.save('not-interested'),
     }),
   ];

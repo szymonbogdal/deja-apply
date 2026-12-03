@@ -1,4 +1,5 @@
 import { ICONS, type IconData, type IconName } from '@/components/icons';
+import { t } from '@/platform/i18n';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -62,7 +63,7 @@ export function actionButton({ label, className, title, run }: Action): HTMLButt
     } catch (error) {
       button.disabled = false;
       button.classList.add('danger');
-      button.textContent = 'Failed, try again';
+      button.textContent = t('failedTryAgain');
       button.title = error instanceof Error ? error.message : String(error);
     }
   });

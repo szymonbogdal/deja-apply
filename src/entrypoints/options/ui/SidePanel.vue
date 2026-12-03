@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
+import { t } from '@/platform/i18n';
 
 defineProps<{ label: string; wide?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
@@ -17,7 +18,7 @@ onUnmounted(() => removeEventListener('keydown', onKey));
   <aside class="panel" :class="{ wide }" role="dialog" :aria-label="label">
     <header>
       <slot name="header" />
-      <button class="ibtn close" type="button" aria-label="Close" @click="emit('close')">
+      <button class="ibtn close" type="button" :aria-label="t('close')" @click="emit('close')">
         <AppIcon name="close" />
       </button>
     </header>

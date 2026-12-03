@@ -10,6 +10,7 @@ import {
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
 import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { elementText } from '@/lib/extract/dom';
+import { t, tn } from '@/platform/i18n';
 import { sendToBackground, type PickerMode } from '@/platform/messages';
 import {
   clearDismissedMarkers,
@@ -37,34 +38,26 @@ type Step =
 type Note = NonNullable<PanelView['notes']>[number];
 
 const LIST_STEPS: { field: ListField; title: string; text: string }[] = [
-  { field: 'title', title: 'Job title', text: 'Click the job title in any offer.' },
-  { field: 'company', title: 'Company', text: 'Click the company name, or its logo, in any offer.' },
-  {
-    field: 'applied',
-    title: '“Applied” marker (optional)',
-    text: 'If the site marks offers you have applied to, click that marker on one of them. DejaApply imports those offers. Skip when there is none.',
-  },
+  { field: 'title', title: t('wizardJobTitle'), text: t('wizardListTitleStep') },
+  { field: 'company', title: t('wizardCompany'), text: t('wizardListCompanyStep') },
+  { field: 'applied', title: t('wizardMarkerOptional'), text: t('wizardListMarkerStep') },
 ];
 
 const OFFER_STEPS: { field: OfferField; title: string; text: string }[] = [
-  { field: 'title', title: 'Job title', text: 'Click the job title of this offer.' },
-  { field: 'company', title: 'Company', text: 'Click the company name, or its logo.' },
-  {
-    field: 'apply',
-    title: '“Apply” button',
-    text: 'Click the button you apply with, like “Apply” or “Send CV”. After you click it, DejaApply asks whether you applied.',
-  },
+  { field: 'title', title: t('wizardJobTitle'), text: t('wizardOfferTitleStep') },
+  { field: 'company', title: t('wizardCompany'), text: t('wizardOfferCompanyStep') },
+  { field: 'apply', title: t('applyButton'), text: t('wizardOfferApplyStep') },
 ];
 
 const SCOPES: Partial<Record<PickerMode, string>> = {
-  list: 'Offer lists · use a page that lists many offers, like search results',
-  offer: 'Offer pages · use the page of a single offer',
+  list: t('wizardScopeList'),
+  offer: t('wizardScopeOffer'),
 };
 
 const AUTO_CLOSE_MS = 3000;
 
-const LIST_HINT = '↑ ↓ widen or narrow the outline · click something highlighted to leave it out · Esc cancels';
-const OFFER_HINT = '↑ ↓ widen or narrow the outline · Esc cancels';
+const LIST_HINT = t('wizardListKeys');
+const OFFER_HINT = t('wizardOfferKeys');
 
 function offerDomain(urls: (string | undefined)[], domain: string, config: PortalConfig): string | null {
   const counts = new Map<string, number>();
@@ -123,7 +116,7 @@ export class SitePicker {
       this.foundMarker = await this.findMarker(this.list);
       if (this.foundMarker) this.list.proposeMarker(this.foundMarker);
     } catch (error) {
-      this.fail('Could not start', error);
+      this.fail(t('wizardCouldNotStart'), error);
       return;
     }
     this.go(this.list.offers().length > 0 ? { name: 'list' } : { name: 'list-pick', field: 'title' });
@@ -209,7 +202,7 @@ export class SitePicker {
     const { step } = this;
     switch (step.name) {
       case 'loading':
-        return { title: 'Looking for offers…', actions: [] };
+        return { title: t('wizardLooking'), actions: [] };
       case 'list':
         return this.listView();
       case 'list-pick':
@@ -220,9 +213,9 @@ export class SitePicker {
         return this.offerPickView(step.field);
       case 'no-list':
         return {
-          title: '“Applied” marker',
-          text: 'No offers found on this page. Open a list of offers on this site and pick the marker there.',
-          actions: [{ label: 'Close', primary: true, run: () => this.close() }],
+          title: t('appliedMarker'),
+          text: t('wizardNoList'),
+          actions: [{ label: t('close'), primary: true, run: () => this.close() }],
         };
       case 'saved':
         return this.savedView(step.list, step.otherDomain);
@@ -233,7 +226,7 @@ export class SitePicker {
     return this.domain in BUILTIN_PORTALS
       ? [
           {
-            text: 'Your version replaces the built-in one; the options tell you when the built-in one changes.',
+            text: t('wizardBuiltInNote'),
             tone: 'warn',
           },
         ]
@@ -250,25 +243,25 @@ export class SitePicker {
       applied: list.read('applied'),
     });
     const notes: Note[] = [];
-    if (list.confidence === 'low') notes.push({ text: 'Not sure this is the list of offers: check it.', tone: 'warn' });
-    if (!list.read('company').length) notes.push({ text: 'No company name found: pick it by hand.', tone: 'warn' });
+    if (list.confidence === 'low') notes.push({ text: t('wizardLowConfidence'), tone: 'warn' });
+    if (!list.read('company').length) notes.push({ text: t('wizardNoCompany'), tone: 'warn' });
     const marker = this.foundMarker !== null && list.entry()?.applied === this.foundMarker;
     if (marker) {
       const count = list.read('applied').length;
       notes.push({
-        text: `Found the “Applied” marker on ${count === 1 ? '1 offer' : `${count} offers`}. DejaApply imports them.`,
+        text: tn('wizardMarkerFound', count),
         tone: 'ok',
       });
     }
     return {
-      title: 'Offers on this page',
-      text: `Found ${offers.length} offers. Check that the highlighted titles and companies are right.`,
+      title: t('wizardListViewTitle'),
+      text: tn('wizardListViewText', offers.length),
       notes: [...notes, ...this.builtInNote()],
       legend,
       offers,
       actions: [
-        { label: 'Looks right, save', primary: true, disabled: !list.entry(), run: () => void this.save() },
-        { label: 'Fix manually', run: () => this.go({ name: 'list-pick', field: 'title' }) },
+        { label: t('wizardLooksRight'), primary: true, disabled: !list.entry(), run: () => void this.save() },
+        { label: t('wizardFixManually'), run: () => this.go({ name: 'list-pick', field: 'title' }) },
       ],
     };
   }
@@ -284,25 +277,23 @@ export class SitePicker {
     const next = LIST_STEPS[index + 1];
     const forward: PanelAction = next
       ? {
-          label: 'Next',
+          label: t('next'),
           primary: true,
           disabled: field !== 'applied' && !read.length,
           run: () => this.go({ name: 'list-pick', field: next.field }),
         }
-      : { label: read.length ? 'Next' : 'Skip', primary: true, run: () => this.go({ name: 'list' }) };
+      : { label: read.length ? t('next') : t('skip'), primary: true, run: () => this.go({ name: 'list' }) };
     const previous = LIST_STEPS[index - 1];
     return {
       title: `${index + 1}/${LIST_STEPS.length} · ${title}`,
-      text: found
-        ? 'The highlighted markers are what DejaApply imports. Click one only if it is not that marker.'
-        : text,
-      notes: cards.length ? [{ text: `Found in ${read.length} of ${cards.length} offers.`, tone: 'ok' }] : [],
+      text: found ? t('wizardMarkersHighlighted') : text,
+      notes: cards.length ? [{ text: tn('wizardFoundIn', cards.length, read.length), tone: 'ok' }] : [],
       legend,
       offers: field === 'applied' ? undefined : list.offers(),
       hint: LIST_HINT,
       actions: [
         {
-          label: 'Back',
+          label: t('back'),
           run: () => this.go(previous ? { name: 'list-pick', field: previous.field } : { name: 'list' }),
           disabled: !previous && !list.offers().length,
         },
@@ -317,22 +308,18 @@ export class SitePicker {
     const cards = list.cardElements();
     const { proposal } = this.marker!;
     const proposed = proposal !== null && list.entry()?.applied === proposal;
-    let text = 'Click the marker the site shows on the offers you have applied to.';
-    if (proposed) {
-      text =
-        'DejaApply found this marker on the highlighted offers. Save it if it marks the offers you have applied to, or click the right one.';
-    } else if (read.length) {
-      text = 'The highlighted markers are what DejaApply imports. Click one only if it is not that marker.';
-    }
+    let text = t('wizardMarkerStep');
+    if (proposed) text = t('wizardMarkerProposed');
+    else if (read.length) text = t('wizardMarkersHighlighted');
     return {
-      title: '“Applied” marker',
+      title: t('appliedMarker'),
       text,
-      notes: read.length ? [{ text: `Found in ${read.length} of ${cards.length} offers.`, tone: 'ok' }] : [],
+      notes: read.length ? [{ text: tn('wizardFoundIn', cards.length, read.length), tone: 'ok' }] : [],
       legend: this.highlight({ card: cards, applied: read }),
       hint: LIST_HINT,
       actions: [
-        { label: 'Save', primary: true, disabled: !read.length, run: () => void this.save() },
-        ...(proposed ? [{ label: 'Not this', run: () => void this.dismiss(proposal) }] : []),
+        { label: t('save'), primary: true, disabled: !read.length, run: () => void this.save() },
+        ...(proposed ? [{ label: t('wizardNotThis'), run: () => void this.dismiss(proposal) }] : []),
       ],
     };
   }
@@ -342,7 +329,7 @@ export class SitePicker {
       await dismissMarker(this.domain, proposal);
       this.close();
     } catch (error) {
-      this.fail('Could not save your choice', error);
+      this.fail(t('wizardCouldNotSaveChoice'), error);
     }
   }
 
@@ -352,19 +339,19 @@ export class SitePicker {
     const apply = draft.read('apply');
     const legend = this.highlight({ title: draft.read('title'), company: draft.read('company'), apply });
     const notes: Note[] = apply.length
-      ? [{ text: 'DejaApply asks whether you applied after you click the highlighted “Apply” button.', tone: 'ok' }]
-      : [{ text: 'No “Apply” button found: pick it.', tone: 'warn' }];
+      ? [{ text: t('wizardApplyFound'), tone: 'ok' }]
+      : [{ text: t('wizardNoApply'), tone: 'warn' }];
     return {
-      title: 'This offer',
-      text: 'Check the highlighted title, company and “Apply” button.',
+      title: t('wizardOfferViewTitle'),
+      text: t('wizardOfferViewText'),
       notes: [...notes, ...this.builtInNote()],
       legend,
       offers: offer ? [offer] : [],
       actions: [
         apply.length
-          ? { label: 'Looks right, save', primary: true, disabled: !draft.entry(), run: () => void this.save() }
-          : { label: 'Pick the button', primary: true, run: () => this.go({ name: 'offer-pick', field: 'apply' }) },
-        { label: 'Fix manually', run: () => this.go({ name: 'offer-pick', field: 'title' }) },
+          ? { label: t('wizardLooksRight'), primary: true, disabled: !draft.entry(), run: () => void this.save() }
+          : { label: t('wizardPickButton'), primary: true, run: () => this.go({ name: 'offer-pick', field: 'apply' }) },
+        { label: t('wizardFixManually'), run: () => this.go({ name: 'offer-pick', field: 'title' }) },
       ],
     };
   }
@@ -385,12 +372,12 @@ export class SitePicker {
       hint: OFFER_HINT,
       actions: [
         {
-          label: 'Back',
+          label: t('back'),
           run: () => this.go(previous ? { name: 'offer-pick', field: previous.field } : { name: 'offer' }),
           disabled: !previous && !draft.offer(),
         },
         {
-          label: 'Next',
+          label: t('next'),
           primary: true,
           disabled: !read.length,
           run: () => this.go(next ? { name: 'offer-pick', field: next.field } : { name: 'offer' }),
@@ -401,31 +388,34 @@ export class SitePicker {
 
   private offerPickNotes(field: OfferField, read: Element[]): Note[] {
     if (field !== 'apply') {
-      if (read.length) return [{ text: `Reads “${elementText(read[0])}”.`, tone: 'ok' }];
+      if (read.length) return [{ text: t('wizardReads', elementText(read[0])), tone: 'ok' }];
       const described = this.offer!.described?.[field];
-      return described ? [{ text: `The page describes it as “${described}”.`, tone: 'ok' }] : [];
+      return described ? [{ text: t('wizardDescribed', described), tone: 'ok' }] : [];
     }
-    if (read.length)
-      return [{ text: `Found ${read.length === 1 ? '1 copy' : `${read.length} copies`} on this page.`, tone: 'ok' }];
-    return [{ text: 'No such button here, like on an expired offer? Open another offer of this site.', tone: 'warn' }];
+    if (read.length) return [{ text: tn('wizardCopies', read.length), tone: 'ok' }];
+    return [{ text: t('wizardNoButton'), tone: 'warn' }];
   }
 
   private savedView(list: boolean, otherDomain: string | null): PanelView {
     this.highlight({});
     return {
-      title: 'Saved',
+      title: t('wizardSaved'),
       text: this.marker
-        ? `DejaApply now saves the offers that ${this.domain} marks as applied.`
-        : `${list ? 'Offers on the lists' : 'Offer pages'} of ${this.domain} get marked now.`,
-      notes: otherDomain
-        ? [{ text: `The offers of this list open on ${otherDomain}. Mark them there too?`, tone: 'warn' }]
-        : [],
+        ? t('wizardSavedMarker', this.domain)
+        : list
+          ? t('wizardSavedList', this.domain)
+          : t('wizardSavedOffer', this.domain),
+      notes: otherDomain ? [{ text: t('wizardOtherDomain', otherDomain), tone: 'warn' }] : [],
       actions: otherDomain
         ? [
-            { label: `Add ${otherDomain}`, primary: true, run: () => void this.addDomain(list, otherDomain) },
-            { label: 'Close', run: () => this.close() },
+            {
+              label: t('wizardAddDomain', otherDomain),
+              primary: true,
+              run: () => void this.addDomain(list, otherDomain),
+            },
+            { label: t('close'), run: () => this.close() },
           ]
-        : [{ label: 'Close', primary: true, run: () => this.close() }],
+        : [{ label: t('close'), primary: true, run: () => this.close() }],
     };
   }
 
@@ -453,7 +443,7 @@ export class SitePicker {
       this.go({ name: 'saved', list: listMode, otherDomain });
       if (!otherDomain) this.closeSoon();
     } catch (error) {
-      this.fail('Could not save', error);
+      this.fail(t('couldNotSave'), error);
     }
   }
 
@@ -478,13 +468,13 @@ export class SitePicker {
       this.go({ name: 'saved', list, otherDomain: null });
       this.notes = [
         granted
-          ? { text: `Added ${domain}.`, tone: 'ok' }
-          : { text: `Added ${domain}. Allow access to it in the DejaApply tab that has just opened.`, tone: 'warn' },
+          ? { text: t('wizardDomainAdded', domain), tone: 'ok' }
+          : { text: t('wizardDomainAddedAllow', domain), tone: 'warn' },
       ];
       this.render();
       if (granted) this.closeSoon();
     } catch (error) {
-      this.fail(`Could not add ${domain}`, error);
+      this.fail(t('wizardCouldNotAdd', domain), error);
     }
   }
 }

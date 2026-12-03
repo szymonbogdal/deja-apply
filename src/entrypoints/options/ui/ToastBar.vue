@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
+import { t } from '@/platform/i18n';
 import { closeToast, toast, undoToast } from '../toast';
 </script>
 
 <template>
   <div v-if="toast" :key="toast.id" class="toast" :class="{ error: toast.error }" role="status">
     <span>{{ toast.text }}</span>
-    <button v-if="toast.undo" class="btn sm" type="button" @click="undoToast">Undo</button>
-    <button class="ibtn" type="button" aria-label="Close" @click="closeToast"><AppIcon name="close" /></button>
+    <button v-if="toast.undo" class="btn sm" type="button" @click="undoToast">{{ t('undo') }}</button>
+    <button class="ibtn" type="button" :aria-label="t('close')" @click="closeToast"><AppIcon name="close" /></button>
   </div>
 </template>
 
