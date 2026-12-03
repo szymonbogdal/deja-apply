@@ -6,6 +6,7 @@ import { restoreApplications, updateApplication, type ApplicationInput } from '@
 import { formatAppliedDate } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
 import { changeStatus, removeApplication, siteOf } from './application-changes';
+import ApplicationFields, { type ApplicationDraft } from './ApplicationFields.vue';
 import CompanyApplications from './CompanyApplications.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
 import CompanyNames from './CompanyNames.vue';
@@ -18,9 +19,7 @@ import { run } from './toast';
 const props = defineProps<{ app: Application; company?: Company; companies: Company[]; addingName: boolean }>();
 const emit = defineEmits<{ close: []; open: [id: string] }>();
 
-type Draft = Record<'company' | 'title' | 'appliedAt' | 'salary' | 'notes' | 'urls', string>;
-
-const toDraft = (app: Application): Draft => ({
+const toDraft = (app: Application): ApplicationDraft => ({
   company: app.company,
   title: app.title,
   appliedAt: app.appliedAt,
@@ -29,7 +28,7 @@ const toDraft = (app: Application): Draft => ({
   urls: app.urls.join('\n'),
 });
 
-const draft = ref<Draft>(toDraft(props.app));
+const draft = ref<ApplicationDraft>(toDraft(props.app));
 const editingLinks = ref(false);
 const combo = ref(props.addingName);
 
@@ -110,20 +109,7 @@ async function remove() {
     </p>
 
     <form id="application-form" class="form" @submit.prevent="save">
-      <label class="field"><span>Company</span><input v-model="draft.company" class="input" required /></label>
-      <label class="field"><span>Job title</span><input v-model="draft.title" class="input" required /></label>
-      <div class="pair">
-        <label class="field">
-          <span>Applied on</span><input v-model="draft.appliedAt" class="input" type="date" required />
-        </label>
-        <label class="field">
-          <span>Salary</span><input v-model="draft.salary" class="input" placeholder="e.g. 20k PLN B2B" />
-        </label>
-      </div>
-      <label class="field">
-        <span>Notes</span>
-        <textarea v-model="draft.notes" class="input" rows="3" placeholder="Recruiter, next steps, impressions…" />
-      </label>
+      <ApplicationFields v-model="draft" />
       <div class="field">
         <span>
           Offer links
@@ -192,12 +178,6 @@ h2 {
 .form {
   display: grid;
   gap: 12px;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
 }
 
 .field > span {
