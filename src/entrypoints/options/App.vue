@@ -4,6 +4,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import type { IconName } from '@/components/icons';
 import { listPortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
+import { formatDay, t } from '@/platform/i18n';
 import { loadLastExport } from '@/platform/storage';
 import ApplicationsView from './ApplicationsView.vue';
 import BackupView from './BackupView.vue';
@@ -14,10 +15,10 @@ import ToastBar from './ui/ToastBar.vue';
 import WelcomePage from './WelcomePage.vue';
 
 const VIEWS = {
-  applications: { label: 'Applications', icon: 'list' },
-  companies: { label: 'Companies', icon: 'building' },
-  sites: { label: 'Sites', icon: 'globe' },
-  backup: { label: 'Backup', icon: 'box' },
+  applications: { label: t('navApplications'), icon: 'list' },
+  companies: { label: t('navCompanies'), icon: 'building' },
+  sites: { label: t('navSites'), icon: 'globe' },
+  backup: { label: t('navBackup'), icon: 'box' },
 } satisfies Record<string, { label: string; icon: IconName }>;
 
 type View = keyof typeof VIEWS | 'welcome';
@@ -69,9 +70,8 @@ const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
       </a>
       <div class="grow"></div>
       <div class="foot">
-        Data stays in this browser. Last backup:
-        {{ lastExport ? new Date(lastExport).toLocaleDateString('en-GB') : 'never' }}.
-        <a href="#backup">Export now</a>
+        {{ t('navFooter', lastExport ? formatDay(lastExport) : t('never')) }}
+        <a href="#backup">{{ t('exportNow') }}</a>
       </div>
     </nav>
 

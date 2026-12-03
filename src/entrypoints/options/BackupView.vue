@@ -3,11 +3,13 @@ import { ref, shallowRef } from 'vue';
 import { isDisabled, planPortalImport, type LocalPortals, type PortalImport } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
 import { today } from '@/lib/dates';
-import { exportBackup, importBackup, parseBackup, type Backup } from '@/lib/db/backup';
+import { BackupError, exportBackup, importBackup, parseBackup, type Backup } from '@/lib/db/backup';
+import { formatDay, t, tn } from '@/platform/i18n';
 import { requestHostAccess } from '@/platform/permissions';
 import { saveLastExport, saveLocalPortals } from '@/platform/storage';
 import { db } from './data';
 import { errorText, run, showToast } from './toast';
+import { MessageText } from './ui/message-text';
 
 const props = defineProps<{
   portals: LocalPortals;
@@ -32,9 +34,21 @@ const dragging = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 
 function siteLabel({ entry, kind }: PortalImport): string {
-  if (kind === 'new') return 'new site';
-  if (kind === 'replaces-yours') return 'replaces your config';
-  return isDisabled(entry) ? 'disables the built-in site' : 'replaces the built-in config';
+  if (kind === 'new') return t('importNewSite');
+  if (kind === 'replaces-yours') return t('importReplacesYours');
+  return isDisabled(entry) ? t('importDisablesBuiltIn') : t('importReplacesBuiltIn');
+}
+
+function backupErrorText(error: unknown): string {
+  if (!(error instanceof BackupError)) return errorText(error);
+  switch (error.problem) {
+    case 'not-backup':
+      return t('backupNotBackup');
+    case 'unsupported-version':
+      return t('backupUnsupportedVersion', String(error.version));
+    case 'no-applications':
+      return t('backupNoApplications');
+  }
 }
 
 function download(fileName: string, content: string) {
@@ -52,7 +66,7 @@ const exportFile = () =>
     download(`deja-apply-${today()}.json`, JSON.stringify(backup, null, 2));
     await saveLastExport(backup.exportedAt);
     emit('exported');
-    return `Exported ${backup.applications.length} applications and ${backup.companyAliases.length} other company names.`;
+    return tn('exported', backup.applications.length, backup.companyAliases.length);
   });
 
 async function readFile(file: File | undefined) {
@@ -64,7 +78,7 @@ async function readFile(file: File | undefined) {
     pending.value = { fileName: file.name, backup, warnings, sites };
     selectedSites.value = sites.filter((site) => site.kind === 'new').map((site) => site.domain);
   } catch (error) {
-    showToast(`Cannot read ${file.name}: ${errorText(error)}`, { error: true });
+    showToast(t('cannotReadFile', file.name, backupErrorText(error)), { error: true });
   }
 }
 
@@ -108,9 +122,9 @@ async function importFile() {
       });
     }
     const notes = [
-      `Imported ${result.added} new and ${result.updated} updated applications, ${result.aliases} other company names.`,
-      chosen.length > 0 ? `${chosen.length} site configs imported.` : '',
-      (await granted) ? '' : 'Without access to the new sites they get no marks: allow it on the Sites page.',
+      tn('imported', result.added + result.updated, result.added, result.updated, result.aliases),
+      chosen.length > 0 ? tn('importedSites', chosen.length) : '',
+      (await granted) ? '' : t('importNoAccess'),
     ];
     return notes.filter(Boolean).join(' ');
   });
@@ -119,36 +133,37 @@ async function importFile() {
 </script>
 
 <template>
-  <header class="head"><h1>Backup</h1></header>
+  <header class="head">
+    <h1>{{ t('navBackup') }}</h1>
+  </header>
   <div class="grid">
     <section class="card">
-      <h2>Export</h2>
-      <p class="muted">
-        Your data is only in this browser and is lost when you remove the extension. Keep a copy, e.g. in a cloud
-        folder.
-      </p>
+      <h2>{{ t('export') }}</h2>
+      <p class="muted">{{ t('exportIntro') }}</p>
       <p>
-        <b>{{ applications }}</b> applications · <b>{{ aliases }}</b> other company names ·
-        <b>{{ Object.keys(portals).length }}</b> site configs
+        <MessageText message="backupApplications" :count="applications" /> ·
+        <MessageText message="backupAliases" :count="aliases" /> ·
+        <MessageText message="backupSites" :count="Object.keys(portals).length" />
       </p>
-      <div><button class="btn primary" type="button" @click="exportFile">Export backup</button></div>
-      <p class="meta">Last export: {{ lastExport ? new Date(lastExport).toLocaleDateString('en-GB') : 'never' }}</p>
+      <div>
+        <button class="btn primary" type="button" @click="exportFile">{{ t('exportBackup') }}</button>
+      </div>
+      <p class="meta">{{ t('lastExport', lastExport ? formatDay(lastExport) : t('never')) }}</p>
     </section>
 
     <section class="card">
-      <h2>Import</h2>
+      <h2>{{ t('import') }}</h2>
       <template v-if="pending">
         <p>
           <b>{{ pending.fileName }}</b>
           <span v-if="pending.backup.exportedAt" class="muted">
-            · exported {{ pending.backup.exportedAt.slice(0, 10) }}</span
+            · {{ t('exportedOn', formatDay(pending.backup.exportedAt)) }}</span
           >
           <br />
-          {{ pending.backup.applications.length }} applications, {{ pending.backup.companyAliases.length }} other
-          company names
+          {{ tn('backupContents', pending.backup.applications.length, pending.backup.companyAliases.length) }}
         </p>
         <details v-if="pending.warnings.length" class="warn">
-          <summary>{{ pending.warnings.length }} problems found; those records are fixed or skipped</summary>
+          <summary>{{ tn('backupProblems', pending.warnings.length) }}</summary>
           <ul>
             <li v-for="warning in pending.warnings" :key="warning">{{ warning }}</li>
           </ul>
@@ -156,21 +171,19 @@ async function importFile() {
         <label class="choice">
           <input v-model="mode" type="radio" value="merge" @change="confirmReplace = false" />
           <span
-            ><b>Merge</b><br /><span class="muted"
-              >Add what is missing; the newer version of each application wins.</span
-            ></span
+            ><b>{{ t('merge') }}</b
+            ><br /><span class="muted">{{ t('mergeHint') }}</span></span
           >
         </label>
         <label class="choice">
           <input v-model="mode" type="radio" value="replace" />
           <span
-            ><b>Replace</b><br /><span class="muted"
-              >Delete all current applications and company names first.</span
-            ></span
+            ><b>{{ t('replace') }}</b
+            ><br /><span class="muted">{{ t('replaceHint') }}</span></span
           >
         </label>
         <fieldset v-if="pending.sites.length" class="sites">
-          <legend>Site configs from the file</legend>
+          <legend>{{ t('importSites') }}</legend>
           <label v-for="site in pending.sites" :key="site.domain">
             <input v-model="selectedSites" type="checkbox" :value="site.domain" />
             {{ site.domain }} <span class="muted">({{ siteLabel(site) }})</span>
@@ -178,13 +191,9 @@ async function importFile() {
         </fieldset>
         <div class="actions">
           <button class="btn primary" :class="{ danger: confirmReplace }" type="button" @click="importFile">
-            {{
-              confirmReplace
-                ? 'Delete current data and import'
-                : `Import ${pending.backup.applications.length} applications`
-            }}
+            {{ confirmReplace ? t('replaceConfirm') : tn('importApplications', pending.backup.applications.length) }}
           </button>
-          <button class="btn" type="button" @click="cancel">Cancel</button>
+          <button class="btn" type="button" @click="cancel">{{ t('cancel') }}</button>
         </div>
       </template>
       <template v-else>
@@ -197,11 +206,11 @@ async function importFile() {
           @dragleave="dragging = false"
           @drop.prevent="drop"
         >
-          <b>Drop a backup file here</b>
-          <span>or click to choose a .json file</span>
+          <b>{{ t('dropFile') }}</b>
+          <span>{{ t('dropFileHint') }}</span>
         </button>
         <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="pickFile" />
-        <p class="meta">Backups from the earlier test version work too.</p>
+        <p class="meta">{{ t('prototypeBackups') }}</p>
       </template>
     </section>
   </div>

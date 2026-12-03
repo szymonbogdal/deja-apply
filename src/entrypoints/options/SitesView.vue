@@ -17,6 +17,7 @@ import {
   revokeHostAccess,
   watchHostAccess,
 } from '@/platform/permissions';
+import { t, type MessageKey } from '@/platform/i18n';
 import { saveLocalPortals } from '@/platform/storage';
 import AllSitesAccess from './sites/AllSitesAccess.vue';
 import PortalEditor from './sites/PortalEditor.vue';
@@ -26,11 +27,11 @@ import SidePanel from './ui/SidePanel.vue';
 
 const props = defineProps<{ portals: LocalPortals }>();
 
-const SOURCE_LABELS: Record<PortalSource, string> = {
-  'built-in': 'Built-in',
-  modified: 'Modified',
-  custom: 'Custom',
-  disabled: 'Disabled',
+const SOURCE_LABELS: Record<PortalSource, MessageKey> = {
+  'built-in': 'sourceBuiltIn',
+  modified: 'sourceModified',
+  custom: 'sourceCustom',
+  disabled: 'sourceDisabled',
 };
 
 const rows = computed(() => listPortals(BUILTIN_PORTALS, props.portals));
@@ -64,7 +65,7 @@ function capabilities({ entry }: PortalRow): Capabilities {
   return { lists: !!list, pages: !!entry.offer, marker: list ? !!list.applied : null };
 }
 
-const RELOAD_NOTE = 'Open tabs of this site show marks after a reload.';
+const RELOAD_NOTE = t('reloadNote');
 
 async function change(portals: LocalPortals, text: string): Promise<Change> {
   const before = props.portals;
@@ -85,27 +86,27 @@ function save(domain: string, entry: PortalEntry) {
   void run(async () => {
     const saved = await change(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, entry), '');
     editing.value = undefined;
-    let text = isNew ? `Added ${domain}. ${RELOAD_NOTE}` : `Saved ${domain}. Open tabs update on their own.`;
-    if (!(await granted)) text = `Saved ${domain}, but without access to the site it gets no marks.`;
+    let text = isNew ? `${t('wizardDomainAdded', domain)} ${RELOAD_NOTE}` : t('siteSaved', domain);
+    if (!(await granted)) text = t('siteSavedNoAccess', domain);
     return { ...saved, text };
   });
 }
 
 const disable = (domain: string) =>
   run(() =>
-    change(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, { disabled: true }), `${domain} is disabled.`),
+    change(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, { disabled: true }), t('siteDisabled', domain)),
   );
 
-const enable = (domain: string) => run(() => change(withoutEntry(domain), `${domain} is enabled.`));
+const enable = (domain: string) => run(() => change(withoutEntry(domain), t('siteEnabled', domain)));
 
-const useBuiltIn = (domain: string) => run(() => change(withoutEntry(domain), `${domain} uses the built-in config.`));
+const useBuiltIn = (domain: string) => run(() => change(withoutEntry(domain), t('siteUsesBuiltIn', domain)));
 
 const keepMine = (domain: string) =>
-  run(() => change(keepLocalEntry(BUILTIN_PORTALS, props.portals, domain), `${domain} keeps your config.`));
+  run(() => change(keepLocalEntry(BUILTIN_PORTALS, props.portals, domain), t('siteKeepsYours', domain)));
 
 function remove(domain: string) {
   void run(async () => {
-    const removed = await change(withoutEntry(domain), `Removed ${domain}.`);
+    const removed = await change(withoutEntry(domain), t('siteRemoved', domain));
     if (coveredByBuiltIn(domain)) return removed;
     await revokeHostAccess(domain);
     return {
@@ -126,61 +127,61 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
 
 <template>
   <header class="head">
-    <h1>Sites</h1>
-    <button class="btn primary add" type="button" @click="editing = null">Add a site</button>
+    <h1>{{ t('navSites') }}</h1>
+    <button class="btn primary add" type="button" @click="editing = null">{{ t('addSite') }}</button>
   </header>
 
   <AllSitesAccess />
 
   <div class="table">
     <div class="line head-line">
-      <span>Site</span>
-      <span>Offer lists</span>
-      <span>Offer pages</span>
-      <span>“Applied” marker</span>
+      <span>{{ t('site') }}</span>
+      <span>{{ t('checkLists') }}</span>
+      <span>{{ t('checkOffers') }}</span>
+      <span>{{ t('appliedMarker') }}</span>
       <span></span>
     </div>
     <div v-for="row in rows" :key="row.domain" class="site" :class="{ disabled: row.source === 'disabled' }">
       <div class="line">
         <span class="domain">
           <b>{{ row.domain }}</b>
-          <span class="tag">{{ SOURCE_LABELS[row.source] }}</span>
+          <span class="tag">{{ t(SOURCE_LABELS[row.source]) }}</span>
         </span>
         <template v-if="row.source === 'disabled'">
-          <span class="cap off"><i></i>Disabled</span>
+          <span class="cap off"><i></i>{{ t('sourceDisabled') }}</span>
           <span></span>
           <span></span>
         </template>
         <template v-else>
           <span class="cap" :class="{ off: !capabilities(row).lists }">
-            <i></i>{{ capabilities(row).lists ? 'Marked' : 'Not set up' }}
+            <i></i>{{ capabilities(row).lists ? t('capMarked') : t('siteNotSetUp') }}
           </span>
           <span class="cap" :class="{ off: !capabilities(row).pages }">
-            <i></i>{{ capabilities(row).pages ? 'Read' : 'Not set up' }}
+            <i></i>{{ capabilities(row).pages ? t('capRead') : t('siteNotSetUp') }}
           </span>
           <span v-if="capabilities(row).marker === null" class="muted">—</span>
           <span v-else class="cap" :class="{ off: !capabilities(row).marker }">
-            <i></i>{{ capabilities(row).marker ? 'Saved on its own' : 'Not set up' }}
+            <i></i>{{ capabilities(row).marker ? t('capSaved') : t('siteNotSetUp') }}
           </span>
         </template>
         <PopMenu>
           <template #trigger="{ toggle }">
-            <button class="ibtn" type="button" :aria-label="`Actions for ${row.domain}`" @click="toggle">
+            <button class="ibtn" type="button" :aria-label="t('siteActions', row.domain)" @click="toggle">
               <AppIcon name="more" />
             </button>
           </template>
-          <button type="button" role="menuitem" @click="openSite(row.domain)">Open the site</button>
+          <button type="button" role="menuitem" @click="openSite(row.domain)">{{ t('openSite') }}</button>
           <button v-if="row.source !== 'disabled'" type="button" role="menuitem" @click="editing = row.domain">
-            Edit config
+            {{ t('editConfig') }}
           </button>
           <button v-if="row.source === 'built-in'" type="button" role="menuitem" @click="disable(row.domain)">
-            Disable
+            {{ t('disable') }}
           </button>
           <button v-if="row.source === 'disabled'" type="button" role="menuitem" @click="enable(row.domain)">
-            Enable
+            {{ t('enable') }}
           </button>
           <button v-if="row.source === 'modified'" type="button" role="menuitem" @click="useBuiltIn(row.domain)">
-            Use built-in
+            {{ t('useBuiltIn') }}
           </button>
           <button
             v-if="row.source === 'custom'"
@@ -189,31 +190,30 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
             role="menuitem"
             @click="remove(row.domain)"
           >
-            Remove
+            {{ t('remove') }}
           </button>
         </PopMenu>
       </div>
       <div v-if="row.outdated" class="notice">
         <span class="warn">
-          The built-in config of this site has changed since you
-          {{ row.source === 'disabled' ? 'disabled' : 'edited' }} it.
+          {{ row.source === 'disabled' ? t('outdatedDisabled') : t('outdatedEdited') }}
         </span>
-        <button class="btn sm" type="button" @click="useBuiltIn(row.domain)">Use built-in</button>
+        <button class="btn sm" type="button" @click="useBuiltIn(row.domain)">{{ t('useBuiltIn') }}</button>
         <button class="btn sm quiet" type="button" @click="keepMine(row.domain)">
-          {{ row.source === 'disabled' ? 'Keep disabled' : 'Keep mine' }}
+          {{ row.source === 'disabled' ? t('keepDisabled') : t('keepMine') }}
         </button>
       </div>
       <div v-if="needsAccess(row) && access[row.domain] === false" class="notice">
-        <span class="warn">No access to this site, so it gets no marks.</span>
-        <button class="btn sm" type="button" @click="grant(row.domain)">Allow access</button>
+        <span class="warn">{{ t('siteNoAccessNote') }}</span>
+        <button class="btn sm" type="button" @click="grant(row.domain)">{{ t('allowAccess') }}</button>
       </div>
     </div>
   </div>
-  <p class="meta">Open a site and use the DejaApply menu to set up what is missing there.</p>
+  <p class="meta">{{ t('sitesHint') }}</p>
 
-  <SidePanel v-if="editing !== undefined" label="Site config" @close="editing = undefined">
+  <SidePanel v-if="editing !== undefined" :label="t('siteConfig')" @close="editing = undefined">
     <template #header>
-      <h2 class="panel-title">{{ editing === null ? 'Add a site' : editing }}</h2>
+      <h2 class="panel-title">{{ editing === null ? t('addSite') : editing }}</h2>
     </template>
     <PortalEditor
       v-if="editing === null"

@@ -9,8 +9,10 @@ import {
   revokeAllSitesAccess,
   watchHostAccess,
 } from '@/platform/permissions';
+import { t } from '@/platform/i18n';
 import { loadLocalPortals } from '@/platform/storage';
 import { errorText } from '../toast';
+import { MessageText } from '../ui/message-text';
 
 const granted = ref<boolean | null>(null);
 const error = ref('');
@@ -42,22 +44,15 @@ onUnmounted(watchHostAccess(() => void refresh()));
 
 <template>
   <section v-if="granted" class="access on">
-    <p>
-      <b>DejaApply works on all sites.</b> On a job board that is not listed, open the DejaApply menu and set up what to
-      read there. After you click “Apply”, it also asks whether you applied on the employer’s own site.
-    </p>
-    <button class="btn quiet" type="button" @click="change(false)">Turn off</button>
+    <p><MessageText message="allSitesOn" /></p>
+    <button class="btn quiet" type="button" @click="change(false)">{{ t('turnOff') }}</button>
     <p v-if="error" class="err">{{ error }}</p>
   </section>
   <section v-else-if="granted === false" class="access">
-    <p>
-      <b>Enable DejaApply on all sites.</b> After you click “Apply” on a job board, the application form often opens on
-      the employer’s own site. With access to all sites, DejaApply asks you there whether you applied, but only in tabs
-      opened from the offer, and new job boards need no further permission. Without it, it asks on the job boards it
-      knows, and the number on its icon reminds you everywhere else.
-    </p>
-    <button class="btn primary" type="button" @click="change(true)">Enable on all sites</button>
-    <p class="meta">DejaApply sends nothing anywhere: your applications stay in this browser.</p>
+    <p><MessageText message="allSitesOff" /></p>
+    <button class="btn primary" type="button" @click="change(true)">{{ t('enableAllSites') }}</button>
+    <p class="meta">{{ t('sendsNothing') }}</p>
+
     <p v-if="error" class="err">{{ error }}</p>
   </section>
 </template>

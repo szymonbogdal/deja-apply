@@ -2,6 +2,7 @@ import baseCss from '@/assets/style.css?inline';
 import type { PendingApplication, PendingDecision } from '@/lib/pending/pending';
 import { actionButton, el, iconButton, logo } from '../elements';
 import { CARD_CSS, dock } from '../own-ui';
+import { t, tn } from '@/platform/i18n';
 
 const SHOWN = 3;
 
@@ -21,33 +22,33 @@ function offerLine({ offer }: PendingApplication): HTMLElement {
     href: offer.url,
     target: '_blank',
     rel: 'noopener noreferrer',
-    title: 'Open the offer',
+    title: t('openOffer'),
   });
 }
 
 function card(pending: PendingApplication, decide: Decide): HTMLElement {
-  const dismiss = iconButton('close', 'Dismiss: save nothing and leave the offer unmarked', () => {
+  const dismiss = iconButton('close', t('pendingDismiss'), () => {
     dismiss.disabled = true;
     void decide(pending.id, 'dismiss').catch(() => (dismiss.disabled = false));
   });
   return el(
     'section',
     'card',
-    el('header', '', logo(), el('h2', '', 'Did you apply?'), dismiss),
+    el('header', '', logo(), el('h2', '', t('pendingTitle')), dismiss),
     offerLine(pending),
     el(
       'div',
       'row',
       actionButton({
-        label: '✓ Applied',
+        label: t('actionApplied'),
         className: 'btn sm primary',
-        title: 'Save this offer as applied today',
+        title: t('actionAppliedHint'),
         run: () => decide(pending.id, 'applied'),
       }),
       actionButton({
-        label: 'Not interested',
+        label: t('statusNotInterested'),
         className: 'btn sm',
-        title: 'Save this offer as not interested, so you can skip it on other job boards too',
+        title: t('actionNotInterestedHint'),
         run: () => decide(pending.id, 'not-interested'),
       }),
     ),
@@ -58,7 +59,7 @@ export function renderPendingPrompt(pendings: PendingApplication[], decide: Deci
   if (pendings.length === 0) return removePendingPrompt();
   const newest = [...pendings].sort((a, b) => b.createdAt - a.createdAt);
   const stack = el('div', 'stack', ...newest.slice(0, SHOWN).map((pending) => card(pending, decide)));
-  if (newest.length > SHOWN) stack.append(el('div', 'more', `${newest.length - SHOWN} more in the DejaApply menu`));
+  if (newest.length > SHOWN) stack.append(el('div', 'more', tn('pendingMore', newest.length - SHOWN)));
   dock
     .slot(
       'pending',

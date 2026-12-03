@@ -2,6 +2,7 @@ import baseCss from '@/assets/style.css?inline';
 import { UI_ATTR } from '@/lib/extract/dom';
 import { MATCH_SYMBOLS } from '@/lib/matching/describe';
 import type { MatchLevel } from '@/lib/matching/types';
+import { tn } from '@/platform/i18n';
 import { isDockCollapsed, setDockCollapsed } from '@/platform/storage';
 import { el, icon } from './elements';
 
@@ -144,8 +145,8 @@ class Dock {
     const count = [...this.cards.values()].reduce((sum, cards) => sum + cards.length, 0);
     const fab = el('button', `fab ${this.level ? `lv-${this.level}` : ''}`.trim());
     fab.type = 'button';
-    fab.title =
-      count > 0 ? `DejaApply: ${count === 1 ? '1 thing waits' : `${count} things wait`} for you` : 'DejaApply';
+    fab.title = count > 0 ? `DejaApply: ${tn('dockWaiting', count)}` : 'DejaApply';
+
     fab.setAttribute('aria-label', fab.title);
     fab.append(this.level ? MATCH_SYMBOLS[this.level] : icon('logo'));
     if (count > 0) fab.append(el('span', 'count', String(count)));

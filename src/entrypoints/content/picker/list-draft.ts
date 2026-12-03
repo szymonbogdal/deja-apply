@@ -4,6 +4,7 @@ import { entryFromDetection, listAroundTitles } from '@/lib/detect/entry';
 import type { Confidence } from '@/lib/detect/types';
 import { fieldElement, findCards, readCard, type CardData } from '@/lib/extract/cards';
 import { fieldSelector, markerSelector } from '@/lib/selectors/fields';
+import { t } from '@/platform/i18n';
 
 export type ListField = 'title' | 'company' | 'applied';
 
@@ -88,14 +89,14 @@ export class ListDraft {
     if (hit) {
       current.excluded.push(hit);
       current.picked = current.picked.filter((pick) => !hit.contains(pick) && !pick.contains(hit));
-      return this.update(field) ? null : 'Nothing else reads this field now: pick the right element.';
+      return this.update(field) ? null : t('pickNothingElse');
     }
     current.excluded = current.excluded.filter((other) => !other.contains(el) && !el.contains(other));
     const outside = !this.cards.some((card) => card.contains(el));
     if (outside) {
-      if (field !== 'title') return 'Pick it inside one of the offers outlined in blue.';
+      if (field !== 'title') return t('pickInsideOffer');
       const list = listAroundTitles([...current.picked, el], this.base);
-      if (!list) return 'No link to an offer found around this text. Pick the title of an offer.';
+      if (!list) return t('pickNoLink');
       this.card = `${CLOSEST_PREFIX}${list.link}`;
       this.link = list.link;
       this.cards = list.cards;
@@ -105,7 +106,7 @@ export class ListDraft {
     current.picked = [...current.picked.filter((pick) => !card?.contains(pick)), el];
     current.proposed = current.proposed && outside;
     for (const other of outside ? FIELDS.filter((f) => f !== field) : []) this.update(other);
-    return this.update(field) ? null : 'No selector reads this element in the offers. Try a wider outline (↑).';
+    return this.update(field) ? null : t('pickNoSelector');
   }
 
   entry(): ListSelectors | null {

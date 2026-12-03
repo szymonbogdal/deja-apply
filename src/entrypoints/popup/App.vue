@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { browser } from 'wxt/browser';
 import AppIcon from '@/components/AppIcon.vue';
+import { statusLabel } from '@/components/match-text';
 import { groupCompanies, indexCompanies, searchApplications } from '@/lib/companies/companies';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, coveredByBuiltIn, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
@@ -10,9 +11,9 @@ import { listAliases } from '@/lib/db/aliases';
 import { listApplications } from '@/lib/db/applications';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { listStoppedWorking } from '@/lib/health/history';
-import { formatAppliedDate, STATUS_LABELS } from '@/lib/matching/describe';
 import { IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
 import { injectContentScript } from '@/platform/content-scripts';
+import { formatDate, t, tn } from '@/platform/i18n';
 import { sendToTab, type OfferSetup, type PickerMode } from '@/platform/messages';
 import { hasHostAccess, requestHostAccess } from '@/platform/permissions';
 import { loadListHistory, loadLocalPortals, watchStorage } from '@/platform/storage';
@@ -86,9 +87,9 @@ onMounted(async () => {
 
 const count = (statuses: readonly string[]) => applications.value.filter((app) => statuses.includes(app.status)).length;
 const stats = computed(() => [
-  { value: count(IN_PROGRESS), label: 'in progress' },
-  { value: count(IN_TALKS), label: 'interviews' },
-  { value: count(['offer']), label: 'offers' },
+  { key: 'progress', value: count(IN_PROGRESS), label: tn('statInProgress', count(IN_PROGRESS)) },
+  { key: 'talks', value: count(IN_TALKS), label: tn('statInterviews', count(IN_TALKS)) },
+  { key: 'offers', value: count(['offer']), label: tn('statOffers', count(['offer'])) },
 ]);
 
 const companies = computed(() => indexCompanies(groupCompanies(applications.value, aliases.value)));
@@ -104,40 +105,36 @@ const checks = computed<Check[]>(() => {
   const s = site.value;
   if (!s) return [];
   const offerNote: Record<OfferSetup, string> = {
-    unread: 'Cannot read the offer on this page',
-    apply: 'The “Apply” button is not set up, so DejaApply cannot ask whether you applied',
+    unread: t('checkOfferUnread'),
+    apply: t('checkOfferApply'),
   };
   const list: Check[] = [
     {
-      label: 'Offer lists',
+      label: t('checkLists'),
       ok: s.hasList && !s.listStopped,
       proposed: s.listStopped,
-      note: s.listStopped ? 'Found no offers here, though it used to' : undefined,
-      action: s.hasList ? 'Fix' : 'Set up',
-      title: 'Open a page that lists many offers, like search results, and pick what DejaApply reads there',
+      note: s.listStopped ? t('checkListStopped') : undefined,
+      action: s.hasList ? t('checkFix') : t('pillSetUp'),
+      title: t('checkListsHint'),
       mode: 'list',
     },
     {
-      label: 'Offer pages',
+      label: t('checkOffers'),
       ok: s.hasOffer && !offerSetup.value,
       note: offerSetup.value ? offerNote[offerSetup.value] : undefined,
-      action: s.hasOffer ? 'Fix' : 'Set up',
-      title: 'Open the page of a single offer and pick its job title, company and “Apply” button',
+      action: s.hasOffer ? t('checkFix') : t('pillSetUp'),
+      title: t('checkOffersHint'),
       mode: 'offer',
     },
   ];
   if (s.hasList) {
     list.push({
-      label: '“Applied” marker',
+      label: t('appliedMarker'),
       ok: s.hasMarker,
       proposed: markerProposed.value,
-      note: markerProposed.value
-        ? 'Found on this page: check it'
-        : s.hasMarker
-          ? undefined
-          : 'Once you apply to an offer here, pick how the site marks it',
-      action: s.hasMarker ? 'Fix' : markerProposed.value ? 'Check' : 'Set up',
-      title: 'Pick the marker the site shows on offers you have applied to, so DejaApply saves them on its own',
+      note: markerProposed.value ? t('checkMarkerFound') : s.hasMarker ? undefined : t('checkMarkerLater'),
+      action: s.hasMarker ? t('checkFix') : markerProposed.value ? t('markerNoticeCheck') : t('pillSetUp'),
+      title: t('checkMarkerHint'),
       mode: 'marker',
     });
   }
@@ -166,13 +163,13 @@ async function setUpSite({ tabId, domain, access }: Site, mode: PickerMode) {
   error.value = '';
   try {
     if (!(await granted)) {
-      error.value = `Without access to ${domain}, DejaApply cannot mark offers there.`;
+      error.value = t('popupNoAccess', domain);
       return;
     }
     await openPicker(tabId, mode);
     window.close();
   } catch (e) {
-    error.value = `Could not start on this page: ${e instanceof Error ? e.message : String(e)}`;
+    error.value = t('popupCouldNotStart', e instanceof Error ? e.message : String(e));
   } finally {
     busy.value = false;
   }
@@ -196,14 +193,14 @@ function openFirstHit() {
     <header class="head">
       <span class="logo"><AppIcon name="logo" /></span>
       <b>DejaApply</b>
-      <button class="ibtn" type="button" title="Open your applications" @click="openPage()">
+      <button class="ibtn" type="button" :title="t('popupOpenApplications')" @click="openPage()">
         <AppIcon name="open" />
       </button>
     </header>
 
     <section class="section">
       <div class="stats">
-        <div v-for="stat in stats" :key="stat.label">
+        <div v-for="stat in stats" :key="stat.key">
           <b>{{ stat.value }}</b>
           <span>{{ stat.label }}</span>
         </div>
@@ -216,25 +213,25 @@ function openFirstHit() {
       <div class="site">
         <b>{{ site.domain }}</b>
         <span class="st" :class="site.known && site.access ? 'st-offer' : 'st-withdrawn'">
-          {{ !site.known ? 'Not set up' : site.access ? 'Marks offers' : 'No access' }}
+          {{ !site.known ? t('siteNotSetUp') : site.access ? t('siteMarksOffers') : t('siteNoAccess') }}
         </span>
       </div>
       <ul class="checks">
         <li>
           <span :class="site.access ? 'yes' : 'no'">{{ site.access ? '✓' : '!' }}</span>
           <span class="label">
-            Access to this site
-            <span v-if="!site.access" class="meta">Without it, DejaApply cannot read or mark offers here</span>
+            {{ t('checkAccess') }}
+            <span v-if="!site.access" class="meta">{{ t('checkAccessMissing') }}</span>
           </span>
           <button
             v-if="!site.access"
             class="btn sm primary"
             type="button"
-            title="Let DejaApply read this site, so it can mark the offers you have applied to"
+            :title="t('checkAccessHint')"
             :disabled="busy"
             @click="allowSite(site)"
           >
-            Allow
+            {{ t('allow') }}
           </button>
         </li>
         <li v-for="check in checks" :key="check.mode">
@@ -266,8 +263,8 @@ function openFirstHit() {
           v-model="query"
           class="input"
           type="search"
-          placeholder="Have I applied to…? Company or job title"
-          aria-label="Search your applications"
+          :placeholder="t('popupSearchPlaceholder')"
+          :aria-label="t('popupSearchLabel')"
           autocomplete="off"
           @keydown.enter="openFirstHit"
         />
@@ -276,13 +273,13 @@ function openFirstHit() {
         <button v-for="app in hits" :key="app.id" class="hit" type="button" @click="openApplication(app)">
           <span class="who">
             <b>{{ app.company }}</b>
-            <span v-if="mainName(app)" class="meta"> as {{ mainName(app) }}</span>
-            <span class="meta"> · {{ formatAppliedDate(app.appliedAt) }}</span>
+            <span v-if="mainName(app)" class="meta"> {{ t('asCompany', mainName(app)!) }}</span>
+            <span class="meta"> · {{ formatDate(app.appliedAt) }}</span>
           </span>
-          <span class="st" :class="`st-${app.status}`">{{ STATUS_LABELS[app.status] }}</span>
+          <span class="st" :class="`st-${app.status}`">{{ statusLabel(app.status) }}</span>
           <span class="title muted">{{ app.title }}</span>
         </button>
-        <p v-if="hits.length === 0" class="muted empty">No applications to “{{ query.trim() }}”.</p>
+        <p v-if="hits.length === 0" class="muted empty">{{ t('popupNoHits', query.trim()) }}</p>
       </div>
     </section>
   </main>

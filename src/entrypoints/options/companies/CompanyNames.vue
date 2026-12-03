@@ -6,6 +6,7 @@ import { run } from '../toast';
 import { joinCompany, leaveCompany } from './company-changes';
 import CompanyCombobox from './CompanyCombobox.vue';
 import NameChip from './NameChip.vue';
+import { t } from '@/platform/i18n';
 
 const props = defineProps<{ company: Company; companies: Company[]; shownAs: string }>();
 const emit = defineEmits<{ separated: [] }>();
@@ -24,11 +25,11 @@ async function leave(name: CompanyName) {
 
 <template>
   <div class="field">
-    <span>Same company, other names</span>
+    <span>{{ t('otherNames') }}</span>
     <div class="names">
       <NameChip v-for="name in otherNames" :key="name.key" :name="name.name" @separate="leave(name)" />
       <button v-if="!adding" class="btn sm" type="button" @click="adding = true">
-        <AppIcon name="merge" />Add a name
+        <AppIcon name="merge" />{{ t('addName') }}
       </button>
     </div>
     <CompanyCombobox v-if="adding" :company="company" :companies="companies" @merge="join" @cancel="adding = false" />

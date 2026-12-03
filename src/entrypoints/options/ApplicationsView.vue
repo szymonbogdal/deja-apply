@@ -12,6 +12,7 @@ import { applicationLink, companyLink } from './links';
 import { useSortOrder } from './sort-order';
 import { run } from './toast';
 import SortSelect from './ui/SortSelect.vue';
+import { formatMonth, t, tn, type PluralKey } from '@/platform/i18n';
 
 const props = defineProps<{
   applications: Application[];
@@ -25,16 +26,16 @@ const props = defineProps<{
 type FilterKey = 'all' | 'active' | 'talks' | 'offers' | 'no-reply' | 'closed' | 'not-interested';
 
 const FILTERS: { key: FilterKey; label: string; test: (app: Application) => boolean }[] = [
-  { key: 'all', label: 'All', test: () => true },
-  { key: 'active', label: 'In progress', test: (app) => IN_PROGRESS.includes(app.status) },
-  { key: 'talks', label: 'Interviews', test: (app) => IN_TALKS.includes(app.status) },
-  { key: 'offers', label: 'Offers', test: (app) => app.status === 'offer' },
-  { key: 'no-reply', label: 'No reply 30+ days', test: (app) => noReplyDays(app) !== null },
-  { key: 'closed', label: 'Closed', test: (app) => CLOSED.includes(app.status) },
-  { key: 'not-interested', label: 'Not interested', test: (app) => app.status === 'not-interested' },
+  { key: 'all', label: t('filterAll'), test: () => true },
+  { key: 'active', label: t('filterInProgress'), test: (app) => IN_PROGRESS.includes(app.status) },
+  { key: 'talks', label: t('filterInterviews'), test: (app) => IN_TALKS.includes(app.status) },
+  { key: 'offers', label: t('filterOffers'), test: (app) => app.status === 'offer' },
+  { key: 'no-reply', label: t('filterNoReply'), test: (app) => noReplyDays(app) !== null },
+  { key: 'closed', label: t('filterClosed'), test: (app) => CLOSED.includes(app.status) },
+  { key: 'not-interested', label: t('statusNotInterested'), test: (app) => app.status === 'not-interested' },
 ];
 
-const SORT_ORDERS = { applied: 'Date applied', company: 'Company' };
+const SORT_ORDERS = { applied: t('sortApplied'), company: t('wizardCompany') };
 
 const query = ref('');
 const sort = useSortOrder('applications', SORT_ORDERS);
@@ -44,12 +45,12 @@ const adding = ref(false);
 
 const matching = (key: FilterKey) => props.applications.filter(FILTERS.find((f) => f.key === key)!.test);
 const counts = computed(() => Object.fromEntries(FILTERS.map((f) => [f.key, matching(f.key).length])));
-const stats = computed<{ key: FilterKey; label: string }[]>(() => [
-  { key: 'active', label: 'in progress' },
-  { key: 'talks', label: 'interviews and tasks' },
-  { key: 'offers', label: 'offers' },
-  { key: 'no-reply', label: 'no reply for 30+ days' },
-]);
+const STATS: { key: FilterKey; label: PluralKey }[] = [
+  { key: 'active', label: 'statInProgress' },
+  { key: 'talks', label: 'statInterviewsAndTasks' },
+  { key: 'offers', label: 'statOffers' },
+  { key: 'no-reply', label: 'statNoReply' },
+];
 
 const shown = computed(() => searchApplications(matching(filter.value), props.companyIndex, query.value));
 
@@ -61,7 +62,7 @@ interface Group {
 
 function monthOf(app: Application): Omit<Group, 'apps'> {
   const [year, month] = app.appliedAt.split('-').map(Number) as [number, number];
-  return { label: new Date(year, month - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) };
+  return { label: formatMonth(year, month) };
 }
 
 function companyOf(app: Application): Omit<Group, 'apps'> {
@@ -117,20 +118,20 @@ function clear() {
 
 <template>
   <header class="head">
-    <h1>Applications</h1>
-    <button class="btn primary add" type="button" @click="startAdding">Add application</button>
+    <h1>{{ t('navApplications') }}</h1>
+    <button class="btn primary add" type="button" @click="startAdding">{{ t('addApplication') }}</button>
   </header>
 
   <div class="stats">
     <button
-      v-for="stat in stats"
+      v-for="stat in STATS"
       :key="stat.key"
       type="button"
       :class="{ on: filter === stat.key }"
       @click="filter = filter === stat.key ? 'all' : stat.key"
     >
       <b>{{ counts[stat.key] }}</b>
-      <span>{{ stat.label }}</span>
+      <span>{{ tn(stat.label, counts[stat.key] ?? 0) }}</span>
     </button>
   </div>
 
@@ -141,13 +142,13 @@ function clear() {
         v-model="query"
         class="input"
         type="search"
-        placeholder="Search companies, titles, notes…"
-        aria-label="Search"
+        :placeholder="t('applicationsSearch')"
+        :aria-label="t('search')"
         autocomplete="off"
       />
     </label>
     <SortSelect v-model="sort" :options="SORT_ORDERS" />
-    <div class="chips" role="group" aria-label="Filter">
+    <div class="chips" role="group" :aria-label="t('filter')">
       <button
         v-for="item in FILTERS"
         :key="item.key"
@@ -162,30 +163,28 @@ function clear() {
     </div>
   </div>
 
-  <p v-if="focusId && loaded && !selected" class="banner">This application no longer exists.</p>
+  <p v-if="focusId && loaded && !selected" class="banner">{{ t('applicationGone') }}</p>
 
   <div v-if="filter === 'no-reply' && noReply.length" class="banner">
     <p>
-      <b
-        >{{ noReply.length }} {{ noReply.length === 1 ? 'application' : 'applications' }} got no reply for over 30
-        days.</b
-      >
-      Most applications end this way. Close them so they stop counting as in progress; marks on job boards stay.
+      <b>{{ tn('noReplyBanner', noReply.length) }}</b>
+      {{ t('noReplyBannerText') }}
     </p>
-    <button class="btn primary" type="button" @click="closeNoReply">Move {{ noReply.length }} to Closed</button>
+    <button class="btn primary" type="button" @click="closeNoReply">{{ tn('noReplyClose', noReply.length) }}</button>
   </div>
 
   <p v-if="loaded && applications.length === 0" class="empty muted">
-    No applications yet. Save offers with “✓ Applied” on job boards, add one by hand, or import a backup.
+    {{ t('applicationsEmpty') }}
   </p>
   <p v-else-if="loaded && shown.length === 0" class="empty muted">
-    Nothing matches.
-    <button class="btn sm" type="button" @click="clear">Show all</button>
+    {{ t('nothingMatches') }}
+    <button class="btn sm" type="button" @click="clear">{{ t('showAll') }}</button>
   </p>
 
   <section v-for="group in groups" :key="group.label">
     <h2 class="month">
-      <a v-if="group.link" :href="group.link" title="Show the company">{{ group.label }}</a>
+      <a v-if="group.link" :href="group.link" :title="t('showCompany')">{{ group.label }}</a>
+
       <template v-else>{{ group.label }}</template>
     </h2>
     <div class="rows">

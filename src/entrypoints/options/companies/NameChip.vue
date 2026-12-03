@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { t } from '@/platform/i18n';
+
 defineProps<{ name: string }>();
 const emit = defineEmits<{ separate: [] }>();
 </script>
@@ -6,7 +8,7 @@ const emit = defineEmits<{ separate: [] }>();
 <template>
   <span class="chip">
     {{ name }}
-    <button type="button" :title="`${name} is a different company`" aria-label="Separate" @click="emit('separate')">
+    <button type="button" :title="t('separateHint', name)" :aria-label="t('separate')" @click="emit('separate')">
       ×
     </button>
   </span>
