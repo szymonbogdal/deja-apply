@@ -4,6 +4,7 @@ import { BUILTIN_PORTALS, findPortal, matchPatterns, siteDomain } from '@/lib/co
 import { handleTabRequests, type PickerMode } from '@/platform/messages';
 import { loadLocalPortals, watchStorage } from '@/platform/storage';
 import { AppliedMarkerHint } from './hint/applied-hint';
+import { ListHealth } from './marks/list-health';
 import { ListMarker } from './marks/list-marker';
 import { OfferNavigator } from './navigator/offer-navigator';
 import { dock } from './own-ui';
@@ -12,6 +13,7 @@ import { ApplyClicks } from './pending/apply-clicks';
 import { PendingPrompt } from './pending/pending-prompt';
 import { SitePicker } from './picker/wizard';
 import { OfferPill } from './pill/offer-pill';
+import { TabHints } from './tab-hints';
 
 async function findSite() {
   const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
@@ -62,10 +64,19 @@ export default defineContentScript({
     pill = offerPill;
     const offerNavigator = new OfferNavigator(ctx, site.entry);
     listNavigator = offerNavigator;
+    const tabHints = new TabHints();
+    const showHints = () =>
+      tabHints.show([
+        ...(markerHint.current ? (['marker'] as const) : []),
+        ...(listHealth.stoppedWorking ? (['list'] as const) : []),
+      ]);
+    const listHealth = new ListHealth(ctx, site.domain, site.entry, () => void showHints());
     const watcher = new PageWatcher(ctx, async (force) => {
       await marker.scan(force);
       await offerNavigator.update();
       await markerHint.check();
+      await listHealth.check();
+      await showHints();
       await offerPill.check(force);
     });
     ctx.onInvalidated(
@@ -76,6 +87,7 @@ export default defineContentScript({
             marker.updateEntry(entry);
             applyClicks.updateEntry(entry);
             markerHint.updateEntry(domain, entry);
+            listHealth.updateEntry(domain, entry);
             offerPill.updateEntry(entry);
             offerNavigator.updateEntry(entry);
             watcher.refresh();

@@ -111,7 +111,7 @@ export default defineBackground(() => {
   });
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
     // The hints belonged to the page that is leaving; the next one reports its own.
-    if (status === 'loading') void badge.showHints(tabId, 0);
+    if (status === 'loading') void badge.showHints(tabId, []);
     if (status === 'complete') void askInTab(tabId);
   });
   browser.permissions.onAdded.addListener(async () => {

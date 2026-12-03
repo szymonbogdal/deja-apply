@@ -2,14 +2,12 @@ import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { listSelectors, type PortalEntry } from '@/lib/config/portals';
 import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { findCards } from '@/lib/extract/cards';
-import { sendToBackground } from '@/platform/messages';
 import { isMarkerDismissed } from '@/platform/storage';
 import { removeMarkerNotice, renderMarkerNotice } from './render';
 
 export class AppliedMarkerHint {
   private proposal: string | null = null;
   private closedFor: string | null = null;
-  private shownHints: number | null = null;
 
   constructor(
     ctx: ContentScriptContext,
@@ -32,7 +30,6 @@ export class AppliedMarkerHint {
   async check(): Promise<void> {
     const proposal = await this.find();
     this.proposal = proposal;
-    await this.showHints(proposal ? 1 : 0);
     if (!proposal || proposal === this.closedFor) return removeMarkerNotice();
     renderMarkerNotice(proposal, {
       onCheck: () => {
@@ -44,13 +41,6 @@ export class AppliedMarkerHint {
         removeMarkerNotice();
       },
     });
-  }
-
-  // Sent on the first check too: the icon may still count the hints of the page this tab showed before.
-  private async showHints(hints: number): Promise<void> {
-    if (hints === this.shownHints) return;
-    this.shownHints = hints;
-    await sendToBackground({ type: 'showHints', hints });
   }
 
   private async find(): Promise<string | null> {

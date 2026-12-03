@@ -9,12 +9,13 @@ import { isPortalDomain } from '@/lib/config/validate';
 import { listAliases } from '@/lib/db/aliases';
 import { listApplications } from '@/lib/db/applications';
 import { DejaApplyDb } from '@/lib/db/schema';
+import { listStoppedWorking } from '@/lib/health/history';
 import { formatAppliedDate, STATUS_LABELS } from '@/lib/matching/describe';
 import { IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
 import { injectContentScript } from '@/platform/content-scripts';
 import { sendToTab, type OfferSetup, type PickerMode } from '@/platform/messages';
 import { hasHostAccess, requestHostAccess } from '@/platform/permissions';
-import { loadLocalPortals, watchStorage } from '@/platform/storage';
+import { loadListHistory, loadLocalPortals, watchStorage } from '@/platform/storage';
 import PendingList from './PendingList.vue';
 
 interface Site {
@@ -23,6 +24,7 @@ interface Site {
   known: boolean;
   access: boolean;
   hasList: boolean;
+  listStopped: boolean;
   hasOffer: boolean;
   hasMarker: boolean;
 }
@@ -72,6 +74,7 @@ onMounted(async () => {
     known: !!entry,
     access: coveredByBuiltIn(domain) || (await hasHostAccess(domain)),
     hasList: !!list,
+    listStopped: !!list && listStoppedWorking(await loadListHistory(domain)),
     hasOffer: !!entry?.offer,
     hasMarker: !!list?.applied,
   };
@@ -107,7 +110,9 @@ const checks = computed<Check[]>(() => {
   const list: Check[] = [
     {
       label: 'Offer lists',
-      ok: s.hasList,
+      ok: s.hasList && !s.listStopped,
+      proposed: s.listStopped,
+      note: s.listStopped ? 'Found no offers here, though it used to' : undefined,
       action: s.hasList ? 'Fix' : 'Set up',
       title: 'Open a page that lists many offers, like search results, and pick what DejaApply reads there',
       mode: 'list',
