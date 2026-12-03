@@ -10,7 +10,7 @@ import {
   watchHostAccess,
 } from '@/platform/permissions';
 import { loadLocalPortals } from '@/platform/storage';
-import { errorText } from './toast';
+import { errorText } from '../toast';
 
 const granted = ref<boolean | null>(null);
 const error = ref('');

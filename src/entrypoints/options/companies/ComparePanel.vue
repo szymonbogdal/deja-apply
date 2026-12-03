@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
 import { describeCompany, type Company } from '@/lib/companies/companies';
-import CompanyApplications from './CompanyApplications.vue';
+import CompanyApplications from '../applications/CompanyApplications.vue';
+import { applicationLink } from '../links';
+import SidePanel from '../ui/SidePanel.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
-import { applicationLink } from './links';
-import SidePanel from './SidePanel.vue';
 
 defineProps<{ pair: [Company, Company] }>();
 const emit = defineEmits<{ close: []; same: []; different: [] }>();

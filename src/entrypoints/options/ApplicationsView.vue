@@ -4,14 +4,14 @@ import AppIcon from '@/components/AppIcon.vue';
 import { searchApplications, type Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
 import { CLOSED, IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
-import { changeStatus } from './application-changes';
-import ApplicationPanel from './ApplicationPanel.vue';
-import ApplicationRow from './ApplicationRow.vue';
+import { changeStatus } from './applications/application-changes';
+import ApplicationPanel from './applications/ApplicationPanel.vue';
+import ApplicationRow from './applications/ApplicationRow.vue';
+import NewApplicationPanel from './applications/NewApplicationPanel.vue';
 import { applicationLink, companyLink } from './links';
-import NewApplicationPanel from './NewApplicationPanel.vue';
 import { useSortOrder } from './sort-order';
-import SortSelect from './SortSelect.vue';
 import { run } from './toast';
+import SortSelect from './ui/SortSelect.vue';
 
 const props = defineProps<{
   applications: Application[];

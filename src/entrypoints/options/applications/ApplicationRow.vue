@@ -4,12 +4,12 @@ import AppIcon from '@/components/AppIcon.vue';
 import type { Company } from '@/lib/companies/companies';
 import { formatAppliedDate, noReplyDays } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
+import CompanyAvatar from '../companies/CompanyAvatar.vue';
+import { companyLink } from '../links';
+import { run } from '../toast';
+import PopMenu from '../ui/PopMenu.vue';
 import { changeStatus, removeApplication, siteOf } from './application-changes';
-import CompanyAvatar from './CompanyAvatar.vue';
-import { companyLink } from './links';
-import PopMenu from './PopMenu.vue';
 import StatusMenu from './StatusMenu.vue';
-import { run } from './toast';
 
 const props = defineProps<{ app: Application; company?: Company; selected: boolean }>();
 const emit = defineEmits<{ open: []; sameCompany: [] }>();

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { formatAppliedDate } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
+import { run } from '../toast';
 import { changeStatus, siteOf } from './application-changes';
 import StatusMenu from './StatusMenu.vue';
-import { run } from './toast';
 
 defineProps<{ apps: Application[] }>();
 const emit = defineEmits<{ open: [id: string] }>();
