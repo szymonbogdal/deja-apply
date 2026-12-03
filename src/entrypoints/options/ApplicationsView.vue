@@ -3,17 +3,19 @@ import { computed, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { searchApplications, type Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
-import { CLOSED, IN_PROGRESS, IN_TALKS, type Application } from '@/lib/matching/types';
+import { CLOSED, IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
 import { changeStatus } from './application-changes';
 import ApplicationPanel from './ApplicationPanel.vue';
 import ApplicationRow from './ApplicationRow.vue';
 import { applicationLink, companyLink } from './links';
+import NewApplicationPanel from './NewApplicationPanel.vue';
 import { useSortOrder } from './sort-order';
 import SortSelect from './SortSelect.vue';
 import { run } from './toast';
 
 const props = defineProps<{
   applications: Application[];
+  aliases: CompanyAlias[];
   companies: Company[];
   companyIndex: Map<string, Company>;
   focusId?: string;
@@ -38,6 +40,7 @@ const query = ref('');
 const sort = useSortOrder('applications', SORT_ORDERS);
 const filter = ref<FilterKey>('all');
 const addingName = ref(false);
+const adding = ref(false);
 
 const matching = (key: FilterKey) => props.applications.filter(FILTERS.find((f) => f.key === key)!.test);
 const counts = computed(() => Object.fromEntries(FILTERS.map((f) => [f.key, matching(f.key).length])));
@@ -89,8 +92,14 @@ const selected = computed(() => props.applications.find((app) => app.id === prop
 const noReply = computed(() => matching('no-reply'));
 
 function open(id: string, withCombo = false) {
+  adding.value = false;
   addingName.value = withCombo;
   location.hash = applicationLink(id);
+}
+
+function startAdding() {
+  close();
+  adding.value = true;
 }
 
 function close() {
@@ -109,6 +118,7 @@ function clear() {
 <template>
   <header class="head">
     <h1>Applications</h1>
+    <button class="btn primary add" type="button" @click="startAdding">Add application</button>
   </header>
 
   <div class="stats">
@@ -166,7 +176,7 @@ function clear() {
   </div>
 
   <p v-if="loaded && applications.length === 0" class="empty muted">
-    No applications yet. Save offers with “✓ Applied” on job boards, or import a backup.
+    No applications yet. Save offers with “✓ Applied” on job boards, add one by hand, or import a backup.
   </p>
   <p v-else-if="loaded && shown.length === 0" class="empty muted">
     Nothing matches.
@@ -191,8 +201,15 @@ function clear() {
     </div>
   </section>
 
+  <NewApplicationPanel
+    v-if="adding"
+    :applications="applications"
+    :aliases="aliases"
+    @close="adding = false"
+    @open="open"
+  />
   <ApplicationPanel
-    v-if="selected"
+    v-else-if="selected"
     :app="selected"
     :company="companyIndex.get(selected.companyKey)"
     :companies="companies"
@@ -203,6 +220,10 @@ function clear() {
 </template>
 
 <style scoped>
+.add {
+  margin-left: auto;
+}
+
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

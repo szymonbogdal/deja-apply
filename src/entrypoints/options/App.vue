@@ -80,6 +80,7 @@ const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
       <ApplicationsView
         v-else-if="view === 'applications'"
         :applications="applications"
+        :aliases="aliases"
         :companies="companies"
         :company-index="companyIndex"
         :focus-id="focusId"
