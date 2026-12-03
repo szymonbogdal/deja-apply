@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import type { LocalPortals } from '@/lib/config/layers';
 import { parseLocalPortals } from '@/lib/config/validate';
+import { EMPTY_HISTORY, type ListHistory } from '@/lib/health/history';
 
 /** Content scripts cannot see the extension's IndexedDB, but they can watch this key change after writes. */
 const DATA_VERSION_KEY = 'dataVersion';
@@ -10,6 +11,7 @@ const DISMISSED_MARKERS_KEY = 'dismissedMarkers';
 const DIFFERENT_COMPANIES_KEY = 'differentCompanies';
 const LAST_EXPORT_KEY = 'lastExport';
 const SORT_ORDERS_KEY = 'sortOrders';
+const LIST_HEALTH_KEY = 'listHealth';
 
 export async function loadLocalPortals(): Promise<LocalPortals> {
   const stored = (await browser.storage.local.get(PORTALS_KEY))[PORTALS_KEY];
@@ -94,6 +96,20 @@ export async function loadSortOrder(list: string): Promise<string | undefined> {
 
 export async function saveSortOrder(list: string, order: string): Promise<void> {
   await browser.storage.local.set({ [SORT_ORDERS_KEY]: { ...(await sortOrders()), [list]: order } });
+}
+
+async function listHealth(): Promise<Record<string, ListHistory>> {
+  const stored = (await browser.storage.local.get(LIST_HEALTH_KEY))[LIST_HEALTH_KEY];
+  return stored && typeof stored === 'object' ? (stored as Record<string, ListHistory>) : {};
+}
+
+export async function loadListHistory(domain: string): Promise<ListHistory> {
+  const history = (await listHealth())[domain];
+  return Array.isArray(history?.failedPages) ? history : EMPTY_HISTORY;
+}
+
+export async function saveListHistory(domain: string, history: ListHistory): Promise<void> {
+  await browser.storage.local.set({ [LIST_HEALTH_KEY]: { ...(await listHealth()), [domain]: history } });
 }
 
 interface StorageListeners {

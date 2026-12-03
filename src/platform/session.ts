@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import type { PendingApplication } from '@/lib/pending/pending';
+import type { PageHint } from './messages';
 
 const PENDINGS_KEY = 'pendings';
 const HINTS_KEY = 'hints';
@@ -13,12 +14,12 @@ export async function savePendings(pendings: PendingApplication[]): Promise<void
   await browser.storage.session.set({ [PENDINGS_KEY]: pendings });
 }
 
-export async function loadHints(): Promise<Record<string, number>> {
+export async function loadHints(): Promise<Record<string, PageHint[]>> {
   const stored = (await browser.storage.session.get(HINTS_KEY))[HINTS_KEY];
-  return stored && typeof stored === 'object' ? (stored as Record<string, number>) : {};
+  return stored && typeof stored === 'object' ? (stored as Record<string, PageHint[]>) : {};
 }
 
-export async function saveHints(hints: Record<string, number>): Promise<void> {
+export async function saveHints(hints: Record<string, PageHint[]>): Promise<void> {
   await browser.storage.session.set({ [HINTS_KEY]: hints });
 }
 

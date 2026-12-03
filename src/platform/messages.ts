@@ -10,7 +10,7 @@ type BackgroundRequest =
   | { type: 'applyAgain'; id: string; url?: string }
   | { type: 'setStatus'; id: string; status: Status }
   | { type: 'openApplication'; id: string }
-  | { type: 'showHints'; hints: number }
+  | { type: 'showHints'; hints: PageHint[] }
   | { type: 'listCompanies' }
   | { type: 'openSiteAccess'; domain: string }
   | { type: 'trackApply'; offer: OfferData }
@@ -37,6 +37,8 @@ interface BackgroundResponses {
 }
 
 export type OfferSetup = 'unread' | 'apply';
+
+export type PageHint = 'marker' | 'list';
 
 export type PickerMode = 'list' | 'offer' | 'marker';
 
