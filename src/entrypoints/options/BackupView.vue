@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
 import { isDisabled, planPortalImport, type LocalPortals, type PortalImport } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
+import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { today } from '@/lib/dates';
 import { BackupError, exportBackup, importBackup, parseBackup, type Backup } from '@/lib/db/backup';
 import { formatDay, t, tn } from '@/platform/i18n';
@@ -109,9 +109,7 @@ async function importFile() {
   }
   const { backup, sites } = pending.value;
   const chosen = sites.filter((site) => selectedSites.value.includes(site.domain));
-  const needAccess = chosen
-    .filter((site) => !isDisabled(site.entry) && !coveredByBuiltIn(site.domain))
-    .map((site) => site.domain);
+  const needAccess = chosen.filter((site) => !isDisabled(site.entry)).map((site) => site.domain);
   const granted = needAccess.length > 0 ? requestHostAccess(needAccess) : Promise.resolve(true);
   const imported = await run(async () => {
     const result = await importBackup(db, backup, mode.value);

@@ -4,8 +4,8 @@ import { browser } from 'wxt/browser';
 import AppIcon from '@/components/AppIcon.vue';
 import { statusLabel } from '@/components/match-text';
 import { groupCompanies, indexCompanies, searchApplications } from '@/lib/companies/companies';
-import { mergePortals } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, coveredByBuiltIn, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
+import { enablePortals, mergePortals } from '@/lib/config/layers';
+import { BUILTIN_PORTALS, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
 import { isPortalDomain } from '@/lib/config/validate';
 import { listAliases } from '@/lib/db/aliases';
 import { listApplications } from '@/lib/db/applications';
@@ -16,12 +16,13 @@ import { injectContentScript } from '@/platform/content-scripts';
 import { formatDate, t, tn } from '@/platform/i18n';
 import { sendToTab, type OfferSetup, type PickerMode } from '@/platform/messages';
 import { hasHostAccess, requestHostAccess } from '@/platform/permissions';
-import { loadListHistory, loadLocalPortals, watchStorage } from '@/platform/storage';
+import { loadListHistory, loadLocalPortals, saveLocalPortals, watchStorage } from '@/platform/storage';
 import PendingList from './PendingList.vue';
 
 interface Site {
   tabId: number;
   domain: string;
+  off: boolean;
   known: boolean;
   access: boolean;
   hasList: boolean;
@@ -58,31 +59,37 @@ async function loadData() {
 
 onUnmounted(watchStorage({ onDataChange: () => void loadData() }));
 
-onMounted(async () => {
-  void loadData();
+async function loadSite() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined || !tab.url) return;
   const url = new URL(tab.url);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
   const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
-  const domain = siteDomain(config, url.hostname);
+  const domain = siteDomain({ ...BUILTIN_PORTALS, ...config }, url.hostname);
   if (!isPortalDomain(domain)) return;
   const entry = findPortal(config, url.hostname);
   const list = listSelectors(entry);
+  const access = await hasHostAccess(domain);
   site.value = {
     tabId: tab.id,
     domain,
+    off: domain in BUILTIN_PORTALS && !(entry && access),
     known: !!entry,
-    access: coveredByBuiltIn(domain) || (await hasHostAccess(domain)),
+    access,
     hasList: !!list,
     listStopped: !!list && listStoppedWorking(await loadListHistory(domain)),
     hasOffer: !!entry?.offer,
     hasMarker: !!list?.applied,
   };
-  if (!entry || !site.value.access) return;
+  if (!entry || !access) return;
   const hints = await sendToTab(tab.id, { type: 'pageHints' }).catch(() => null);
   markerProposed.value = !!list && !list.applied && !!hints?.marker;
   offerSetup.value = hints?.offerSetup ?? null;
+}
+
+onMounted(() => {
+  void loadData();
+  void loadSite();
 });
 
 const count = (statuses: readonly string[]) => applications.value.filter((app) => statuses.includes(app.status)).length;
@@ -156,6 +163,23 @@ async function allowSite(s: Site) {
   if (s.known) await injectContentScript(s.tabId).catch(() => undefined);
 }
 
+async function turnOnSite({ tabId, domain, access }: Site) {
+  const granted = access ? Promise.resolve(true) : requestHostAccess([domain]);
+  busy.value = true;
+  error.value = '';
+  try {
+    if (!(await granted)) {
+      error.value = t('popupNoAccess', domain);
+      return;
+    }
+    await saveLocalPortals(enablePortals(await loadLocalPortals(), [domain]));
+    await injectContentScript(tabId).catch(() => undefined);
+    await loadSite();
+  } finally {
+    busy.value = false;
+  }
+}
+
 async function setUpSite({ tabId, domain, access }: Site, mode: PickerMode) {
   // Asked before anything is awaited: Chrome shows the prompt only during the click.
   const granted = access ? Promise.resolve(true) : requestHostAccess([domain]);
@@ -212,11 +236,18 @@ function openFirstHit() {
     <section v-if="site" class="section">
       <div class="site">
         <b>{{ site.domain }}</b>
-        <span class="st" :class="site.known && site.access ? 'st-offer' : 'st-withdrawn'">
+        <span v-if="site.off" class="st st-withdrawn">{{ t('portalOff') }}</span>
+        <span v-else class="st" :class="site.known && site.access ? 'st-offer' : 'st-withdrawn'">
           {{ !site.known ? t('siteNotSetUp') : site.access ? t('siteMarksOffers') : t('siteNoAccess') }}
         </span>
       </div>
-      <ul class="checks">
+      <div v-if="site.off" class="turn-on">
+        <span class="muted">{{ t('popupSupported') }}</span>
+        <button class="btn sm primary" type="button" :disabled="busy" @click="turnOnSite(site)">
+          {{ t('turnOn') }}
+        </button>
+      </div>
+      <ul v-else class="checks">
         <li>
           <span :class="site.access ? 'yes' : 'no'">{{ site.access ? '✓' : '!' }}</span>
           <span class="label">
@@ -363,6 +394,12 @@ body {
 
 .site .st {
   margin-left: auto;
+}
+
+.turn-on {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .checks {

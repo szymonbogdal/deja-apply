@@ -470,18 +470,30 @@
   },
   "welcomePinned": { "message": "DejaApply jest przypięty: obserwuj liczbę na jego ikonie." },
   "welcomeGo": { "message": "Przejdź do aplikacji" },
+  "welcomePortals": { "message": "Wybierz portale z ofertami" },
+  "welcomePortalsHint": {
+    "message": "DejaApply działa tylko na portalach, które włączysz. Chrome raz zapyta o dostęp do wybranych."
+  },
+  "turnOnSelected": { "message": "Włącz zaznaczone" },
+  "welcomeNoAccess": { "message": "Bez dostępu DejaApply nie może oznaczać ofert na tych portalach." },
+  "portalOn": { "message": "Włączony" },
+  "portalOff": { "message": "Wyłączony" },
+  "turnOn": { "message": "Włącz" },
+  "popupSupported": { "message": "DejaApply obsługuje ten portal. Włącz go, żeby oznaczać tu oferty." },
   "undo": { "message": "Cofnij" },
   "changeOrder": { "message": "Zmień kolejność" },
   "sortBy": { "message": "Sortuj:" },
   "sourceBuiltIn": { "message": "Wbudowana" },
   "sourceModified": { "message": "Zmieniona" },
   "sourceCustom": { "message": "Własna" },
-  "sourceDisabled": { "message": "Wyłączona" },
   "reloadNote": { "message": "Otwarte karty tej strony pokażą oznaczenia po przeładowaniu." },
   "siteSaved": { "message": "Zapisano $1. Otwarte karty odświeżą się same." },
   "siteSavedNoAccess": { "message": "Zapisano $1, ale bez dostępu do strony nie będzie na niej oznaczeń." },
   "siteDisabled": { "message": "Wyłączono $1." },
   "siteEnabled": { "message": "Włączono $1." },
+  "siteOnAllSites": {
+    "message": "Włączony, bo DejaApply działa na wszystkich stronach. Wyłącz to, żeby wybierać portale pojedynczo."
+  },
   "siteUsesBuiltIn": { "message": "$1 używa wbudowanej konfiguracji." },
   "siteKeepsYours": { "message": "$1 zachowuje twoją konfigurację." },
   "siteRemoved": { "message": "Usunięto $1." },
@@ -493,8 +505,6 @@
   "siteActions": { "message": "Działania dla $1" },
   "openSite": { "message": "Otwórz stronę" },
   "editConfig": { "message": "Edytuj konfigurację" },
-  "disable": { "message": "Wyłącz" },
-  "enable": { "message": "Włącz" },
   "useBuiltIn": { "message": "Użyj wbudowanej" },
   "remove": { "message": "Usuń" },
   "outdatedDisabled": { "message": "Wbudowana konfiguracja tej strony zmieniła się od jej wyłączenia." },
@@ -534,7 +544,7 @@
   },
   "turnOff": { "message": "Wyłącz" },
   "allSitesOff": {
-    "message": "<b>Włącz DejaApply na wszystkich stronach.</b> Po kliknięciu „Aplikuj” na portalu formularz aplikacji często otwiera się na stronie pracodawcy. Z dostępem do wszystkich stron DejaApply zapyta tam, czy aplikacja została wysłana, ale tylko w kartach otwartych z oferty, a nowe portale nie będą wymagały kolejnej zgody. Bez niego pyta na znanych portalach, a w innych miejscach przypomina o tym liczba na jego ikonie."
+    "message": "<b>Włącz DejaApply na wszystkich stronach.</b> Po kliknięciu „Aplikuj” na portalu formularz aplikacji często otwiera się na stronie pracodawcy. Z dostępem do wszystkich stron DejaApply zapyta tam, czy aplikacja została wysłana, ale tylko w kartach otwartych z oferty, a nowe portale nie będą wymagały kolejnej zgody. Bez niego DejaApply działa tylko na portalach, które włączysz, a w innych miejscach przypomina o pytaniu liczba na jego ikonie."
   },
   "enableAllSites": { "message": "Włącz na wszystkich stronach" },
   "sendsNothing": { "message": "DejaApply niczego nigdzie nie wysyła: twoje aplikacje zostają w tej przeglądarce." },

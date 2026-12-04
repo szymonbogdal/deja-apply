@@ -50,9 +50,6 @@ export const siteDomain = (config: PortalConfig, hostname: string) =>
     .replace(/\.$/, '')
     .replace(/^www\./, '');
 
-/** The manifest grants access to these domains, so only other domains need a permission and a registered script. */
-export const coveredByBuiltIn = (domain: string) => findPortal(BUILTIN_PORTALS, domain) !== null;
-
 export function matchPatterns(domains: string[]): string[] {
   return domains.flatMap((domain) => [`*://${domain}/*`, `*://*.${domain}/*`]);
 }

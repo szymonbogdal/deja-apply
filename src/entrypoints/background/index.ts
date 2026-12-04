@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { mergePortals } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, coveredByBuiltIn } from '@/lib/config/portals';
+import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { applyAgain, createApplication, listApplications, setStatus } from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
@@ -14,10 +14,8 @@ import { bumpDataVersion, loadLocalPortals, watchStorage } from '@/platform/stor
 import { ActionBadge } from './badge';
 import { PendingApplications } from './pendings';
 
-async function grantedCustomDomains(): Promise<string[]> {
-  const domains = Object.keys(mergePortals(BUILTIN_PORTALS, await loadLocalPortals())).filter(
-    (domain) => !coveredByBuiltIn(domain),
-  );
+async function activeDomains(): Promise<string[]> {
+  const domains = Object.keys(mergePortals(BUILTIN_PORTALS, await loadLocalPortals()));
   const granted = await Promise.all(domains.map(hasHostAccess));
   return domains.filter((_, i) => granted[i]);
 }
@@ -26,7 +24,7 @@ let registration = Promise.resolve();
 
 function syncContentScript(): void {
   registration = registration
-    .then(async () => registerContentScript(await grantedCustomDomains()))
+    .then(async () => registerContentScript(await activeDomains()))
     .catch((error: unknown) => console.warn('[DejaApply]', error));
 }
 
@@ -83,7 +81,7 @@ export default defineBackground(() => {
     listCompanies: async () => [...new Set((await listApplications(db)).map((app) => app.company))],
     // A content script cannot ask for a permission: the Sites tab of the options can, with one click.
     openSiteAccess: async ({ domain }) => {
-      if (coveredByBuiltIn(domain) || (await hasHostAccess(domain))) return true;
+      if (await hasHostAccess(domain)) return true;
       await browser.tabs.create({ url: settingsUrl('sites') });
       return false;
     },

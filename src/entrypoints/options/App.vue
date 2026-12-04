@@ -2,7 +2,7 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import type { IconName } from '@/components/icons';
-import { listPortals } from '@/lib/config/layers';
+import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { formatDay, t } from '@/platform/i18n';
 import { loadLastExport } from '@/platform/storage';
@@ -10,6 +10,7 @@ import ApplicationsView from './ApplicationsView.vue';
 import BackupView from './BackupView.vue';
 import CompaniesView from './CompaniesView.vue';
 import { useStoredData } from './data';
+import { useSiteAccess } from './sites/site-access';
 import SitesView from './SitesView.vue';
 import ToastBar from './ui/ToastBar.vue';
 import WelcomePage from './WelcomePage.vue';
@@ -38,6 +39,9 @@ onUnmounted(() => window.removeEventListener('hashchange', onHashChange));
 
 const { applications, aliases, portals, companies, companyIndex, loaded } = useStoredData();
 
+const portalDomains = computed(() => Object.keys(mergePortals(BUILTIN_PORTALS, portals.value)));
+const { access } = useSiteAccess(() => portalDomains.value);
+
 const lastExport = ref<string | null>(null);
 const reloadLastExport = async () => (lastExport.value = await loadLastExport());
 onMounted(reloadLastExport);
@@ -45,7 +49,7 @@ onMounted(reloadLastExport);
 const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
   applications: applications.value.length,
   companies: companies.value.length,
-  sites: listPortals(BUILTIN_PORTALS, portals.value).filter((row) => row.source !== 'disabled').length,
+  sites: portalDomains.value.filter((domain) => access.value[domain]).length,
   backup: null,
 }));
 </script>
@@ -76,7 +80,7 @@ const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
     </nav>
 
     <main class="main">
-      <WelcomePage v-if="view === 'welcome'" />
+      <WelcomePage v-if="view === 'welcome'" :portals="portals" />
       <ApplicationsView
         v-else-if="view === 'applications'"
         :applications="applications"

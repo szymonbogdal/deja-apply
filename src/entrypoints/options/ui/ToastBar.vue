@@ -23,16 +23,17 @@ import { closeToast, toast, undoToast } from '../toast';
   gap: 12px;
   max-width: calc(100% - 32px);
   padding: 8px 8px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line));
   border-radius: var(--radius);
-  background: var(--fg);
-  color: var(--surface);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--fg);
   box-shadow: var(--shadow);
   transform: translateX(-50%);
 }
 
 .toast.error {
-  background: var(--danger);
-  color: #ffffff;
+  border-color: color-mix(in srgb, var(--danger) 50%, var(--line));
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
 }
 
 .toast .btn {
