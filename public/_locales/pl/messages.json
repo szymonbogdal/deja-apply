@@ -170,6 +170,7 @@
   "wizardOfferViewText": { "message": "Sprawdź podświetlone stanowisko, firmę i przycisk „Aplikuj”." },
   "wizardPickButton": { "message": "Wskaż przycisk" },
   "wizardReads": { "message": "Odczytano „$1”." },
+  "wizardReadAs": { "message": "Odczytuj:" },
   "wizardDescribed": { "message": "Strona opisuje to jako „$1”." },
   "wizardCopies_one": { "message": "Na tej stronie jest $1 taki przycisk." },
   "wizardCopies_few": { "message": "Na tej stronie są $1 takie przyciski." },

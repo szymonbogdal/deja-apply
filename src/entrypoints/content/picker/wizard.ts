@@ -9,7 +9,6 @@ import {
 } from '@/lib/config/portals';
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
 import { proposeAppliedMarker } from '@/lib/detect/marker';
-import { elementText } from '@/lib/extract/dom';
 import { t, tn } from '@/platform/i18n';
 import { sendToBackground, type PickerMode } from '@/platform/messages';
 import {
@@ -23,7 +22,7 @@ import { Highlights, type HighlightKind } from './highlights';
 import { createPickerHost, type PickerHost } from './host';
 import { ListDraft, type ListField } from './list-draft';
 import { OfferDraft, type OfferField } from './offer-draft';
-import { renderPanel, type PanelAction, type PanelView } from './panel';
+import { renderPanel, type PanelAction, type PanelChoice, type PanelView } from './panel';
 import { Pointer } from './pointer';
 
 type Step =
@@ -364,10 +363,12 @@ export class SitePicker {
     const legend = this.highlight({ [field]: read });
     const next = OFFER_STEPS[index + 1];
     const previous = OFFER_STEPS[index - 1];
+    const choice = this.readingChoice(field);
     return {
       title: `${index + 1}/${OFFER_STEPS.length} · ${title}`,
       text,
-      notes: this.offerPickNotes(field, read),
+      notes: choice ? [] : this.offerPickNotes(field, read),
+      choice,
       legend,
       hint: OFFER_HINT,
       actions: [
@@ -386,9 +387,25 @@ export class SitePicker {
     };
   }
 
+  private readingChoice(field: OfferField): PanelChoice | undefined {
+    if (field === 'apply') return undefined;
+    const readings = this.offer!.readings(field);
+    if (!readings) return undefined;
+    const options = readings.map(({ text, own, selected }) => ({
+      text,
+      selected,
+      pick: () => {
+        const error = this.offer!.selectReading(field, own);
+        this.notes = error ? [{ text: error, tone: 'err' }] : [];
+        this.render();
+      },
+    }));
+    return { label: t('wizardReadAs'), options };
+  }
+
   private offerPickNotes(field: OfferField, read: Element[]): Note[] {
     if (field !== 'apply') {
-      if (read.length) return [{ text: t('wizardReads', elementText(read[0])), tone: 'ok' }];
+      if (read.length) return [{ text: t('wizardReads', this.offer!.text(field)), tone: 'ok' }];
       const described = this.offer!.described?.[field];
       return described ? [{ text: t('wizardDescribed', described), tone: 'ok' }] : [];
     }

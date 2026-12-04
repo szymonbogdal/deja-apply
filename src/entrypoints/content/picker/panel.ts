@@ -9,11 +9,17 @@ export interface PanelAction {
   disabled?: boolean;
 }
 
+export interface PanelChoice {
+  label: string;
+  options: { text: string; selected: boolean; pick: () => void }[];
+}
+
 export interface PanelView {
   scope?: string;
   title: string;
   text?: string;
   notes?: { text: string; tone: 'ok' | 'warn' | 'err' }[];
+  choice?: PanelChoice;
   legend?: HighlightKind[];
   offers?: { title: string; company: string }[];
   actions: PanelAction[];
@@ -40,6 +46,19 @@ function button({ label, run, primary, disabled }: PanelAction, last: boolean): 
   node.disabled = !!disabled;
   node.addEventListener('click', run);
   return node;
+}
+
+function choice({ label, options }: PanelChoice): HTMLElement {
+  const group = el('fieldset', 'choice', el('legend', 'meta', label));
+  for (const option of options) {
+    const input = el('input');
+    input.type = 'radio';
+    input.name = 'choice';
+    input.checked = option.selected;
+    input.addEventListener('change', option.pick);
+    group.append(el('label', '', input, el('span', '', option.text)));
+  }
+  return group;
 }
 
 function preview(offers: { title: string; company: string }[]): HTMLElement {
@@ -69,6 +88,7 @@ export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => v
   if (view.scope) body.unshift(el('p', 'scope meta', view.scope));
   if (view.text) body.push(el('p', '', view.text));
   for (const note of view.notes ?? []) body.push(el('p', `meta ${note.tone}`, note.text));
+  if (view.choice) body.push(choice(view.choice));
   if (view.legend?.length) {
     body.push(el('p', 'legend', ...view.legend.map((kind) => el('span', `chip chip-${kind}`, LEGEND[kind] ?? kind))));
   }

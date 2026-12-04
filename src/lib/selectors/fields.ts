@@ -1,4 +1,5 @@
-import { elementLabel, elementText, queryAll } from '../extract/dom';
+import { OWN_TEXT_PREFIX } from '../config/portals';
+import { elementLabel, elementText, ownText, queryAll } from '../extract/dom';
 import { generatedClasses } from './generated';
 import { searchSelector, type Evaluation } from './search';
 import { byStability, elementCandidates, type Candidate } from './steps';
@@ -115,24 +116,32 @@ export function markerSelector(cards: Element[], picked: Element[], excluded: El
   return searchSelector(first, candidatesIn(cards), evaluate);
 }
 
-/**
- * A selector for a field of an offer page, read from its first visible match. With one page at hand, the fewer
- * elements it matches, the likelier it finds the same field on other offers.
- */
-export function pageFieldSelector(picked: Element): string | null {
+function visibleFieldSelector(
+  picked: Element,
+  read: (el: Element) => string,
+  nodes: (el: Element) => Element[],
+): string | null {
   const doc = picked.ownerDocument;
-  const text = elementText(picked);
+  const text = read(picked);
   if (!text || !doc.body.contains(picked)) return null;
   const isGenerated = generatedClasses(doc);
-  const candidatesFor = (el: Element) =>
-    sameValue(el, doc.body).flatMap((node) => elementCandidates(node, doc.body, isGenerated));
+  const candidatesFor = (el: Element) => nodes(el).flatMap((node) => elementCandidates(node, doc.body, isGenerated));
 
   const evaluate = (selector: string): Evaluation<Element> | null => {
     const visible = queryAll(doc, selector).filter((el) => el.checkVisibility());
-    if (elementText(visible[0]) !== text) return null;
+    if (!visible[0] || read(visible[0]) !== text) return null;
     return { score: [-visible.length], perfect: visible.length === 1, uncovered: [] };
   };
   return searchSelector(picked, candidatesFor, evaluate);
+}
+
+export const pageFieldSelector = (picked: Element) =>
+  visibleFieldSelector(picked, elementText, (el) => sameValue(el, el.ownerDocument.body));
+
+/** Reads the picked element without the label inside it: "Acme" from "<span>Company: </span>Acme". */
+export function ownTextSelector(picked: Element): string | null {
+  const selector = visibleFieldSelector(picked, ownText, (el) => [el]);
+  return selector && `${OWN_TEXT_PREFIX}${selector}`;
 }
 
 const MAX_BASES = 5;
