@@ -221,6 +221,19 @@ describe('closest: cards', () => {
   });
 });
 
+describe('plain card selector', () => {
+  it('keeps only the outer card when the selector also matches inside it, as on linkedin', () => {
+    load(
+      '<body><div data-key="card-1"><div data-key="card-1"><p>A</p></div></div><div data-key="card-2"><div data-key="card-2"><p>B</p></div></div></body>',
+    );
+    const entry: ListSelectors = { card: "[data-key^='card-']", title: 'p', company: 'p' };
+    expect(findCards(document, entry, 'https://example.com/').map((c) => c.parentElement!.localName)).toEqual([
+      'body',
+      'body',
+    ]);
+  });
+});
+
 describe('readCard', () => {
   const base = 'https://example.com/jobs';
 
