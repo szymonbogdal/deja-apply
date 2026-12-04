@@ -5,14 +5,18 @@ import { elementText, ownText, queryAll } from '@/lib/extract/dom';
 import { extractPageOffer, pageField } from '@/lib/extract/offer';
 import type { OfferData } from '@/lib/matching/types';
 import { ownTextSelector, pageButtonSelector, pageFieldSelector } from '@/lib/selectors/fields';
+import { selectorList } from '@/lib/selectors/list';
 import { t } from '@/platform/i18n';
 
 export type OfferField = 'title' | 'company' | 'apply';
 type TextField = Exclude<OfferField, 'apply'>;
 
+const visibleButtons = (selector: string) => queryAll(document, selector).filter((el) => el.checkVisibility());
+
 export class OfferDraft {
-  private selectors: Partial<Record<OfferField, string>>;
+  private selectors: Partial<Record<TextField, string>>;
   private sources: Partial<Record<TextField, Element>> = {};
+  private applyButtons: string[];
   readonly described = extractPageOffer(document, null);
 
   constructor(current: OfferSelectors | undefined) {
@@ -20,18 +24,20 @@ export class OfferDraft {
     this.selectors = {
       title: current?.title ?? proposed.title,
       company: current?.company ?? proposed.company,
-      apply: current?.apply ?? proposeApplyButton(document) ?? undefined,
     };
+    const apply = current?.apply ?? proposeApplyButton(document);
+    this.applyButtons = apply ? selectorList(apply) : [];
   }
 
   read(field: OfferField): Element[] {
+    if (field === 'apply') return this.applyButtons.flatMap(visibleButtons);
     const selector = this.selectors[field];
-    if (!selector) return [];
-    if (field !== 'apply') {
-      const element = pageField(document, selector)?.element;
-      return element ? [element] : [];
-    }
-    return queryAll(document, selector).filter((el) => el.checkVisibility());
+    const element = selector && pageField(document, selector)?.element;
+    return element ? [element] : [];
+  }
+
+  otherApplyButtons(): number {
+    return this.applyButtons.filter((selector) => !visibleButtons(selector).length).length;
   }
 
   text(field: TextField): string {
@@ -77,17 +83,29 @@ export class OfferDraft {
   }
 
   click(field: OfferField, el: Element): string | null {
-    const selector = field === 'apply' ? pageButtonSelector(clickedButton(el)) : pageFieldSelector(el);
-    if (!selector) {
-      return field === 'apply' ? t('pickUnrecognized') : t('pickNoText');
-    }
+    if (field === 'apply') return this.clickButton(clickedButton(el));
+    const selector = pageFieldSelector(el);
+    if (!selector) return t('pickNoText');
     this.selectors[field] = selector;
-    if (field !== 'apply') this.sources[field] = el;
+    this.sources[field] = el;
     return null;
   }
 
   entry(): { offer: OfferSelectors } | null {
-    const { title, company, apply } = this.selectors;
+    const { title, company } = this.selectors;
+    const apply = this.applyButtons.join(', ');
     return title && company && apply && this.offer() ? { offer: { title, company, apply } } : null;
+  }
+
+  private clickButton(button: Element): string | null {
+    const reading = this.applyButtons.filter((selector) => button.closest(selector));
+    if (reading.length) {
+      this.applyButtons = this.applyButtons.filter((selector) => !reading.includes(selector));
+      return null;
+    }
+    const selector = pageButtonSelector(button);
+    if (!selector) return t('pickUnrecognized');
+    this.applyButtons.push(selector);
+    return null;
   }
 }

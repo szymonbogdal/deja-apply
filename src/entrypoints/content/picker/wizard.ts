@@ -370,7 +370,7 @@ export class SitePicker {
       notes: choice ? [] : this.offerPickNotes(field, read),
       choice,
       legend,
-      hint: OFFER_HINT,
+      hint: field === 'apply' ? LIST_HINT : OFFER_HINT,
       actions: [
         {
           label: t('back'),
@@ -409,8 +409,10 @@ export class SitePicker {
       const described = this.offer!.described?.[field];
       return described ? [{ text: t('wizardDescribed', described), tone: 'ok' }] : [];
     }
-    if (read.length) return [{ text: tn('wizardCopies', read.length), tone: 'ok' }];
-    return [{ text: t('wizardNoButton'), tone: 'warn' }];
+    const others = this.offer!.otherApplyButtons();
+    const elsewhere: Note[] = others ? [{ text: tn('wizardOtherButtons', others), tone: 'ok' }] : [];
+    if (read.length) return [{ text: tn('wizardCopies', read.length), tone: 'ok' }, ...elsewhere];
+    return [{ text: t('wizardNoButton'), tone: 'warn' }, ...elsewhere];
   }
 
   private savedView(list: boolean, otherDomain: string | null): PanelView {
