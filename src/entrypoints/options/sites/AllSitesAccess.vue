@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
-import { isDisabled } from '@/lib/config/layers';
-import { coveredByBuiltIn } from '@/lib/config/portals';
+import { enablePortals, mergePortals, type LocalPortals } from '@/lib/config/layers';
+import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import {
   hasAllSitesAccess,
   requestAllSitesAccess,
@@ -10,27 +10,29 @@ import {
   watchHostAccess,
 } from '@/platform/permissions';
 import { t } from '@/platform/i18n';
-import { loadLocalPortals } from '@/platform/storage';
+import { saveLocalPortals } from '@/platform/storage';
 import { errorText } from '../toast';
 import { MessageText } from '../ui/message-text';
 
+const props = defineProps<{ portals: LocalPortals }>();
+
 const granted = ref<boolean | null>(null);
 const error = ref('');
-let customDomains: string[] = [];
 
 async function refresh() {
   granted.value = await hasAllSitesAccess();
-  const portals = await loadLocalPortals();
-  customDomains = Object.keys(portals).filter((domain) => !isDisabled(portals[domain]!) && !coveredByBuiltIn(domain));
 }
 
 async function change(wanted: boolean) {
   error.value = '';
   try {
-    if (wanted) await requestAllSitesAccess();
-    else {
+    if (wanted) {
+      if (await requestAllSitesAccess())
+        await saveLocalPortals(enablePortals(props.portals, Object.keys(props.portals)));
+    } else {
+      const domains = Object.keys(mergePortals(BUILTIN_PORTALS, props.portals));
       await revokeAllSitesAccess();
-      if (customDomains.length > 0) await requestHostAccess(customDomains);
+      if (domains.length > 0) await requestHostAccess(domains);
     }
   } catch (e) {
     error.value = errorText(e);

@@ -438,21 +438,33 @@
   },
   "welcomePinned": { "message": "DejaApply is pinned: watch the number on its icon." },
   "welcomeGo": { "message": "Go to your applications" },
+  "welcomePortals": { "message": "Choose your job boards" },
+  "welcomePortalsHint": {
+    "message": "DejaApply works only on the job boards you turn on. Chrome asks you once for access to the ones you choose."
+  },
+  "turnOnSelected": { "message": "Turn on selected" },
+  "welcomeNoAccess": { "message": "Without access, DejaApply cannot mark offers on these job boards." },
+  "portalOn": { "message": "On" },
+  "portalOff": { "message": "Off" },
+  "turnOn": { "message": "Turn on" },
+  "popupSupported": { "message": "DejaApply supports this job board. Turn it on to mark offers here." },
   "undo": { "message": "Undo" },
   "changeOrder": { "message": "Change the order" },
   "sortBy": { "message": "Sort by" },
   "sourceBuiltIn": { "message": "Built-in" },
   "sourceModified": { "message": "Modified" },
   "sourceCustom": { "message": "Custom" },
-  "sourceDisabled": { "message": "Disabled" },
   "reloadNote": { "message": "Open tabs of this site show marks after a reload." },
   "siteSaved": { "message": "Saved $1. Open tabs update on their own.", "description": "$1: domain." },
   "siteSavedNoAccess": {
     "message": "Saved $1, but without access to the site it gets no marks.",
     "description": "$1: domain."
   },
-  "siteDisabled": { "message": "$1 is disabled.", "description": "$1: domain." },
-  "siteEnabled": { "message": "$1 is enabled.", "description": "$1: domain." },
+  "siteDisabled": { "message": "$1 is turned off.", "description": "$1: domain." },
+  "siteEnabled": { "message": "$1 is turned on.", "description": "$1: domain." },
+  "siteOnAllSites": {
+    "message": "On because DejaApply works on all sites. Turn that off to choose job boards one by one."
+  },
   "siteUsesBuiltIn": { "message": "$1 uses the built-in config.", "description": "$1: domain." },
   "siteKeepsYours": { "message": "$1 keeps your config.", "description": "$1: domain." },
   "siteRemoved": { "message": "Removed $1.", "description": "$1: domain." },
@@ -464,8 +476,6 @@
   "siteActions": { "message": "Actions for $1", "description": "$1: domain." },
   "openSite": { "message": "Open the site" },
   "editConfig": { "message": "Edit config" },
-  "disable": { "message": "Disable" },
-  "enable": { "message": "Enable" },
   "useBuiltIn": { "message": "Use built-in" },
   "remove": { "message": "Remove" },
   "outdatedDisabled": { "message": "The built-in config of this site has changed since you disabled it." },
@@ -506,7 +516,7 @@
   },
   "turnOff": { "message": "Turn off" },
   "allSitesOff": {
-    "message": "<b>Enable DejaApply on all sites.</b> After you click “Apply” on a job board, the application form often opens on the employer’s own site. With access to all sites, DejaApply asks you there whether you applied, but only in tabs opened from the offer, and new job boards need no further permission. Without it, it asks on the job boards it knows, and the number on its icon reminds you everywhere else."
+    "message": "<b>Enable DejaApply on all sites.</b> After you click “Apply” on a job board, the application form often opens on the employer’s own site. With access to all sites, DejaApply asks you there whether you applied, but only in tabs opened from the offer, and new job boards need no further permission. Without it, DejaApply works only on the job boards you turn on, and the number on its icon reminds you everywhere else."
   },
   "enableAllSites": { "message": "Enable on all sites" },
   "sendsNothing": { "message": "DejaApply sends nothing anywhere: your applications stay in this browser." },

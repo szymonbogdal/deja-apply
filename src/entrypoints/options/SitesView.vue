@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, watch } from 'vue';
+import { computed, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import {
+  enablePortals,
   keepLocalEntry,
   listPortals,
   setLocalEntry,
@@ -9,18 +10,14 @@ import {
   type PortalRow,
   type PortalSource,
 } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, coveredByBuiltIn, listSelectors, type PortalEntry } from '@/lib/config/portals';
-import {
-  hasAllSitesAccess,
-  hasHostAccess,
-  requestHostAccess,
-  revokeHostAccess,
-  watchHostAccess,
-} from '@/platform/permissions';
+import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
+import { requestHostAccess, revokeHostAccess } from '@/platform/permissions';
 import { t, type MessageKey } from '@/platform/i18n';
 import { saveLocalPortals } from '@/platform/storage';
 import AllSitesAccess from './sites/AllSitesAccess.vue';
+import { portalFeatures } from './sites/features';
 import PortalEditor from './sites/PortalEditor.vue';
+import { useSiteAccess } from './sites/site-access';
 import { run, type Change } from './toast';
 import PopMenu from './ui/PopMenu.vue';
 import SidePanel from './ui/SidePanel.vue';
@@ -31,39 +28,18 @@ const SOURCE_LABELS: Record<PortalSource, MessageKey> = {
   'built-in': 'sourceBuiltIn',
   modified: 'sourceModified',
   custom: 'sourceCustom',
-  disabled: 'sourceDisabled',
+  disabled: 'sourceBuiltIn',
 };
 
 const rows = computed(() => listPortals(BUILTIN_PORTALS, props.portals));
 /** A domain, `null` for a new site, `undefined` when nothing is edited. */
 const editing = ref<string | null | undefined>(undefined);
-const access = ref<Record<string, boolean>>({});
-const allSites = ref(false);
+const { allSites, access } = useSiteAccess(() => rows.value.map((row) => row.domain));
 
 const editedRow = computed(() => rows.value.find((row) => row.domain === editing.value));
 
-const needsAccess = (row: PortalRow) => row.source !== 'disabled' && !coveredByBuiltIn(row.domain);
-
-async function refreshAccess() {
-  allSites.value = await hasAllSitesAccess();
-  const domains = rows.value.filter(needsAccess).map((row) => row.domain);
-  const granted = await Promise.all(domains.map(hasHostAccess));
-  access.value = Object.fromEntries(domains.map((domain, i) => [domain, granted[i]!]));
-}
-
-watch(rows, () => void refreshAccess(), { immediate: true });
-onUnmounted(watchHostAccess(() => void refreshAccess()));
-
-interface Capabilities {
-  lists: boolean;
-  pages: boolean;
-  marker: boolean | null;
-}
-
-function capabilities({ entry }: PortalRow): Capabilities {
-  const list = listSelectors(entry);
-  return { lists: !!list, pages: !!entry.offer, marker: list ? !!list.applied : null };
-}
+const isOn = (row: PortalRow) => row.source !== 'disabled' && access.value[row.domain] === true;
+const lockedOn = (row: PortalRow) => allSites.value && isOn(row);
 
 const RELOAD_NOTE = t('reloadNote');
 
@@ -79,10 +55,23 @@ function withoutEntry(domain: string): LocalPortals {
   return rest;
 }
 
+/** Undoing a change that took away access asks for it again, before anything is awaited. */
+async function revokingAccess(domain: string, changed: Change): Promise<Change> {
+  if (allSites.value) return changed;
+  await revokeHostAccess(domain);
+  return {
+    ...changed,
+    undo: async () => {
+      const granted = requestHostAccess([domain]);
+      await changed.undo!();
+      await granted;
+    },
+  };
+}
+
 function save(domain: string, entry: PortalEntry) {
   const isNew = editing.value === null;
-  const granted =
-    isNew && !allSites.value && !coveredByBuiltIn(domain) ? requestHostAccess([domain]) : Promise.resolve(true);
+  const granted = isNew && !allSites.value ? requestHostAccess([domain]) : Promise.resolve(true);
   void run(async () => {
     const saved = await change(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, entry), '');
     editing.value = undefined;
@@ -92,33 +81,35 @@ function save(domain: string, entry: PortalEntry) {
   });
 }
 
-const disable = (domain: string) =>
-  run(() =>
-    change(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, { disabled: true }), t('siteDisabled', domain)),
+function turnOn({ domain, source }: PortalRow) {
+  const granted = access.value[domain] ? Promise.resolve(true) : requestHostAccess([domain]);
+  void run(async () => {
+    if (!(await granted)) return t('popupNoAccess', domain);
+    if (source === 'disabled') await saveLocalPortals(enablePortals(props.portals, [domain]));
+    return `${t('siteEnabled', domain)} ${RELOAD_NOTE}`;
+  });
+}
+
+const turnOff = ({ domain }: PortalRow) =>
+  run(async () =>
+    revokingAccess(
+      domain,
+      await change(
+        setLocalEntry(BUILTIN_PORTALS, props.portals, domain, { disabled: true }),
+        t('siteDisabled', domain),
+      ),
+    ),
   );
 
-const enable = (domain: string) => run(() => change(withoutEntry(domain), t('siteEnabled', domain)));
+const toggle = (row: PortalRow) => (isOn(row) ? void turnOff(row) : turnOn(row));
 
 const useBuiltIn = (domain: string) => run(() => change(withoutEntry(domain), t('siteUsesBuiltIn', domain)));
 
 const keepMine = (domain: string) =>
   run(() => change(keepLocalEntry(BUILTIN_PORTALS, props.portals, domain), t('siteKeepsYours', domain)));
 
-function remove(domain: string) {
-  void run(async () => {
-    const removed = await change(withoutEntry(domain), t('siteRemoved', domain));
-    if (coveredByBuiltIn(domain)) return removed;
-    await revokeHostAccess(domain);
-    return {
-      ...removed,
-      undo: async () => {
-        const granted = requestHostAccess([domain]);
-        await removed.undo!();
-        await granted;
-      },
-    };
-  });
-}
+const remove = (domain: string) =>
+  run(async () => revokingAccess(domain, await change(withoutEntry(domain), t('siteRemoved', domain))));
 
 const grant = (domain: string) => run(async () => ((await requestHostAccess([domain])) ? RELOAD_NOTE : undefined));
 
@@ -131,7 +122,7 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
     <button class="btn primary add" type="button" @click="editing = null">{{ t('addSite') }}</button>
   </header>
 
-  <AllSitesAccess />
+  <AllSitesAccess :portals="portals" />
 
   <div class="table">
     <div class="line head-line">
@@ -141,44 +132,43 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
       <span>{{ t('appliedMarker') }}</span>
       <span></span>
     </div>
-    <div v-for="row in rows" :key="row.domain" class="site" :class="{ disabled: row.source === 'disabled' }">
+    <div v-for="row in rows" :key="row.domain" class="site" :class="{ off: !isOn(row) }">
       <div class="line">
         <span class="domain">
+          <input
+            v-if="row.source !== 'custom'"
+            class="switch"
+            type="checkbox"
+            role="switch"
+            :checked="isOn(row)"
+            :disabled="lockedOn(row)"
+            :title="lockedOn(row) ? t('siteOnAllSites') : undefined"
+            :aria-label="row.domain"
+            @click.prevent="toggle(row)"
+          />
+          <span v-else class="switch-gap"></span>
           <b>{{ row.domain }}</b>
           <span class="tag">{{ t(SOURCE_LABELS[row.source]) }}</span>
         </span>
-        <template v-if="row.source === 'disabled'">
-          <span class="cap off"><i></i>{{ t('sourceDisabled') }}</span>
-          <span></span>
-          <span></span>
-        </template>
-        <template v-else>
-          <span class="cap" :class="{ off: !capabilities(row).lists }">
-            <i></i>{{ capabilities(row).lists ? t('capMarked') : t('siteNotSetUp') }}
-          </span>
-          <span class="cap" :class="{ off: !capabilities(row).pages }">
-            <i></i>{{ capabilities(row).pages ? t('capRead') : t('siteNotSetUp') }}
-          </span>
-          <span v-if="capabilities(row).marker === null" class="muted">—</span>
-          <span v-else class="cap" :class="{ off: !capabilities(row).marker }">
-            <i></i>{{ capabilities(row).marker ? t('capSaved') : t('siteNotSetUp') }}
-          </span>
-        </template>
+        <span class="cap" :class="{ off: !portalFeatures(row.entry).lists }">
+          <i></i>{{ portalFeatures(row.entry).lists ? t('capMarked') : t('siteNotSetUp') }}
+        </span>
+        <span class="cap" :class="{ off: !portalFeatures(row.entry).pages }">
+          <i></i>{{ portalFeatures(row.entry).pages ? t('capRead') : t('siteNotSetUp') }}
+        </span>
+        <span v-if="portalFeatures(row.entry).marker === null" class="muted">—</span>
+        <span v-else class="cap" :class="{ off: !portalFeatures(row.entry).marker }">
+          <i></i>{{ portalFeatures(row.entry).marker ? t('capSaved') : t('siteNotSetUp') }}
+        </span>
         <PopMenu>
-          <template #trigger="{ toggle }">
-            <button class="ibtn" type="button" :aria-label="t('siteActions', row.domain)" @click="toggle">
+          <template #trigger="{ toggle: toggleMenu }">
+            <button class="ibtn" type="button" :aria-label="t('siteActions', row.domain)" @click="toggleMenu">
               <AppIcon name="more" />
             </button>
           </template>
           <button type="button" role="menuitem" @click="openSite(row.domain)">{{ t('openSite') }}</button>
           <button v-if="row.source !== 'disabled'" type="button" role="menuitem" @click="editing = row.domain">
             {{ t('editConfig') }}
-          </button>
-          <button v-if="row.source === 'built-in'" type="button" role="menuitem" @click="disable(row.domain)">
-            {{ t('disable') }}
-          </button>
-          <button v-if="row.source === 'disabled'" type="button" role="menuitem" @click="enable(row.domain)">
-            {{ t('enable') }}
           </button>
           <button v-if="row.source === 'modified'" type="button" role="menuitem" @click="useBuiltIn(row.domain)">
             {{ t('useBuiltIn') }}
@@ -203,7 +193,7 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
           {{ row.source === 'disabled' ? t('keepDisabled') : t('keepMine') }}
         </button>
       </div>
-      <div v-if="needsAccess(row) && access[row.domain] === false" class="notice">
+      <div v-if="row.source === 'custom' && access[row.domain] === false" class="notice">
         <span class="warn">{{ t('siteNoAccessNote') }}</span>
         <button class="btn sm" type="button" @click="grant(row.domain)">{{ t('allowAccess') }}</button>
       </div>
@@ -264,7 +254,7 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
   border-top: 1px solid var(--line);
 }
 
-.site.disabled .domain b {
+.site.off .domain b {
   color: var(--muted);
 }
 
@@ -273,6 +263,48 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.switch,
+.switch-gap {
+  flex: none;
+  width: 30px;
+  height: 18px;
+}
+
+.switch {
+  position: relative;
+  border-radius: 9px;
+  background: var(--line);
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s;
+}
+
+.switch:checked {
+  background: var(--accent);
+}
+
+.switch:checked::after {
+  transform: translateX(12px);
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .cap {

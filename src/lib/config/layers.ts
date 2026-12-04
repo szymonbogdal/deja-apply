@@ -85,6 +85,11 @@ export function setLocalEntry(
   return { ...local, [domain]: basedOn === undefined ? entry : { ...entry, basedOn } };
 }
 
+export const enablePortals = (local: LocalPortals, domains: string[]): LocalPortals =>
+  Object.fromEntries(
+    Object.entries(local).filter(([domain, entry]) => !(isDisabled(entry) && domains.includes(domain))),
+  );
+
 export function keepLocalEntry(builtin: PortalConfig, local: LocalPortals, domain: string): LocalPortals {
   const own = local[domain];
   const base = builtin[domain];
