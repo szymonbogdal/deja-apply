@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { matchPatterns } from '@/lib/config/portals';
 
-const SCRIPT_ID = 'custom-portals';
+const SCRIPT_ID = 'portals';
 const SCRIPT_FILE = 'content-scripts/content.js';
 
 export async function registerContentScript(domains: string[]): Promise<void> {

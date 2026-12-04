@@ -1,6 +1,6 @@
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { mergePortals } from '@/lib/config/layers';
-import { BUILTIN_PORTALS, findPortal, matchPatterns, siteDomain } from '@/lib/config/portals';
+import { BUILTIN_PORTALS, findPortal, siteDomain } from '@/lib/config/portals';
 import { handleTabRequests, type PickerMode } from '@/platform/messages';
 import { loadLocalPortals, watchStorage } from '@/platform/storage';
 import { AppliedMarkerHint } from './hint/applied-hint';
@@ -21,7 +21,7 @@ async function findSite() {
 }
 
 export default defineContentScript({
-  matches: matchPatterns(Object.keys(BUILTIN_PORTALS)),
+  registration: 'runtime',
   runAt: 'document_idle',
   async main(ctx) {
     let picker: SitePicker | null = null;
