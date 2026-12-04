@@ -90,7 +90,7 @@
   "wizardOfferCompanyStep": { "message": "Click the company name, or its logo." },
   "applyButton": { "message": "“Apply” button" },
   "wizardOfferApplyStep": {
-    "message": "Click the button you apply with, like “Apply” or “Send CV”. After you click it, DejaApply asks whether you applied."
+    "message": "Click the button you apply with, like “Apply” or “Send CV”. After you click it, DejaApply asks whether you applied. If the site has several different apply buttons, you can remember each one: pick the next one on an offer that shows it."
   },
   "wizardScopeList": { "message": "Offer lists · use a page that lists many offers, like search results" },
   "wizardScopeOffer": { "message": "Offer pages · use the page of a single offer" },
@@ -158,6 +158,8 @@
   },
   "wizardCopies_one": { "message": "Found $1 copy on this page." },
   "wizardCopies_other": { "message": "Found $1 copies on this page." },
+  "wizardOtherButtons_one": { "message": "Also remembered: $1 button from other offers, not shown here." },
+  "wizardOtherButtons_other": { "message": "Also remembered: $1 buttons from other offers, not shown here." },
   "wizardNoButton": { "message": "No such button here, like on an expired offer? Open another offer of this site." },
   "wizardSaved": { "message": "Saved" },
   "wizardSavedMarker": {
@@ -189,7 +191,7 @@
   "pickNoText": { "message": "This element has no text to read. Try a wider outline (↑)." },
   "pickNothingElse": { "message": "Nothing else reads this field now: pick the right element." },
   "pickInsideOffer": { "message": "Pick it inside one of the offers outlined in blue." },
-  "pickNoLink": { "message": "No link to an offer found around this text. Pick the title of an offer." },
+  "pickNoList": { "message": "No list of offers found around this text. Pick the title of one of the listed offers." },
   "pickNoSelector": { "message": "No selector reads this element in the offers. Try a wider outline (↑)." },
   "badgeMarkerHint": { "message": "“Applied” marker found: finish setting up this site" },
   "badgeListHint": { "message": "Offer lists here stopped working: fix them from this menu" },

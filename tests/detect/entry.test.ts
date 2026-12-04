@@ -202,3 +202,79 @@ describe('job boards (fixtures): a config from clicks on titles and companies re
     expect(listAroundTitles([document.querySelector('h3')!], 'https://example.com/jobs')).toBeNull();
   });
 });
+
+describe('lists without offer links: cards found by repetition', () => {
+  const base = 'https://example.com/jobs';
+  const card = (attrs: string, title: string, company: string) =>
+    `<li ${attrs}><div><h3><span>Selected: ${title}</span><span>${title}</span></h3></div><div><p>${company}</p></div><div><p>Remote</p></div></li>`;
+  const titleIn = (i: number) => document.querySelectorAll('h3')[i]!.querySelectorAll('span')[1]!;
+
+  it('linkedin search results: a config from clicks on a title and a company reads every offer', () => {
+    const expected = JSON.parse(fixture('linkedin-search-results-list.expected.json')) as {
+      page: string;
+      offers: Offer[];
+    };
+    load(fixture('linkedin-search-results-list.html'));
+    const cards = document.querySelectorAll('[role=button]');
+    const title = cards[1]!.querySelector('p > span[aria-hidden]')!;
+    const company = cards[1]!.querySelectorAll('p')[1]!;
+    const list = listAroundTitles([title], expected.page)!;
+    const entry = {
+      card: list.card,
+      title: fieldSelector(list.cards, [title])!,
+      company: fieldSelector(list.cards, [company])!,
+    };
+    expect(list.link).toBeUndefined();
+    expect(entry).toEqual({
+      card: "[componentkey^='job-card-component-ref-']",
+      title: 'div:first-of-type > p > span:nth-of-type(2)',
+      company: 'div:nth-of-type(2) > p',
+    });
+    expect(validatePortalEntry(entry)).toEqual([]);
+    expect(readOffers(entry, expected.page)).toEqual(expected.offers.map((offer) => ({ ...offer, url: undefined })));
+  });
+
+  it('takes the cards, not the fields that repeat inside a card', () => {
+    load(`<body><ul>${['A', 'B', 'C', 'D'].map((t) => card('', t, `${t} Inc`)).join('')}</ul></body>`);
+    const list = listAroundTitles([titleIn(1)], base)!;
+    expect(list.cards.map((c) => c.localName)).toEqual(['li', 'li', 'li', 'li']);
+  });
+
+  it('leaves out lists of the same tag elsewhere on the page', () => {
+    load(
+      `<body><nav><ul><li><a href="/a">Jobs</a></li><li><a href="/b">Companies</a></li><li><a href="/c">Salaries</a></li></ul></nav><main><ul class="results">${['A', 'B', 'C'].map((t) => card('', t, 'X')).join('')}</ul></main></body>`,
+    );
+    const list = listAroundTitles([titleIn(0)], base)!;
+    expect(list.card).toBe('.results > li');
+    expect(list.cards).toHaveLength(3);
+  });
+
+  it('takes the stable part of an attribute that holds the offer id', () => {
+    load(
+      `<body><ul>${[1, 2, 3].map((i) => card(`id="job-card-${4459693340 + i}"`, `T${i}`, 'X')).join('')}<li><p>Promoted</p></li></ul></body>`,
+    );
+    const list = listAroundTitles([titleIn(0)], base)!;
+    expect(list.card).toBe("[id^='job-card-']");
+    expect(list.cards).toHaveLength(3);
+  });
+
+  it('keeps the clicked title in the list when an earlier pick is in a list with links', () => {
+    const linked = ['Jobs', 'Companies', 'Salaries']
+      .map((t, i) => `<li><a href="/offer/${i + 1}">${t}</a><p>Section</p></li>`)
+      .join('');
+    load(
+      `<body><ul class="menu">${linked}</ul><ul>${['A', 'B', 'C'].map((t) => card('', t, 'X')).join('')}</ul></body>`,
+    );
+    const list = listAroundTitles([document.querySelector('.menu a')!, titleIn(0)], base)!;
+    expect(list.cards.some((c) => c.contains(titleIn(0)))).toBe(true);
+  });
+
+  it.each([
+    ['two cards are no list', `<ul>${card('', 'A', 'X')}${card('', 'B', 'Y')}</ul>`],
+    ['a title with fields beside it', '<main><h3>PHP Developer</h3><p>Acme</p><p>Remote</p><p>Full-time</p></main>'],
+  ])('finds no list: %s', (_, html) => {
+    load(`<body>${html}</body>`);
+    const title = document.querySelector('h3 > span:last-child') ?? document.querySelector('h3')!;
+    expect(listAroundTitles([title], base)).toBeNull();
+  });
+});
