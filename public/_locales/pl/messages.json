@@ -110,7 +110,7 @@
   "wizardOfferCompanyStep": { "message": "Kliknij nazwę firmy albo jej logo." },
   "applyButton": { "message": "Przycisk „Aplikuj”" },
   "wizardOfferApplyStep": {
-    "message": "Kliknij przycisk, którym się aplikuje, np. „Aplikuj” albo „Wyślij CV”. Po jego kliknięciu DejaApply zapyta, czy aplikacja została wysłana."
+    "message": "Kliknij przycisk, którym się aplikuje, np. „Aplikuj” albo „Wyślij CV”. Po jego kliknięciu DejaApply zapyta, czy aplikacja została wysłana. Jeśli portal ma kilka różnych przycisków do aplikowania, możesz zapamiętać każdy: wskaż kolejny na ofercie, na której się pojawia."
   },
   "wizardScopeList": { "message": "Listy ofert · użyj strony z wieloma ofertami, np. wyników wyszukiwania" },
   "wizardScopeOffer": { "message": "Strony ofert · użyj strony pojedynczej oferty" },
@@ -176,6 +176,10 @@
   "wizardCopies_few": { "message": "Na tej stronie są $1 takie przyciski." },
   "wizardCopies_many": { "message": "Na tej stronie jest $1 takich przycisków." },
   "wizardCopies_other": { "message": "Na tej stronie jest $1 takiego przycisku." },
+  "wizardOtherButtons_one": { "message": "Zapamiętany jest też $1 przycisk z innych ofert, którego tu nie ma." },
+  "wizardOtherButtons_few": { "message": "Zapamiętane są też $1 przyciski z innych ofert, których tu nie ma." },
+  "wizardOtherButtons_many": { "message": "Zapamiętanych jest też $1 przycisków z innych ofert, których tu nie ma." },
+  "wizardOtherButtons_other": { "message": "Zapamiętane jest też $1 przycisku z innych ofert, których tu nie ma." },
   "wizardNoButton": {
     "message": "Nie ma tu takiego przycisku, może oferta wygasła? Otwórz inną ofertę z tego portalu."
   },
@@ -206,7 +210,9 @@
   "pickNoText": { "message": "Ten element nie ma tekstu do odczytania. Spróbuj szerszego obrysu (↑)." },
   "pickNothingElse": { "message": "Teraz nic innego nie odczytuje tego pola: wskaż właściwy element." },
   "pickInsideOffer": { "message": "Wskaż go wewnątrz jednej z ofert obrysowanych na niebiesko." },
-  "pickNoLink": { "message": "Wokół tego tekstu nie ma linku do oferty. Wskaż stanowisko w ofercie." },
+  "pickNoList": {
+    "message": "Wokół tego tekstu nie znaleziono listy ofert. Wskaż stanowisko w jednej z ofert na liście."
+  },
   "pickNoSelector": {
     "message": "Żaden selektor nie odczytuje tego elementu w ofertach. Spróbuj szerszego obrysu (↑)."
   },

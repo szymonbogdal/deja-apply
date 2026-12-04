@@ -1,4 +1,4 @@
-import { CLOSEST_PREFIX, type ListSelectors } from '@/lib/config/portals';
+import type { ListSelectors } from '@/lib/config/portals';
 import { detectList } from '@/lib/detect/detect';
 import { entryFromDetection, listAroundTitles } from '@/lib/detect/entry';
 import type { Confidence } from '@/lib/detect/types';
@@ -95,9 +95,13 @@ export class ListDraft {
     const outside = !this.cards.some((card) => card.contains(el));
     if (outside) {
       if (field !== 'title') return t('pickInsideOffer');
-      const list = listAroundTitles([...current.picked, el], this.base);
-      if (!list) return t('pickNoLink');
-      this.card = `${CLOSEST_PREFIX}${list.link}`;
+      let list = listAroundTitles([...current.picked, el], this.base);
+      if (!list && current.picked.length > 0) {
+        list = listAroundTitles([el], this.base);
+        if (list) current.picked = [];
+      }
+      if (!list) return t('pickNoList');
+      this.card = list.card;
       this.link = list.link;
       this.cards = list.cards;
     }

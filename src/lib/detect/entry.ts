@@ -1,10 +1,12 @@
 import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
-import { cardsAroundLinks } from '../extract/cards';
+import { cardsAroundLinks, findCards } from '../extract/cards';
 import { queryAll } from '../extract/dom';
 import { cleanUrl } from '../matching/url';
+import { cardSelector } from '../selectors/cards';
 import { fieldSelector } from '../selectors/fields';
 import { offerLinkSelector } from '../selectors/links';
 import { groupLinks } from './links';
+import { repeatedCards } from './repeats';
 import { textElements } from './text';
 import type { DetectedOffer, ListDetection } from './types';
 
@@ -49,15 +51,28 @@ function linksNear(title: Element): Element[] {
   return [];
 }
 
+interface AroundTitles {
+  card: string;
+  link?: string;
+  cards: Element[];
+}
+
+const holdsTitles = (cards: Element[], titles: Element[]) =>
+  titles.every((title) => cards.some((card) => card.contains(title)));
+
 const inDocumentOrder = (elements: Element[]) =>
   [...elements].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 
+export function listAroundTitles(titles: Element[], base: string): AroundTitles | null {
+  return listAroundLinks(titles, base) ?? listByRepeats(titles, base);
+}
+
 /**
- * The cards of the list that holds the titles the user picked. A title's offer link shares a URL pattern with the
- * links of other offers; of several links near it, the one whose pattern links the most offers. Pagination and
- * other links of that pattern outside the list make cards with much less text than the picked ones: those are left out.
+ * A title's offer link shares a URL pattern with the links of other offers; of several links near it, the one whose
+ * pattern links the most offers. Pagination and other links of that pattern outside the list make cards with much
+ * less text than the picked ones: those are left out.
  */
-export function listAroundTitles(titles: Element[], base: string): { link: string; cards: Element[] } | null {
+function listAroundLinks(titles: Element[], base: string): AroundTitles | null {
   const doc = titles[0]?.ownerDocument;
   if (!doc) return null;
   const groups = groupLinks(doc, base);
@@ -80,5 +95,13 @@ export function listAroundTitles(titles: Element[], base: string): { link: strin
   );
   if (!link) return null;
   const cards = cardsAroundLinks(queryAll(doc, link), doc.body, base);
-  return cards.some((card) => titles.some((title) => card.contains(title))) ? { link, cards } : null;
+  return holdsTitles(cards, titles) ? { card: `${CLOSEST_PREFIX}${link}`, link, cards } : null;
+}
+
+function listByRepeats(titles: Element[], base: string): AroundTitles | null {
+  const repeats = [...new Map(titles.flatMap(repeatedCards).map((repeat) => [repeat.card, repeat])).values()];
+  const card = cardSelector(repeats);
+  if (!card) return null;
+  const cards = findCards(titles[0]!.ownerDocument, { card, title: '', company: '' }, base);
+  return holdsTitles(cards, titles) ? { card, cards } : null;
 }

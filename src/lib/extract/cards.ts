@@ -26,7 +26,7 @@ function offerKey(el: Element, base: string): string | null {
   return href ? urlKey(href, base) : null;
 }
 
-const outermost = (cards: Element[]) =>
+export const outermost = (cards: Element[]) =>
   cards.filter((card) => !cards.some((other) => other !== card && other.contains(card)));
 
 /** Climbs from each link to its largest ancestor that holds no link to another offer. */
@@ -70,7 +70,7 @@ export function findCards(root: Document | Element, entry: ListSelectors, base: 
   if (card.startsWith(CLOSEST_PREFIX)) {
     return closestCards(root, card.slice(CLOSEST_PREFIX.length).trim(), entry, base);
   }
-  return queryAll(root, card);
+  return outermost(queryAll(root, card));
 }
 
 export function readCard(card: Element, entry: ListSelectors, base: string): CardData {

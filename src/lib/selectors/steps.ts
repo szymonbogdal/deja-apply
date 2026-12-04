@@ -7,9 +7,10 @@ const Tier = {
   href: 1,
   itemprop: 2,
   aria: 3,
-  idOrClass: 4,
-  tag: 5,
-  position: 6,
+  attributePrefix: 4,
+  idOrClass: 5,
+  tag: 6,
+  position: 7,
 } as const;
 
 export interface Candidate {
@@ -50,6 +51,15 @@ function attributeSteps(el: Element): Candidate[] {
     return null;
   });
   return steps.filter((candidate) => candidate !== null);
+}
+
+/** "job-card-4459693347" to "[componentkey^='job-card-']": what an id-bearing value says before the id. */
+export function prefixSteps(el: Element): Candidate[] {
+  return [...el.attributes].flatMap((attr) => {
+    const prefix = /^([a-z][\w-]*[-_:])\d+$/i.exec(attr.value.trim())?.[1];
+    if (!prefix || !IDENTIFIER.test(attr.name) || prefix.length > MAX_VALUE || VARYING_VALUE.test(prefix)) return [];
+    return [step(`[${attr.name}^='${prefix}']`, Tier.attributePrefix)];
+  });
 }
 
 /**
