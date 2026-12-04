@@ -160,3 +160,52 @@ describe('offer selectors', () => {
     expect(extractPageOffer(document, entry)).toEqual({ title: 'QA', company: 'Acme' });
   });
 });
+
+describe('theprotocol.it offer page, where the company heading starts with a label (2026-12-04)', () => {
+  // The page's markup, with React's comment that splits the label.
+  const page = (name: string) =>
+    `<body><h1 data-test="text-offerTitle">PHP Developer (m/k)</h1><h2 data-test="text-offerEmployer">` +
+    `<a aria-label="Link do firmy" href="/praca?kw=x"><span>Firma<!-- -->: </span>${name}</a></h2></body>`;
+  const entry = (company: string): PortalEntry => ({
+    offer: { title: "[data-test='text-offerTitle']", company, apply: 'a' },
+  });
+  const title = 'PHP Developer (m/k)';
+
+  it.each([
+    ['UNITY-T GROUP sp. z o.o. sp.k.', 'UNITY-T GROUP sp. z o.o. sp.k.'],
+    ['  Comarch\n  S.A. ', 'Comarch S.A.'],
+    ['Wawel Service &amp; Synergy', 'Wawel Service & Synergy'],
+  ])('reads %j without the label with own:', (name, company) => {
+    load(page(name));
+    expect(extractPageOffer(document, entry("own:[data-test='text-offerEmployer'] a"))).toEqual({ title, company });
+  });
+
+  it('reads own: with spaces around, as the config allows', () => {
+    load(page('Acme'));
+    expect(extractPageOffer(document, entry("  own:  [data-test='text-offerEmployer'] a "))?.company).toBe('Acme');
+  });
+
+  it('reads the label too without own:', () => {
+    load(page('UNITY-T GROUP sp. z o.o. sp.k.'));
+    expect(extractPageOffer(document, entry("[data-test='text-offerEmployer'] a"))?.company).toBe(
+      'Firma: UNITY-T GROUP sp. z o.o. sp.k.',
+    );
+  });
+
+  it.each([
+    ['the element holds only the label', '<span>Firma: </span>'],
+    ['the value sits in a child element', '<span>Firma: </span><b>Acme</b>'],
+    ['the element is empty', ''],
+  ])('finds no offer when %s', (_, content) => {
+    load(`<body><h1 data-test="text-offerTitle">QA</h1><h2><a>${content}</a></h2></body>`);
+    expect(extractPageOffer(document, entry('own:h2 a'))).toBeNull();
+  });
+
+  it('reads the own text of the first visible element only', () => {
+    load(
+      `<body><h1 data-test="text-offerTitle">QA</h1><div style="display: none"><h2><span>Firma: </span>Old</h2></div>` +
+        `<h2><span>Firma: </span>Acme</h2></body>`,
+    );
+    expect(extractPageOffer(document, entry('own:h2'))).toEqual({ title: 'QA', company: 'Acme' });
+  });
+});

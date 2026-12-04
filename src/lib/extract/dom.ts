@@ -5,6 +5,14 @@ export const cleanText = (text: string | null | undefined) => (text ?? '').repla
 export const elementText = (el: Element | null | undefined) =>
   cleanText(el?.localName === 'img' ? el.getAttribute('alt') : el?.textContent);
 
+export const ownText = (el: Element) =>
+  cleanText(
+    [...el.childNodes]
+      .filter((node) => node.nodeType === Node.TEXT_NODE)
+      .map((node) => node.textContent)
+      .join(''),
+  );
+
 export const elementLabel = (el: Element) =>
   elementText(el) || cleanText(el.getAttribute('aria-label') || el.getAttribute('title') || el.getAttribute('value'));
 
