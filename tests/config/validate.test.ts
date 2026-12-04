@@ -32,6 +32,10 @@ describe('validatePortalEntry', () => {
     ['a site of offer pages with selectors', { offer: { title: 'h1', company: '.employer', apply: 'a.apply' } }],
     ['only the "Apply" button of offers read from JSON-LD', { offer: { apply: 'a.apply' } }],
     ['the "Apply" button next to the list', { ...minimal, offer: { apply: "button[aria-label='Aplikuj']" } }],
+    [
+      'own: in the offer page title and company',
+      { offer: { title: 'own:h1', company: "  own: [data-test='text-offerEmployer'] a", apply: 'a.apply' } },
+    ],
   ])('accepts %s', (_, entry) => {
     expect(validatePortalEntry(entry)).toEqual([]);
   });
@@ -61,6 +65,36 @@ describe('validatePortalEntry', () => {
     ['nothing after closest:', { ...minimal, card: 'closest:  ' }, '"card": a selector is missing after "closest:"'],
     ['closest: in title', { ...minimal, title: 'closest:h3' }, '"title": "closest:" is allowed only in "card"'],
     ['closest: in link', { ...minimal, link: 'closest:a' }, '"link": "closest:" is allowed only in "card"'],
+    [
+      'nothing after own:',
+      { offer: { title: 'own: ', company: 'h2', apply: 'a' } },
+      '"offer.title": a selector is missing after "own:"',
+    ],
+    [
+      'invalid CSS after own:',
+      { offer: { title: 'h1', company: 'own:h2[lang', apply: 'a' } },
+      '"offer.company": invalid CSS selector "h2[lang"',
+    ],
+    [
+      'own: in a list field',
+      { ...minimal, company: 'own:.company' },
+      '"company": "own:" is allowed only in "offer.title" and "offer.company"',
+    ],
+    [
+      'own: in card',
+      { ...minimal, card: 'own:.offer' },
+      '"card": "own:" is allowed only in "offer.title" and "offer.company"',
+    ],
+    [
+      'own: after closest:',
+      { ...minimal, card: 'closest:own:a' },
+      '"card": "own:" is allowed only in "offer.title" and "offer.company"',
+    ],
+    [
+      'own: in the "Apply" button',
+      { offer: { apply: 'own:a' } },
+      '"offer.apply": "own:" is allowed only in "offer.title" and "offer.company"',
+    ],
     [
       'closest: in the offer page',
       { ...minimal, offer: { title: 'closest:h1', company: 'h2' } },

@@ -1,6 +1,6 @@
-import type { PortalEntry } from '../config/portals';
+import { OWN_TEXT_PREFIX, type PortalEntry } from '../config/portals';
 import type { OfferData } from '../matching/types';
-import { cleanText, elementText, queryAll } from './dom';
+import { cleanText, elementText, ownText, queryAll } from './dom';
 
 type JsonObject = Record<string, unknown>;
 
@@ -52,8 +52,12 @@ function readJsonLd(doc: Document): OfferData | null {
   return offers.size === 1 ? [...offers.values()][0]! : null;
 }
 
-function visibleText(doc: Document, selector: string): string {
-  return elementText(queryAll(doc, selector).find((el) => el.checkVisibility()));
+export function pageField(doc: Document, selector: string): { element: Element; text: string } | null {
+  const value = selector.trim();
+  const own = value.startsWith(OWN_TEXT_PREFIX);
+  const css = own ? value.slice(OWN_TEXT_PREFIX.length).trim() : value;
+  const element = queryAll(doc, css).find((el) => el.checkVisibility());
+  return element ? { element, text: own ? ownText(element) : elementText(element) } : null;
 }
 
 /**
@@ -63,7 +67,7 @@ function visibleText(doc: Document, selector: string): string {
 export function extractPageOffer(doc: Document, entry: PortalEntry | null): OfferData | null {
   const offer = entry?.offer;
   if (!offer?.title) return readJsonLd(doc);
-  const title = visibleText(doc, offer.title);
-  const company = visibleText(doc, offer.company);
+  const title = pageField(doc, offer.title)?.text;
+  const company = pageField(doc, offer.company)?.text;
   return title && company ? { title, company } : null;
 }

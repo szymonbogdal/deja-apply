@@ -148,6 +148,10 @@
   "wizardOfferViewText": { "message": "Check the highlighted title, company and “Apply” button." },
   "wizardPickButton": { "message": "Pick the button" },
   "wizardReads": { "message": "Reads “$1”.", "description": "$1: text read from the page." },
+  "wizardReadAs": {
+    "message": "Read:",
+    "description": "Above a choice between the picked text without its label (\"Acme\") and with it (\"Company: Acme\")."
+  },
   "wizardDescribed": {
     "message": "The page describes it as “$1”.",
     "description": "$1: text from the page's description of the offer."

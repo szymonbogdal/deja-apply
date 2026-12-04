@@ -1,5 +1,5 @@
 import type { LocalEntry, LocalPortals } from './layers';
-import { BUILTIN_PORTALS, CLOSEST_PREFIX } from './portals';
+import { BUILTIN_PORTALS, CLOSEST_PREFIX, OWN_TEXT_PREFIX } from './portals';
 
 const REQUIRED_FIELDS = ['card', 'title', 'company'] as const;
 const LIST_FIELDS = [...REQUIRED_FIELDS, 'link', 'applied'] as const;
@@ -24,13 +24,16 @@ function isValidSelector(selector: string): boolean {
   }
 }
 
-function selectorError(value: unknown, allowClosest: boolean, check: SelectorCheck): string | null {
+const PREFIX_PLACES = { [CLOSEST_PREFIX]: '"card"', [OWN_TEXT_PREFIX]: '"offer.title" and "offer.company"' };
+
+function selectorError(value: unknown, allowed: string | null, check: SelectorCheck): string | null {
   if (typeof value !== 'string' || !value.trim()) return 'must be a non-empty string';
   let selector = value.trim();
-  if (selector.startsWith(CLOSEST_PREFIX)) {
-    if (!allowClosest) return `"${CLOSEST_PREFIX}" is allowed only in "card"`;
-    selector = selector.slice(CLOSEST_PREFIX.length).trim();
-    if (!selector) return `a selector is missing after "${CLOSEST_PREFIX}"`;
+  for (const [prefix, places] of Object.entries(PREFIX_PLACES)) {
+    if (!selector.startsWith(prefix)) continue;
+    if (prefix !== allowed) return `"${prefix}" is allowed only in ${places}`;
+    selector = selector.slice(prefix.length).trim();
+    if (!selector) return `a selector is missing after "${prefix}"`;
   }
   return check(selector) ? null : `invalid CSS selector "${selector}"`;
 }
@@ -49,7 +52,7 @@ export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValid
   }
   for (const field of LIST_FIELDS) {
     if (!(field in raw)) continue;
-    const error = selectorError(raw[field], field === 'card', check);
+    const error = selectorError(raw[field], field === 'card' ? CLOSEST_PREFIX : null, check);
     if (error) errors.push(`"${field}": ${error}`);
   }
   if ('offer' in raw) {
@@ -61,7 +64,7 @@ export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValid
       const readsOffer = 'title' in offer || 'company' in offer;
       for (const field of OFFER_FIELDS) {
         let error: string | null = null;
-        if (field in offer) error = selectorError(offer[field], false, check);
+        if (field in offer) error = selectorError(offer[field], field === 'apply' ? null : OWN_TEXT_PREFIX, check);
         else if (field === 'apply' || readsOffer) error = 'is required';
         if (error) errors.push(`"offer.${field}": ${error}`);
       }

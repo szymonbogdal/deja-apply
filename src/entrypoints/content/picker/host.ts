@@ -33,6 +33,10 @@ p.scope { margin: 0 0 6px; }
 .offers span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .offers .missing { color: var(--muted); font-style: italic; }
 .offers .more { display: block; color: var(--muted); }
+.choice { margin: 8px 0; padding: 0; border: 0; }
+.choice legend { padding: 0; }
+.choice label { display: flex; gap: 6px; align-items: baseline; margin-top: 4px; cursor: pointer; }
+.choice input { margin: 0; accent-color: var(--accent); }
 .row { margin-top: 10px; }
 .row .push { margin-left: auto; }
 .hint { margin-bottom: 0; }

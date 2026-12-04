@@ -7,7 +7,7 @@ import { listSelectors, BUILTIN_PORTALS } from '@/lib/config/portals';
 import { findCards, readCard } from '@/lib/extract/cards';
 import { cleanText } from '@/lib/extract/dom';
 import { extractPageOffer } from '@/lib/extract/offer';
-import { fieldSelector, markerSelector, pageFieldSelector } from '@/lib/selectors/fields';
+import { fieldSelector, markerSelector, ownTextSelector, pageFieldSelector } from '@/lib/selectors/fields';
 
 function load(html: string) {
   document.open();
@@ -341,5 +341,46 @@ describe('pageFieldSelector: offer pages (fixtures)', () => {
   it('none for an element without text', () => {
     load('<body><h1>QA</h1><div class="logo"></div></body>');
     expect(pageFieldSelector(document.querySelector('.logo')!)).toBeNull();
+  });
+});
+
+describe('ownTextSelector: a value next to its label in one element', () => {
+  // theprotocol.it (2026-12-04): the employer link starts with a label, and React splits it with a comment.
+  const theprotocol = (name: string) =>
+    `<h1 data-test="text-offerTitle">PHP Developer (m/k)</h1><h2 data-test="text-offerEmployer">` +
+    `<a aria-label="Link do firmy" data-test="anchor-company-link" href="/praca?kw=x">` +
+    `<span>Firma<!-- -->: </span>${name}</a></h2>`;
+  const read = (company: string) => extractPageOffer(document, { offer: { title: 'h1', company, apply: 'a' } });
+
+  it('theprotocol.it: reads the employer without "Firma:", while the whole heading would read it too', () => {
+    load(`<body>${theprotocol('UNITY-T GROUP sp. z o.o. sp.k.')}</body>`);
+    const link = document.querySelector('a')!;
+    const selector = ownTextSelector(link)!;
+    expect(selector).toBe("own:[data-test='anchor-company-link']");
+    expect(read(selector)?.company).toBe('UNITY-T GROUP sp. z o.o. sp.k.');
+    expect(read(pageFieldSelector(link)!)?.company).toBe('Firma: UNITY-T GROUP sp. z o.o. sp.k.');
+  });
+
+  it('reads the visible offer, not the one the page keeps hidden', () => {
+    load(
+      `<body><div style="display: none">${theprotocol('Old Company')}</div><main>${theprotocol('Acme')}</main></body>`,
+    );
+    const selector = ownTextSelector(document.querySelector('main a')!)!;
+    expect(read(selector)?.company).toBe('Acme');
+  });
+
+  it('reads the picked value, not another labelled one before it', () => {
+    load('<body><h1>QA</h1><p class="hq"><b>HQ: </b>Warsaw</p><p class="employer"><b>Employer: </b>Acme</p></body>');
+    const selector = ownTextSelector(document.querySelector('.employer')!)!;
+    expect(read(selector)?.company).toBe('Acme');
+  });
+
+  it.each([
+    ['only a label and a value in a child', '<p><b>Company: </b><span>Acme</span></p>', 'p'],
+    ['an element without text', '<p><img alt="Acme"></p>', 'p'],
+    ['a label alone', '<p><b>Company:</b> </p>', 'p'],
+  ])('none for %s', (_, html, picked) => {
+    load(`<body>${html}</body>`);
+    expect(ownTextSelector(document.querySelector(picked)!)).toBeNull();
   });
 });
