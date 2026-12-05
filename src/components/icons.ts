@@ -16,7 +16,15 @@ const circle = (cx: number, cy: number, r: number, attrs: Record<string, string>
 });
 
 export const ICONS = {
-  logo: { strokeWidth: 2, shapes: [path('M3.5 8.5l3 3 6-7'), path('M1.5 8.5l3 3', { opacity: '.45' })] },
+  logo: {
+    strokeWidth: 1.5,
+    shapes: [
+      path('M11.47 7.51A4.25 4.25 0 0 1 7.25 12.25H3.75V3.75H7.25A4.25 4.25 0 0 1 9.72 4.54', {
+        'stroke-linecap': 'butt',
+      }),
+      path('M5.7 7.3L7.5 9.2L13 3', { 'stroke-width': '1.7' }),
+    ],
+  },
   search: { shapes: [circle(7, 7, 4.5), path('M10.5 10.5L14 14')] },
   close: { shapes: [path('M4 4l8 8M12 4l-8 8')] },
   more: { filled: true, shapes: [circle(3.5, 8, 1.3), circle(8, 8, 1.3), circle(12.5, 8, 1.3)] },
