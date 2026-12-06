@@ -1,6 +1,7 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { listSelectors, type PortalEntry } from '@/lib/config/portals';
 import { looksLikeOfferPage } from '@/lib/detect/offer-page';
+import { offerAnchor } from '@/lib/extract/cards';
 import { sendToBackground, type OfferDirection } from '@/platform/messages';
 import { flashCard, markedCards, undecidedCards } from '../marks/render';
 import { removeListPill, renderListPill } from './render';
@@ -52,13 +53,16 @@ export class OfferNavigator {
   }
 
   step(direction: OfferDirection): void {
-    if (!this.active) return;
+    const list = listSelectors(this.entry);
+    if (!this.active || !list) return;
     const cards = undecidedCards();
     const target = direction === 'next' ? this.next(cards) : this.previous(cards);
     if (target) {
       this.current = target;
       this.steppedAt = Date.now();
       target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      // Enter then opens the offer the way the site handles a click on it, Cmd/Ctrl+Enter in a new tab.
+      offerAnchor(target, list)?.focus({ preventScroll: true });
       flashCard(target);
     } else if (direction === 'next') {
       markedCards().at(-1)?.scrollIntoView({ block: 'end', behavior: 'smooth' });
