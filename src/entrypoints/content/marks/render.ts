@@ -28,25 +28,35 @@ const FOCUS_MS = 1600;
 const SHADOW_CSS = `
 .ui { position: absolute; inset: 0; border-radius: inherit; font-size: 12px; line-height: 1.25; }
 .frame { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
+/* Cuts the frame's top edge around the ribbon, like a fieldset legend; --ribbon-w comes from ribbonWidths. */
+.frame:has(+ .ribbon) { --gap-end: calc(21px + var(--ribbon-w, 0px));
+  mask: linear-gradient(#000 0 0) left top / 11px 100% no-repeat, linear-gradient(#000 0 0) right top / calc(100% - var(--gap-end)) 100% no-repeat,
+    linear-gradient(#000 0 0) left bottom / 100% calc(100% - 4px) no-repeat; }
 .lv-same-offer .frame, .lv-not-interested .frame { box-shadow: inset 0 0 0 2px var(--lv); }
 .lv-likely-same .frame, .lv-same-company .frame { border: 2px dashed color-mix(in srgb, var(--lv) 80%, transparent); }
 .no-reply .frame { display: none; }
-.ribbon { position: absolute; top: 0; left: 16px; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 32px);
-  margin: 0; padding: 3px 10px 4px 5px; border: 0; border-radius: 0 0 10px 10px; background: var(--lv); color: var(--on-level);
-  box-shadow: 0 3px 8px color-mix(in srgb, var(--lv) 40%, transparent); font: inherit; white-space: nowrap;
-  text-decoration: none; pointer-events: auto; cursor: help; }
+.ribbon { position: absolute; top: 0; left: 16px; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 6px;
+  max-width: calc(100% - 32px); margin: 0; padding: 2px 10px 2px 3px; border: 0; border-radius: 999px; background: var(--lv);
+  color: var(--on-level); box-shadow: 0 1px 4px color-mix(in srgb, var(--lv) 40%, transparent); font: inherit; font-size: 11px;
+  white-space: nowrap; text-decoration: none; pointer-events: auto; cursor: help; }
 a.ribbon, button.ribbon { cursor: pointer; }
 a.ribbon:hover b, button.ribbon:hover b { text-decoration: underline; }
 .ribbon b { font-weight: 600; }
 .ribbon .sub { overflow: hidden; text-overflow: ellipsis; opacity: .85; }
 .ribbon .lv-ico { width: 16px; height: 16px; background: color-mix(in srgb, var(--on-level) 22%, transparent); color: inherit; font-size: 10px; }
-.no-reply .ribbon { border: 1.5px dashed var(--lv); border-top: 0; background: var(--surface); color: var(--fg); box-shadow: none; }
+.no-reply .ribbon { border: 1.5px dashed var(--lv); background: var(--surface); color: var(--fg); box-shadow: none; }
 .no-reply .ribbon .sub { color: var(--muted); opacity: 1; }
 .no-reply .ribbon .lv-ico { background: color-mix(in srgb, var(--lv) 75%, transparent); color: var(--on-level); }
 .actions { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 4px; opacity: var(--deja-apply-actions, 0);
   pointer-events: var(--deja-apply-actions-events, none); transition: opacity .15s; }
 .actions .btn { box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
 `;
+
+const ribbonWidths = new ResizeObserver((entries) => {
+  for (const { target } of entries) {
+    target.parentElement?.style.setProperty('--ribbon-w', `${(target as HTMLElement).offsetWidth}px`);
+  }
+});
 
 function ribbon(result: MatchResult): { node: HTMLElement; noReply: number | null } {
   const { main, sub, noReply } = matchHeadline(result);
@@ -89,7 +99,10 @@ export function isRendered(card: Element, signature: string): boolean {
 }
 
 export function clearMark(card: Element): void {
-  ownUi(card)?.remove();
+  const ui = ownUi(card);
+  const ribbonNode = ui?.shadowRoot?.querySelector('.ribbon');
+  if (ribbonNode) ribbonWidths.unobserve(ribbonNode);
+  ui?.remove();
   for (const attr of [SIG_ATTR, DIM_ATTR, POSITION_ATTR, FOCUS_ATTR]) card.removeAttribute(attr);
 }
 
@@ -133,6 +146,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
     ui.classList.add(`lv-${result.level}`);
     ui.classList.toggle('no-reply', noReply !== null);
     ui.append(el('div', 'frame'), mark.node);
+    ribbonWidths.observe(mark.node);
   }
   if (isSettled(result, noReply)) card.setAttribute(DIM_ATTR, '');
   const buttons = actionButtons(result, noReply, actions);
