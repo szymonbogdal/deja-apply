@@ -56,6 +56,7 @@
   },
   "navigatorNext": { "message": "Next offer without a decision" },
   "navigatorPrevious": { "message": "Previous offer without a decision" },
+  "navigatorOpenHint": { "message": "Enter opens the offer, Cmd/Ctrl+Enter in a new tab" },
   "withShortcut": { "message": "$1 ($2)", "description": "$1: action, $2: keyboard shortcut." },
   "navigatorNewOffers_one": { "message": "$1 new offer" },
   "navigatorNewOffers_other": { "message": "$1 new offers" },

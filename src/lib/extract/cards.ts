@@ -73,9 +73,16 @@ export function findCards(root: Document | Element, entry: ListSelectors, base: 
   return outermost(queryAll(root, card));
 }
 
+const linkElement = (card: Element, entry: ListSelectors) =>
+  fieldElement(card, entry.link) ?? (card.matches('a[href]') ? card : null);
+
+export function offerAnchor(card: Element, entry: ListSelectors): HTMLAnchorElement | null {
+  const el = linkElement(card, entry) ?? fieldElement(card, entry.title);
+  return el?.closest<HTMLAnchorElement>('a[href]') ?? el?.querySelector<HTMLAnchorElement>('a[href]') ?? null;
+}
+
 export function readCard(card: Element, entry: ListSelectors, base: string): CardData {
-  const linkEl = fieldElement(card, entry.link) ?? (card.matches('a[href]') ? card : null);
-  const href = hrefOf(linkEl);
+  const href = hrefOf(linkElement(card, entry));
   const appliedEl = fieldElement(card, entry.applied);
   return {
     title: elementText(fieldElement(card, entry.title)),

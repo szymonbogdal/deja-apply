@@ -20,7 +20,7 @@ function stepButton(direction: OfferDirection, { undecided, shortcuts, onStep }:
   const shortcut = shortcuts[direction];
   const button = iconButton(
     direction === 'next' ? 'down' : 'up',
-    shortcut ? t('withShortcut', label, shortcut) : label,
+    `${shortcut ? t('withShortcut', label, shortcut) : label}\n${t('navigatorOpenHint')}`,
     () => onStep(direction),
   );
   button.disabled = undecided === 0;

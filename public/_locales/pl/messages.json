@@ -66,6 +66,7 @@
   },
   "navigatorNext": { "message": "Następna oferta bez decyzji" },
   "navigatorPrevious": { "message": "Poprzednia oferta bez decyzji" },
+  "navigatorOpenHint": { "message": "Enter otwiera ofertę, Cmd/Ctrl+Enter w nowej karcie" },
   "withShortcut": { "message": "$1 ($2)" },
   "navigatorNewOffers_one": { "message": "$1 nowa oferta" },
   "navigatorNewOffers_few": { "message": "$1 nowe oferty" },
