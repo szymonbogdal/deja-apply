@@ -34,7 +34,14 @@ function card(pending: PendingApplication, decide: Decide): HTMLElement {
   return el(
     'section',
     'card',
-    el('header', '', logo(), el('h2', '', t('pendingTitle')), dismiss),
+    el(
+      'header',
+      '',
+      logo(),
+      el('h2', '', t('pendingTitle')),
+      iconButton('minimize', t('collapse'), () => dock.collapse(true)),
+      dismiss,
+    ),
     offerLine(pending),
     el(
       'div',
