@@ -7,7 +7,13 @@ import { listSelectors, BUILTIN_PORTALS } from '@/lib/config/portals';
 import { findCards, readCard } from '@/lib/extract/cards';
 import { cleanText } from '@/lib/extract/dom';
 import { extractPageOffer } from '@/lib/extract/offer';
-import { fieldSelector, markerSelector, ownTextSelector, pageFieldSelector } from '@/lib/selectors/fields';
+import {
+  fieldSelector,
+  markerSelector,
+  ownTextSelector,
+  pageFieldSelector,
+  type MarkerSelector,
+} from '@/lib/selectors/fields';
 
 function load(html: string) {
   document.open();
@@ -242,9 +248,9 @@ describe('markerSelector', () => {
     const cards = findCards(document, pracuj, base);
     const marker = '<div class="offer-tile_s5CP-" data-test="applied-text"><span>Zaaplikowano</span><svg></svg></div>';
     for (const i of [2, 5]) cards[i]!.querySelector(pracuj.title)!.insertAdjacentHTML('afterend', marker);
-    const selector = markerSelector(cards, [cards[2]!.querySelector('[data-test="applied-text"] span')!]);
-    expect(selector).toBe("[data-test='applied-text']");
-    expect(cards.map((card) => readCard(card, { ...pracuj, applied: selector! }, base).appliedText)).toEqual(
+    const found = markerSelector(cards, [cards[2]!.querySelector('[data-test="applied-text"] span')!]);
+    expect(found).toEqual({ selector: "[data-test='applied-text']" });
+    expect(cards.map((card) => readCard(card, { ...pracuj, applied: found!.selector }, base).appliedText)).toEqual(
       cards.map((_, i) => ([2, 5].includes(i) ? 'Zaaplikowano' : undefined)),
     );
   });
@@ -270,19 +276,66 @@ describe('markerSelector', () => {
     ],
   ])('finds the marker %s', (_, applied, other, expected) => {
     const cards = list(applied, 3, other, 3);
-    const selector = markerSelector(cards, [cards[1]!.querySelector('span, svg, em')!]);
-    expect(selector).toBe(expected);
-    expect(read(cards, selector).map((text) => text !== null)).toEqual([true, true, true, false, false, false]);
+    const found = markerSelector(cards, [cards[1]!.querySelector('span, svg, em')!]);
+    expect(found).toEqual({ selector: expected });
+    expect(read(cards, found!.selector).map((text) => text !== null)).toEqual([true, true, true, false, false, false]);
   });
 
-  it('none when the only selectors that find the marker find other texts too', () => {
+  const entry = { card: 'li', title: 'h3', company: 'p' };
+  const appliedTexts = (cards: Element[], found: MarkerSelector | null) =>
+    cards.map(
+      (card) => readCard(card, { ...entry, applied: found!.selector, appliedWords: found!.words }, '').appliedText,
+    );
+  it('linkedin: by its words, as the place of the marker shows "Wyświetlone" on other offers (2026-12-06)', () => {
+    const { page } = JSON.parse(fixture('linkedin-search-results-list.expected.json')) as { page: string };
+    load(fixture('linkedin-search-results-list.html'));
+    const linkedin = {
+      card: "[componentkey^='job-card-component-ref-']",
+      title: 'p',
+      company: 'div:nth-of-type(2) > p',
+    };
+    const cards = findCards(document, linkedin, page);
+    const viewed = (card: Element) => [...card.querySelectorAll('p')].find((p) => p.textContent === 'Wyświetlone');
+    const applied = cards.filter(viewed).slice(0, 2);
+    for (const card of applied) viewed(card)!.textContent = 'Aplikowano';
+
+    const marker = [...applied[0]!.querySelectorAll('p')].find((p) => p.textContent === 'Aplikowano')!;
+    const byWords = markerSelector(cards, [marker])!;
+    expect(byWords.words).toEqual(['Aplikowano']);
+    const read = cards.map((card) =>
+      readCard(card, { ...linkedin, applied: byWords.selector, appliedWords: byWords.words }, page),
+    );
+    expect(read.map((card) => card.appliedText)).toEqual(
+      cards.map((card) => (applied.includes(card) ? 'Aplikowano' : undefined)),
+    );
+  });
+
+  it.each([
+    ['a word', 'Applied', 'Applied'],
+    ['a phrase, without the date after it', 'Already applied 3 days ago', 'Already applied'],
+  ])('by %s, keeping off titles that start with it', (_, marker, words) => {
     const cards = list(
-      (i) => `<h3>Developer ${i}</h3><span>Acme</span><span>Applied</span>`,
+      (i) => `<h3>Applied AI Engineer ${i}</h3><p>Acme</p><div><span>Remote</span><span>${marker}</span></div>`,
       2,
-      (i) => `<h3>Developer ${i}</h3><span>Acme</span><span>Remote</span>`,
+      (i) => `<h3>Applied AI Engineer ${i}</h3><p>Acme</p><div><span>Remote</span><span>Viewed</span></div>`,
       2,
     );
-    expect(markerSelector(cards, [cards[0]!.querySelectorAll('span')[1]!])).toBeNull();
+    const found = markerSelector(cards, [cards[0]!.querySelectorAll('span')[1]!]);
+    expect(found?.words).toEqual([words]);
+    expect(appliedTexts(cards, found).map((text) => text !== undefined)).toEqual([true, true, false, false]);
+  });
+
+  it.each([
+    ['a place', 'Remote', 'Hybrid'],
+    ['a label it does not know as a marker', 'Saved', 'Viewed'],
+  ])('none when only the words would tell apart %s, which would import offers by mistake', (_, picked, other) => {
+    const cards = list(
+      (i) => `<h3>Developer ${i}</h3><p>Acme</p><span>${picked}</span>`,
+      2,
+      (i) => `<h3>Developer ${i}</h3><p>Acme</p><span>${other}</span>`,
+      2,
+    );
+    expect(markerSelector(cards, [cards[0]!.querySelector('span')!])).toBeNull();
   });
 
   it('skips an element the user excluded, though it says the same word', () => {
@@ -293,8 +346,8 @@ describe('markerSelector', () => {
       1,
     );
     const picked = [cards[0]!.querySelector('b')!];
-    expect(markerSelector(cards, picked)).toBe('b');
-    expect(markerSelector(cards, picked, [cards[3]!.querySelector('b')!])).toBe('h3 + b');
+    expect(markerSelector(cards, picked)).toEqual({ selector: 'b' });
+    expect(markerSelector(cards, picked, [cards[3]!.querySelector('b')!])).toEqual({ selector: 'h3 + b' });
   });
 
   it.each([

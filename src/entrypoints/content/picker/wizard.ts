@@ -286,7 +286,10 @@ export class SitePicker {
     return {
       title: `${index + 1}/${LIST_STEPS.length} · ${title}`,
       text: found ? t('wizardMarkersHighlighted') : text,
-      notes: cards.length ? [{ text: tn('wizardFoundIn', cards.length, read.length), tone: 'ok' }] : [],
+      notes: [
+        ...(cards.length ? [{ text: tn('wizardFoundIn', cards.length, read.length), tone: 'ok' } as const] : []),
+        ...(field === 'applied' ? this.markerWordsNote() : []),
+      ],
       legend,
       offers: field === 'applied' ? undefined : list.offers(),
       hint: LIST_HINT,
@@ -301,6 +304,11 @@ export class SitePicker {
     };
   }
 
+  private markerWordsNote(): Note[] {
+    const words = this.list!.appliedWords();
+    return words ? [{ text: t('wizardMarkerByWords', words.join(' / ')), tone: 'warn' }] : [];
+  }
+
   private markerView(): PanelView {
     const list = this.list!;
     const read = list.read('applied');
@@ -313,7 +321,10 @@ export class SitePicker {
     return {
       title: t('appliedMarker'),
       text,
-      notes: read.length ? [{ text: tn('wizardFoundIn', cards.length, read.length), tone: 'ok' }] : [],
+      notes: [
+        ...(read.length ? [{ text: tn('wizardFoundIn', cards.length, read.length), tone: 'ok' } as const] : []),
+        ...this.markerWordsNote(),
+      ],
       legend: this.highlight({ card: cards, applied: read }),
       hint: LIST_HINT,
       actions: [

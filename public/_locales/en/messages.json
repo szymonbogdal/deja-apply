@@ -193,6 +193,13 @@
   "pickNothingElse": { "message": "Nothing else reads this field now: pick the right element." },
   "pickInsideOffer": { "message": "Pick it inside one of the offers outlined in blue." },
   "pickNoList": { "message": "No list of offers found around this text. Pick the title of one of the listed offers." },
+  "wizardMarkerByWords": {
+    "message": "The marker is recognized by the text “$1”, as other texts appear in the same place of the offers. It works while the site is in this language.",
+    "description": "$1: the text of the marker, e.g. Applied."
+  },
+  "pickNoMarker": {
+    "message": "This element cannot be saved as the marker: nothing tells it apart from other texts in the offers, and its text does not look like an “applied” marker (e.g. “Applied”)."
+  },
   "pickNoSelector": { "message": "No selector reads this element in the offers. Try a wider outline (↑)." },
   "badgeMarkerHint": { "message": "“Applied” marker found: finish setting up this site" },
   "badgeListHint": { "message": "Offer lists here stopped working: fix them from this menu" },
@@ -503,7 +510,7 @@
   "fieldTitleCompany": { "message": "<code>title</code>, <code>company</code>: inside the card" },
   "fieldLink": { "message": "<code>link</code> (optional): the link to the offer, inside the card" },
   "fieldApplied": {
-    "message": "<code>applied</code> (optional): the job board's own “applied” marker, inside the card"
+    "message": "<code>applied</code> (optional): the job board's own “applied” marker, inside the card; <code>appliedWords</code> (optional), e.g. <code>[\"Applied\"]</code>: only elements that start with these words, when other texts appear in the same place"
   },
   "fieldOffer": {
     "message": "<code>offer</code> (optional): <code>{ \"title\": …, \"company\": …, \"apply\": … }</code> on the page of a single offer; <code>apply</code> is its “Apply” button, so DejaApply can ask whether you applied. Without the title and the company, the offer is read from the data the page gives to search engines."

@@ -20,5 +20,6 @@ export function proposeAppliedMarker(cards: Element[], entry: ListSelectors): st
     })
     .filter((el) => el !== null);
   if (markers.length === 0 || (cards.length > 1 && markers.length === cards.length)) return null;
-  return markerSelector(cards, markers);
+  const found = markerSelector(cards, markers);
+  return found && !found.words ? found.selector : null;
 }
