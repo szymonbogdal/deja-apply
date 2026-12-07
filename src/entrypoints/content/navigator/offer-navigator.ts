@@ -65,7 +65,7 @@ export class OfferNavigator {
       offerAnchor(target, list)?.focus({ preventScroll: true });
       flashCard(target);
     } else if (direction === 'next') {
-      markedCards().at(-1)?.scrollIntoView({ block: 'end', behavior: 'smooth' });
+      markedCards().at(-1)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }
 
