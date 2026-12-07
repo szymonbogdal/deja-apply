@@ -20,5 +20,16 @@
       "company": "div:has(> div > h1) h2",
       "apply": "button.MuiButton-colorGradient:not([type='submit'])"
     }
+  },
+  "nofluffjobs.com": {
+    "card": "a[nfj-postings-item]",
+    "title": "[data-cy='title position on the job offer listing']",
+    "company": "inline-icon[commonicon='job_offer'] + span",
+    "applied": "div:has(> inline-icon[commonicon='check'])",
+    "offer": {
+      "title": "#posting-header h1",
+      "company": "#postingCompanyUrl",
+      "apply": "#applyButton"
+    }
   }
 }

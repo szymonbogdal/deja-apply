@@ -155,6 +155,54 @@ describe('justjoin.it list', () => {
   });
 });
 
+describe('nofluffjobs.com list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['nofluffjobs.com']!)!;
+  const base = 'https://nofluffjobs.com/pl/PHP';
+  beforeEach(() => load(fixture('nofluffjobs-list.html')));
+
+  it('reads every offer, complete', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(20);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      0,
+      'Mid/Senior PHP Developer (Azure + Symfony/Laravel) | Global Marketing Platforms',
+      'Polcode',
+      'https://nofluffjobs.com/pl/job/mid-senior-php-developer-azure-symfony-laravel-global-marketing-platforms-polcode-remote',
+    ],
+    [
+      8,
+      'Backend Developer PHP',
+      'Connectis_',
+      'https://nofluffjobs.com/pl/job/backend-developer-php-connectis--gdansk',
+    ],
+    [17, 'PHP\\GO Developer', 'Innowise', 'https://nofluffjobs.com/pl/job/php-go-developer-innowise-remote'],
+    [
+      18,
+      'Senior Backend Developer Magento',
+      'PKO Finat Sp. z o.o.',
+      'https://nofluffjobs.com/pl/job/senior-backend-developer-magento-pko-finat-warszawa',
+    ],
+  ])('card %i: title, the company rather than the location next to it, and link', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('reads the native "applied" marker as shown to a logged-in user (2026-12-07)', () => {
+    const card = findCards(document, entry, base)[4]!;
+    card.firstElementChild!.insertAdjacentHTML(
+      'beforeend',
+      '<div class="tw-col-start-2 tw-flex tw-row-start-5 tw-text-teal tw-text-xs ng-star-inserted">' +
+        '<inline-icon commonicon="check" class="common-icon"><svg class="inline-svg"><use href="#common-check"></use></svg></inline-icon>' +
+        '<!----> Zaaplikowano <!----><!----></div>',
+    );
+    expect(readCard(card, entry, base)).toMatchObject({ company: 'Ideamotive', appliedText: 'Zaaplikowano' });
+    expect(readCard(findCards(document, entry, base)[5]!, entry, base).appliedText).toBeUndefined();
+  });
+});
+
 describe('closest: cards', () => {
   const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",

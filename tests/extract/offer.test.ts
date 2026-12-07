@@ -83,6 +83,24 @@ describe('justjoin.it offer page reached without reloading (2026-11-25)', () => 
   });
 });
 
+describe('nofluffjobs.com offer page (2026-12-07)', () => {
+  const nofluffjobs = BUILTIN_PORTALS['nofluffjobs.com']!;
+
+  it('reads the offer from its header, not from the similar offers below', () => {
+    load(fixture('nofluffjobs-offer.html'));
+    expect(document.querySelectorAll('a[nfj-postings-item]')).toHaveLength(3);
+    expect(extractPageOffer(document, nofluffjobs)).toEqual({
+      title: 'Senior PHP Software Engineer (Symfony)',
+      company: 'Spyrosoft',
+    });
+  });
+
+  it('finds no offer on the list', () => {
+    load(fixture('nofluffjobs-list.html'));
+    expect(extractPageOffer(document, nofluffjobs)).toBeNull();
+  });
+});
+
 describe('JSON-LD', () => {
   it.each([
     ['company as text', posting('PHP Developer', 'Ideamotive'), 'PHP Developer', 'Ideamotive'],
