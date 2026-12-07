@@ -326,6 +326,30 @@ describe('readCard', () => {
     expect(readCard(findCards(document, entry, base)[0]!, entry, base).title).toBe(title);
   });
 
+  it.each([
+    ['the word', '<span>Viewed</span>', '<span>Aplikowano</span>', 'Aplikowano'],
+    ['the word in other letter case', '', '<span>APLIKOWANO</span>', 'APLIKOWANO'],
+    ['the word without diacritics', '', '<span>Zaaplikowales</span>', 'Zaaplikowales'],
+    ['the word with a date after it', '', '<span>Aplikowano 3 dni temu</span>', 'Aplikowano 3 dni temu'],
+    ['the other word on the list', '', '<span>Applied</span>', 'Applied'],
+    ['a phrase', '', '<span>Already applied</span>', 'Already applied'],
+    ['an icon label', '', '<span aria-label="Applied"><svg></svg></span>', ''],
+    ['nothing in a card with other texts only', '<span>Viewed</span>', '<span>Promoted</span>', undefined],
+    ['nothing for the word inside a text', '', '<span>Not applied yet</span>', undefined],
+    ['nothing for the word inside another word', '', '<span>Aplikowanoś</span>', undefined],
+    ['nothing for the first word of a phrase', '', '<span>Already viewed</span>', undefined],
+  ])('reads a marker told apart by its words: %s', (_, before, marker, appliedText) => {
+    load(`<body><div class="card"><h3>PHP Developer</h3><p>Acme</p>${before}${marker}</div></body>`);
+    const entry: ListSelectors = {
+      card: '.card',
+      title: 'h3',
+      company: 'p',
+      applied: 'span',
+      appliedWords: ['Aplikowano', 'Zaaplikowałeś', 'Applied', 'Already applied'],
+    };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).appliedText).toBe(appliedText);
+  });
+
   it('reads a field that the card itself matches', () => {
     load('<body><h3 class="card" data-company="Acme">PHP Developer</h3></body>');
     const entry: ListSelectors = { card: '.card', title: '.card', company: 'p' };

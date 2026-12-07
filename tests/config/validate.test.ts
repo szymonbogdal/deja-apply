@@ -26,6 +26,7 @@ describe('validatePortalEntry', () => {
     ['closest: with spaces around the selector', { ...minimal, card: '  closest:   article a ' }],
     ['a selector list', { ...minimal, card: "[data-test='default-offer'], [data-test='recommended-offer']" }],
     ['attribute selectors with Polish text', { ...minimal, applied: "[aria-label='Zaaplikowano']" }],
+    ['a marker told apart by its words', { ...minimal, applied: 'p', appliedWords: ['Aplikowano', 'Already applied'] }],
     ['pseudo-classes', { ...minimal, company: 'p:first-of-type', title: 'li:nth-child(2) > span' }],
     ['the :has() pseudo-class', { ...minimal, company: 'div:has(> h1) h2' }],
     ['a site of offer pages read from JSON-LD', {}],
@@ -49,6 +50,11 @@ describe('validatePortalEntry', () => {
     ['a missing company', { card: '.c', title: 'h3' }, '"company" is required'],
     ['a link without the list', { link: 'a', offer: { apply: 'a' } }, '"card" is required'],
     ['a marker without the list', { applied: '.applied' }, '"title" is required'],
+    [
+      'marker words without the marker',
+      { ...minimal, appliedWords: ['Applied'] },
+      '"appliedWords": needs "applied", the selector of the elements they tell apart',
+    ],
     ['an empty selector', { ...minimal, title: '' }, '"title": must be a non-empty string'],
     ['a blank selector', { ...minimal, company: '   ' }, '"company": must be a non-empty string'],
     ['a number', { ...minimal, title: 3 }, '"title": must be a non-empty string'],
@@ -103,27 +109,27 @@ describe('validatePortalEntry', () => {
     [
       'an unknown field',
       { ...minimal, salary: '.salary' },
-      'unknown field "salary" (allowed: card, title, company, link, applied, offer)',
+      'unknown field "salary" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
     [
       'a misspelled field',
       { ...minimal, compnay: 'p' },
-      'unknown field "compnay" (allowed: card, title, company, link, applied, offer)',
+      'unknown field "compnay" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
     [
       'the prototype field casing',
       { ...minimal, Title: 'h3' },
-      'unknown field "Title" (allowed: card, title, company, link, applied, offer)',
+      'unknown field "Title" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
     [
       'basedOn, which only the local layer has',
       { ...minimal, basedOn: 'abc' },
-      'unknown field "basedOn" (allowed: card, title, company, link, applied, offer)',
+      'unknown field "basedOn" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
     [
       'disabled next to selectors',
       { ...minimal, disabled: true },
-      'unknown field "disabled" (allowed: card, title, company, link, applied, offer)',
+      'unknown field "disabled" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
     [
       'offer as a string',
@@ -172,9 +178,21 @@ describe('validatePortalEntry', () => {
     expect(validatePortalEntry(entry)).toContain(error);
   });
 
+  it.each([
+    ['a single word', 'Applied'],
+    ['an empty list', []],
+    ['an empty word', ['Applied', '']],
+    ['a blank word', ['  ']],
+    ['a number', [3]],
+  ])('rejects %s as marker words', (_, appliedWords) => {
+    expect(validatePortalEntry({ ...minimal, applied: 'p', appliedWords })).toContain(
+      '"appliedWords": must be a non-empty list of words, e.g. ["Applied"]',
+    );
+  });
+
   it('reports every problem at once', () => {
     expect(validatePortalEntry({ card: 'closest:', title: 'h4[', extra: 1 })).toEqual([
-      'unknown field "extra" (allowed: card, title, company, link, applied, offer)',
+      'unknown field "extra" (allowed: card, title, company, link, applied, appliedWords, offer)',
       '"company" is required',
       '"card": a selector is missing after "closest:"',
       '"title": invalid CSS selector "h4["',
