@@ -6,7 +6,7 @@
     "link": "a[data-test='link-offer-title']",
     "applied": "[data-test='applied-text']",
     "offer": {
-      "apply": "[data-test='anchor-apply']"
+      "apply": "[data-test='anchor-apply'], [data-test='anchor-cv'], [data-test='anchor-userData']"
     }
   },
   "justjoin.it": {
