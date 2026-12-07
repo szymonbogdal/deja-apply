@@ -250,6 +250,67 @@ describe('theprotocol.it list', () => {
   });
 });
 
+describe('solid.jobs list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['solid.jobs']!)!;
+
+  it('reads every offer, complete', () => {
+    load(fixture('solidjobs-list.html'));
+    const cards = readAll(entry, 'https://solid.jobs/offers/it');
+    expect(cards).toHaveLength(16);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [0, 'Power BI Specialist', 'Verita HR', 'https://solid.jobs/offer/34187/verita-hr-power-bi-specialist'],
+    [
+      7,
+      'Programista AI (Java Developer)',
+      'apreel',
+      'https://solid.jobs/offer/35922/apreel-programista-ai-java-developer',
+    ],
+    [
+      14,
+      'Senior Backend Engineer Go (Identity & Access Management)',
+      'Andersen Lab',
+      'https://solid.jobs/offer/38465/andersen-lab-senior-backend-engineer-go-identity--access-management',
+    ],
+  ])('card %i: title, company and link', (index, title, company, url) => {
+    load(fixture('solidjobs-list.html'));
+    expect(readAll(entry, 'https://solid.jobs/offers/it')[index]).toEqual({
+      title,
+      company,
+      url,
+      appliedText: undefined,
+    });
+  });
+
+  it('reads the similar offers on an offer page, but not the links to the previous and next offer', () => {
+    load(fixture('solidjobs-offer.html'));
+    const cards = readAll(entry, 'https://solid.jobs/offer/36276/teamquest-php-developer');
+    expect(cards.filter((c) => c.title)).toEqual([
+      {
+        title: 'Programista PHP',
+        company: 'TeamQuest',
+        url: 'https://solid.jobs/offer/36271/teamquest-programista-php',
+        appliedText: undefined,
+      },
+      {
+        title: 'PHP Developer',
+        company: 'TeamQuest',
+        url: 'https://solid.jobs/offer/33139/teamquest-php-developer',
+        appliedText: undefined,
+      },
+      {
+        title: 'Programista PHP',
+        company: 'TeamQuest',
+        url: 'https://solid.jobs/offer/33134/teamquest-programista-php',
+        appliedText: undefined,
+      },
+    ]);
+    expect(cards.filter((c) => !c.title).every((c) => !c.company)).toBe(true);
+  });
+});
+
 describe('closest: cards', () => {
   const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",

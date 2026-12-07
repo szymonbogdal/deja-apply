@@ -42,5 +42,16 @@
       "company": "own:[data-test='anchor-company-link']",
       "apply": "[data-test='anchor-apply'], [data-test='button-applyMobile'], [data-test='button-sendApplication']"
     }
+  },
+  "solid.jobs": {
+    "card": "closest:a[href*='/offer/']",
+    "title": "h2 > span:first-child, .offer-card .title",
+    "company": ".fa-buildings + span, .offer-card .company",
+    "link": "a[href*='/offer/']",
+    "offer": {
+      "title": "h1",
+      "company": ".sj-offer-v2-hero-company [iconname='fa-buildings']",
+      "apply": ".sj-offer-v2-btn-apply"
+    }
   }
 }

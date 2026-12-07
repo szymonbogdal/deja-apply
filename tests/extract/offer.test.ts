@@ -125,6 +125,20 @@ describe('theprotocol.it offer page (2026-12-07)', () => {
   });
 });
 
+describe('solid.jobs offer page (2026-12-07)', () => {
+  const solidjobs = BUILTIN_PORTALS['solid.jobs']!;
+
+  it('reads the offer from its header, not from the similar offers', () => {
+    load(fixture('solidjobs-offer.html'));
+    expect(extractPageOffer(document, solidjobs)).toEqual({ title: 'PHP Developer', company: 'TeamQuest' });
+  });
+
+  it('finds no offer on the list', () => {
+    load(fixture('solidjobs-list.html'));
+    expect(extractPageOffer(document, solidjobs)).toBeNull();
+  });
+});
+
 describe('JSON-LD', () => {
   it.each([
     ['company as text', posting('PHP Developer', 'Ideamotive'), 'PHP Developer', 'Ideamotive'],
