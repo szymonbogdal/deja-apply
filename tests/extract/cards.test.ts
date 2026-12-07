@@ -203,6 +203,53 @@ describe('nofluffjobs.com list', () => {
   });
 });
 
+describe('theprotocol.it list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['theprotocol.it']!)!;
+  const base = 'https://theprotocol.it/filtry/php;t';
+  beforeEach(() => load(fixture('theprotocol-list.html')));
+
+  it('reads every offer, complete', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(30);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      2,
+      'Full Stack PHP Senior Developer',
+      'Fundacja Rozwoju Przedsiębiorczości "Twój StartUp"',
+      'https://theprotocol.it/szczegoly/praca/full-stack-php-senior-developer-warszawa-aleje-jerozolimskie-123a,oferta,01000000-4029-e663-2143-08df4002f71f',
+    ],
+    [
+      4,
+      'Team Leader PHP (K/M)',
+      'TUZ UBEZPIECZENIA',
+      'https://theprotocol.it/szczegoly/praca/team-leader-php-k-m-warszawa-woloska-22a,oferta,01000000-e959-15c2-d96e-08df4b01032e',
+    ],
+    [
+      15,
+      'Software Developer (PHP/.NET) | Information Security',
+      'Simplicity Recruitment',
+      'https://theprotocol.it/szczegoly/praca/software-developer-php-net-information-security-warszawa,oferta,01000000-0234-0966-b783-08df35025a1b',
+    ],
+  ])('card %i: title, company and the link without search parameters', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('reads the native "applied" badge as shown to a logged-in user (2026-12-07)', () => {
+    const card = findCards(document, entry, base)[0]!;
+    card
+      .querySelector("[data-test='text-jobTitle']")!
+      .insertAdjacentHTML(
+        'afterend',
+        '<span aria-label="Badge informujący, że już aplikowałeś(-łaś) na tę ofertę" data-test="text-applied" class="a1ni0505"><svg></svg><span>applied</span></span>',
+      );
+    expect(readCard(card, entry, base)).toMatchObject({ title: 'PHP Developer (m/k)', appliedText: 'applied' });
+    expect(readCard(findCards(document, entry, base)[1]!, entry, base).appliedText).toBeUndefined();
+  });
+});
+
 describe('closest: cards', () => {
   const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",

@@ -31,5 +31,16 @@
       "company": "#postingCompanyUrl",
       "apply": "#applyButton"
     }
+  },
+  "theprotocol.it": {
+    "card": "[data-test='list-item-offer']",
+    "title": "[data-test='text-jobTitle']",
+    "company": "[data-test='text-employerName']",
+    "applied": "[data-test='text-applied']",
+    "offer": {
+      "title": "#offerHeader [data-test='text-offerTitle']",
+      "company": "own:[data-test='anchor-company-link']",
+      "apply": "[data-test='anchor-apply'], [data-test='button-applyMobile'], [data-test='button-sendApplication']"
+    }
   }
 }

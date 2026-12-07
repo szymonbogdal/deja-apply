@@ -101,6 +101,30 @@ describe('nofluffjobs.com offer page (2026-12-07)', () => {
   });
 });
 
+describe('theprotocol.it offer page (2026-12-07)', () => {
+  const theprotocol = BUILTIN_PORTALS['theprotocol.it']!;
+
+  it('reads the title from the header and the company without its label', () => {
+    load(fixture('theprotocol-offer.html'));
+    expect(document.querySelectorAll("[data-test='text-offerTitle']")).toHaveLength(2);
+    expect(extractPageOffer(document, theprotocol)).toEqual({
+      title: 'Senior Full Stack PHP Developer (AI Agents)',
+      company: 'LANDINGI',
+    });
+  });
+
+  it('finds every Apply button, also those in the offer summary and the bottom bar', () => {
+    load(fixture('theprotocol-offer.html'));
+    const buttons = [...document.querySelectorAll(theprotocol.offer!.apply)].map((b) => b.getAttribute('data-test'));
+    expect(buttons.sort()).toEqual(['anchor-apply', 'anchor-apply', 'button-applyMobile', 'button-applyMobile']);
+  });
+
+  it('finds no offer on the list', () => {
+    load(fixture('theprotocol-list.html'));
+    expect(extractPageOffer(document, theprotocol)).toBeNull();
+  });
+});
+
 describe('JSON-LD', () => {
   it.each([
     ['company as text', posting('PHP Developer', 'Ideamotive'), 'PHP Developer', 'Ideamotive'],
