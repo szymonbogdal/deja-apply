@@ -11,12 +11,14 @@ import { HOST_DISPLAY } from '../own-ui';
 const SIG_ATTR = 'data-deja-apply-sig';
 const DIM_ATTR = 'data-deja-apply-dim';
 const POSITION_ATTR = 'data-deja-apply-position';
+const UNCLIP_ATTR = 'data-deja-apply-unclip';
 const FOCUS_ATTR = 'data-deja-apply-focus';
 const STYLE_ID = 'deja-apply-style';
 
 // Custom properties pass through the host's `all: initial`, so the page's :hover can reach into the shadow root.
 const PAGE_CSS = `
 [${POSITION_ATTR}] { position: relative !important; }
+[${UNCLIP_ATTR}] { contain: layout style !important; }
 [${SIG_ATTR}]:hover, [${SIG_ATTR}]:focus-within { --deja-apply-actions: 1; --deja-apply-actions-events: auto; }
 [${DIM_ATTR}] > :not([${UI_ATTR}]) { opacity: .45 !important; filter: grayscale(.85) !important; transition: opacity .15s, filter .15s; }
 [${DIM_ATTR}]:hover > :not([${UI_ATTR}]) { opacity: 1 !important; filter: none !important; }
@@ -103,7 +105,7 @@ export function clearMark(card: Element): void {
   const ribbonNode = ui?.shadowRoot?.querySelector('.ribbon');
   if (ribbonNode) ribbonWidths.unobserve(ribbonNode);
   ui?.remove();
-  for (const attr of [SIG_ATTR, DIM_ATTR, POSITION_ATTR, FOCUS_ATTR]) card.removeAttribute(attr);
+  for (const attr of [SIG_ATTR, DIM_ATTR, POSITION_ATTR, UNCLIP_ATTR, FOCUS_ATTR]) card.removeAttribute(attr);
 }
 
 export function clearAllMarks(): void {
@@ -136,7 +138,9 @@ export function renderMark(card: Element, signature: string, result: MatchResult
   clearMark(card);
   card.setAttribute(SIG_ATTR, signature);
   ensurePageStyle();
-  if (getComputedStyle(card).position === 'static') card.setAttribute(POSITION_ATTR, '');
+  const style = getComputedStyle(card);
+  if (style.position === 'static') card.setAttribute(POSITION_ATTR, '');
+  if (/paint|strict|content/.test(style.contain)) card.setAttribute(UNCLIP_ATTR, '');
 
   const ui = el('div', 'ui');
   let noReply: number | null = null;
