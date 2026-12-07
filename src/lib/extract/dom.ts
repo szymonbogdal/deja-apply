@@ -2,8 +2,26 @@ export const UI_ATTR = 'data-deja-apply';
 
 export const cleanText = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
+const CLIPPED_AWAY = /^rect\((\s*[01](px)?\s*,?){4}\)$/;
+
+function isVisuallyHidden(el: Element): boolean {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  if (!style || (style.position !== 'absolute' && style.position !== 'fixed')) return false;
+  return CLIPPED_AWAY.test(style.clip) || /^inset\((50|100)%\)$/.test(style.clipPath);
+}
+
+function visibleText(el: Element): string {
+  if (isVisuallyHidden(el)) return '';
+  let text = '';
+  for (const node of el.childNodes) {
+    if (node.nodeType === Node.TEXT_NODE) text += node.textContent;
+    else if (node.nodeType === Node.ELEMENT_NODE) text += visibleText(node as Element);
+  }
+  return text;
+}
+
 export const elementText = (el: Element | null | undefined) =>
-  cleanText(el?.localName === 'img' ? el.getAttribute('alt') : el?.textContent);
+  cleanText(el?.localName === 'img' ? el.getAttribute('alt') : el && visibleText(el));
 
 export const ownText = (el: Element) =>
   cleanText(

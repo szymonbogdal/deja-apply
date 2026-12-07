@@ -1,6 +1,7 @@
 import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
+import { fold } from '../matching/normalize';
 import { cleanUrl, urlKey } from '../matching/url';
-import { elementText, queryAll } from './dom';
+import { elementLabel, elementText, queryAll } from './dom';
 
 export interface CardData {
   title: string;
@@ -13,6 +14,26 @@ export function fieldElement(container: Element, selector: string | undefined): 
   if (!selector) return null;
   if (container.matches(selector)) return container;
   return queryAll(container, selector)[0] ?? null;
+}
+
+const labelWords = (text: string) =>
+  fold(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+export function saysMarkerWord(el: Element, words: string[]): boolean {
+  const label = labelWords(elementLabel(el));
+  return words.some((word) => {
+    const parts = labelWords(word);
+    return parts.length > 0 && parts.every((part, i) => label[i] === part);
+  });
+}
+
+export function markerElement(card: Element, selector: string | undefined, words?: string[]): Element | null {
+  if (!words) return fieldElement(card, selector);
+  if (!selector) return null;
+  const found = card.matches(selector) ? [card] : queryAll(card, selector);
+  return found.find((el) => saysMarkerWord(el, words)) ?? null;
 }
 
 function hrefOf(el: Element | null): string | null {
@@ -83,7 +104,7 @@ export function offerAnchor(card: Element, entry: ListSelectors): HTMLAnchorElem
 
 export function readCard(card: Element, entry: ListSelectors, base: string): CardData {
   const href = hrefOf(linkElement(card, entry));
-  const appliedEl = fieldElement(card, entry.applied);
+  const appliedEl = markerElement(card, entry.applied, entry.appliedWords);
   return {
     title: elementText(fieldElement(card, entry.title)),
     company: elementText(fieldElement(card, entry.company)),

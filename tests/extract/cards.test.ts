@@ -221,6 +221,44 @@ describe('closest: cards', () => {
   });
 });
 
+describe('linkedin search results', () => {
+  const { page, offers } = JSON.parse(fixture('linkedin-search-results-list.expected.json')) as {
+    page: string;
+    offers: { title: string; company: string }[];
+  };
+  // The fixture keeps the classes, not the stylesheet: this is the computed style of the hidden copy on linkedin.
+  const srOnly =
+    '<style>.i5ra2y { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); }</style>';
+
+  it.each([
+    ['the paragraph with both copies', 'p'],
+    ['the visible copy', 'p > span:nth-of-type(2)'],
+  ])(
+    'reads the visible title, not the screen reader copy that says "Wybrano:" on the open offer, from %s (2026-12-06)',
+    (_, title) => {
+      load(fixture('linkedin-search-results-list.html').replace('</head>', `${srOnly}</head>`));
+      const hidden = document.querySelector('.i5ra2y')!;
+      hidden.textContent = `Wybrano: ${hidden.textContent}`;
+      const entry: ListSelectors = {
+        card: "[componentkey^='job-card-component-ref-']",
+        title,
+        company: 'div:nth-of-type(2) > p',
+      };
+      expect(readAll(entry, page).map(({ title, company }) => ({ title, company }))).toEqual(offers);
+    },
+  );
+
+  it('reads nothing from a selector that finds the screen reader copy only', () => {
+    load(fixture('linkedin-search-results-list.html').replace('</head>', `${srOnly}</head>`));
+    const entry: ListSelectors = {
+      card: "[componentkey^='job-card-component-ref-']",
+      title: 'p > span:first-of-type',
+      company: 'div:nth-of-type(2) > p',
+    };
+    expect(readAll(entry, page).map((card) => card.title)).toEqual(offers.map(() => ''));
+  });
+});
+
 describe('plain card selector', () => {
   it('keeps only the outer card when the selector also matches inside it, as on linkedin', () => {
     load(
@@ -271,6 +309,45 @@ describe('readCard', () => {
     load(`<body><div class="card"><h3>PHP Developer</h3>${logo}</div></body>`);
     const entry: ListSelectors = { card: '.card', title: 'h3', company: '.logo' };
     expect(readCard(findCards(document, entry, base)[0]!, entry, base).company).toBe(company);
+  });
+
+  it.each([
+    ['clipped to nothing (bootstrap, tailwind)', 'position: absolute; clip: rect(0, 0, 0, 0)', 'PHP Developer'],
+    ['clipped to a pixel', 'position: absolute; clip: rect(1px, 1px, 1px, 1px)', 'PHP Developer'],
+    ['clipped by a path', 'position: absolute; clip-path: inset(50%)', 'PHP Developer'],
+    ['positioned but not clipped, like a badge', 'position: absolute', 'New PHP Developer'],
+    ['clipped without positioning, which does not clip', 'clip: rect(0, 0, 0, 0)', 'New PHP Developer'],
+    ['clipped to its full size', 'position: absolute; clip: rect(0, 200px, 40px, 0)', 'New PHP Developer'],
+  ])('reads text %s as the user sees it', (_, style, title) => {
+    load(
+      `<head><style>.extra { ${style} }</style></head><body><div class="card"><h3><span class="extra">New</span> PHP Developer</h3><p>Acme</p></div></body>`,
+    );
+    const entry: ListSelectors = { card: '.card', title: 'h3', company: 'p' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).title).toBe(title);
+  });
+
+  it.each([
+    ['the word', '<span>Viewed</span>', '<span>Aplikowano</span>', 'Aplikowano'],
+    ['the word in other letter case', '', '<span>APLIKOWANO</span>', 'APLIKOWANO'],
+    ['the word without diacritics', '', '<span>Zaaplikowales</span>', 'Zaaplikowales'],
+    ['the word with a date after it', '', '<span>Aplikowano 3 dni temu</span>', 'Aplikowano 3 dni temu'],
+    ['the other word on the list', '', '<span>Applied</span>', 'Applied'],
+    ['a phrase', '', '<span>Already applied</span>', 'Already applied'],
+    ['an icon label', '', '<span aria-label="Applied"><svg></svg></span>', ''],
+    ['nothing in a card with other texts only', '<span>Viewed</span>', '<span>Promoted</span>', undefined],
+    ['nothing for the word inside a text', '', '<span>Not applied yet</span>', undefined],
+    ['nothing for the word inside another word', '', '<span>Aplikowanoś</span>', undefined],
+    ['nothing for the first word of a phrase', '', '<span>Already viewed</span>', undefined],
+  ])('reads a marker told apart by its words: %s', (_, before, marker, appliedText) => {
+    load(`<body><div class="card"><h3>PHP Developer</h3><p>Acme</p>${before}${marker}</div></body>`);
+    const entry: ListSelectors = {
+      card: '.card',
+      title: 'h3',
+      company: 'p',
+      applied: 'span',
+      appliedWords: ['Aplikowano', 'Zaaplikowałeś', 'Applied', 'Already applied'],
+    };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).appliedText).toBe(appliedText);
   });
 
   it('reads a field that the card itself matches', () => {

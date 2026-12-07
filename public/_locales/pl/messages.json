@@ -214,6 +214,13 @@
   "pickNoList": {
     "message": "Wokół tego tekstu nie znaleziono listy ofert. Wskaż stanowisko w jednej z ofert na liście."
   },
+  "wizardMarkerByWords": {
+    "message": "Znacznik rozpoznawany po tekście „$1”, bo w tym samym miejscu oferty bywa inny tekst. Działa, dopóki strona jest w tym języku.",
+    "description": "$1: the text of the marker, e.g. Applied."
+  },
+  "pickNoMarker": {
+    "message": "Tego elementu nie da się zapisać jako znacznika: nic go nie odróżnia od innych tekstów w ofertach, a jego tekst nie wygląda na znacznik aplikacji (np. „Aplikowano”)."
+  },
   "pickNoSelector": {
     "message": "Żaden selektor nie odczytuje tego elementu w ofertach. Spróbuj szerszego obrysu (↑)."
   },
@@ -535,7 +542,7 @@
   "fieldTitleCompany": { "message": "<code>title</code>, <code>company</code>: wewnątrz kafelka" },
   "fieldLink": { "message": "<code>link</code> (opcjonalnie): link do oferty, wewnątrz kafelka" },
   "fieldApplied": {
-    "message": "<code>applied</code> (opcjonalnie): własny znacznik „aplikowano” portalu, wewnątrz kafelka"
+    "message": "<code>applied</code> (opcjonalnie): własny znacznik „aplikowano” portalu, wewnątrz kafelka; <code>appliedWords</code> (opcjonalnie), np. <code>[\"Aplikowano\"]</code>: tylko elementy zaczynające się od tych słów, gdy w tym samym miejscu bywa inny tekst"
   },
   "fieldOffer": {
     "message": "<code>offer</code> (opcjonalnie): <code>{ \"title\": …, \"company\": …, \"apply\": … }</code> na stronie pojedynczej oferty; <code>apply</code> to jej przycisk „Aplikuj”, dzięki któremu DejaApply może zapytać, czy aplikacja została wysłana. Bez stanowiska i firmy oferta jest odczytywana z danych, które strona podaje wyszukiwarkom."

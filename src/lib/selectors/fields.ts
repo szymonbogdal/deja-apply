@@ -1,4 +1,6 @@
 import { OWN_TEXT_PREFIX } from '../config/portals';
+import { appliedPhraseLength } from '../detect/vocabulary';
+import { saysMarkerWord } from '../extract/cards';
 import { elementLabel, elementText, ownText, queryAll } from '../extract/dom';
 import { generatedClasses } from './generated';
 import { searchSelector, type Evaluation } from './search';
@@ -94,11 +96,24 @@ function markerWord(el: Element): string | undefined {
   return /\p{L}{3,}/u.exec(elementLabel(el).toLowerCase())?.[0];
 }
 
-/**
- * The job board's own "applied" marker is on some cards only, and every card it matches gets imported as applied.
- * So the selector may match nothing in the cards but elements that say the same word as the picked marker.
- */
-export function markerSelector(cards: Element[], picked: Element[], excluded: Element[] = []): string | null {
+export interface MarkerSelector {
+  selector: string;
+  words?: string[];
+}
+
+function markerPhrase(el: Element): string | null {
+  const label = elementLabel(el);
+  const length = appliedPhraseLength(label);
+  return length
+    ? label
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter(Boolean)
+        .slice(0, length)
+        .join(' ')
+    : null;
+}
+
+export function markerSelector(cards: Element[], picked: Element[], excluded: Element[] = []): MarkerSelector | null {
   const first = picked.find((el) => cards.some((card) => card.contains(el)));
   const word = first && markerWord(first);
   if (!first || !word) return null;
@@ -113,7 +128,27 @@ export function markerSelector(cards: Element[], picked: Element[], excluded: El
     const uncovered = picked.filter((el) => !marked.has(index.get(el)));
     return { score: [picked.length - uncovered.length, marked.size], perfect: uncovered.length === 0, uncovered };
   };
-  return searchSelector(first, candidatesIn(cards), evaluate);
+  const selector = searchSelector(first, candidatesIn(cards), evaluate);
+  if (selector) return { selector };
+
+  const phrase = markerPhrase(first);
+  if (!phrase) return null;
+  const words = [phrase];
+  const evaluateWithWords = (selector: string): Evaluation<Element> | null => {
+    const found = queryAll(doc, selector).filter((el) => index.has(el));
+    const matches = found.filter((el) => saysMarkerWord(el, words));
+    if (matches.some(isExcluded)) return null;
+    const marked = new Set(matches.map((el) => index.get(el)));
+    const uncovered = picked.filter((el) => !marked.has(index.get(el)));
+    // Fewer other texts in the same place keep the selector to the marker, away from titles like "Applied AI".
+    return {
+      score: [picked.length - uncovered.length, marked.size, matches.length - found.length],
+      perfect: false,
+      uncovered,
+    };
+  };
+  const withWords = searchSelector(first, candidatesIn(cards), evaluateWithWords);
+  return withWords ? { selector: withWords, words } : null;
 }
 
 function visibleFieldSelector(

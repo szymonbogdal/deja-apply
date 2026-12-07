@@ -2,14 +2,15 @@ import type { ListSelectors } from '@/lib/config/portals';
 import { detectList } from '@/lib/detect/detect';
 import { entryFromDetection, listAroundTitles } from '@/lib/detect/entry';
 import type { Confidence } from '@/lib/detect/types';
-import { fieldElement, findCards, readCard, type CardData } from '@/lib/extract/cards';
-import { fieldSelector, markerSelector } from '@/lib/selectors/fields';
+import { fieldElement, findCards, markerElement, readCard, type CardData } from '@/lib/extract/cards';
+import { fieldSelector, markerSelector, type MarkerSelector } from '@/lib/selectors/fields';
 import { t } from '@/platform/i18n';
 
 export type ListField = 'title' | 'company' | 'applied';
 
 interface Field {
   selector?: string;
+  words?: string[];
   picked: Element[];
   excluded: Element[];
   proposed?: boolean;
@@ -42,7 +43,10 @@ export class ListDraft {
     this.cards = findCards(document, { title: '', company: '', ...proposal }, base);
     for (const field of FIELDS) {
       const selector = proposal[field];
-      if (selector) this.fields[field] = { selector, picked: this.read(field, selector), excluded: [], proposed: true };
+      if (!selector) continue;
+      const words = field === 'applied' ? proposal.appliedWords : undefined;
+      this.fields[field] = { selector, words, picked: [], excluded: [], proposed: true };
+      this.fields[field].picked = this.read(field);
     }
   }
 
@@ -62,15 +66,24 @@ export class ListDraft {
   }
 
   proposeMarker(selector: string): void {
-    this.fields.applied = { selector, picked: this.read('applied', selector), excluded: [], proposed: true };
+    this.fields.applied = { selector, picked: [], excluded: [], proposed: true };
+    this.fields.applied.picked = this.read('applied');
   }
 
   cardElements(): Element[] {
     return this.cards;
   }
 
-  read(field: ListField, selector = this.fields[field].selector): Element[] {
-    return selector ? this.cards.map((card) => fieldElement(card, selector)).filter((el) => el !== null) : [];
+  read(field: ListField): Element[] {
+    const { selector, words } = this.fields[field];
+    if (!selector) return [];
+    const read = (card: Element) =>
+      field === 'applied' ? markerElement(card, selector, words) : fieldElement(card, selector);
+    return this.cards.map(read).filter((el) => el !== null);
+  }
+
+  appliedWords(): string[] | undefined {
+    return this.fields.applied.words;
   }
 
   offers(): CardData[] {
@@ -110,7 +123,8 @@ export class ListDraft {
     current.picked = [...current.picked.filter((pick) => !card?.contains(pick)), el];
     current.proposed = current.proposed && outside;
     for (const other of outside ? FIELDS.filter((f) => f !== field) : []) this.update(other);
-    return this.update(field) ? null : t('pickNoSelector');
+    if (this.update(field)) return null;
+    return field === 'applied' ? t('pickNoMarker') : t('pickNoSelector');
   }
 
   entry(): ListSelectors | null {
@@ -122,6 +136,7 @@ export class ListDraft {
       company: company.selector,
       ...(this.link && { link: this.link }),
       ...(applied.selector && { applied: applied.selector }),
+      ...(applied.selector && applied.words && { appliedWords: applied.words }),
     };
   }
 
@@ -133,15 +148,22 @@ export class ListDraft {
       title: title.selector ?? '',
       company: company.selector ?? '',
       applied: applied.selector,
+      appliedWords: applied.words,
     };
   }
 
   private update(field: ListField): boolean {
     const current = this.fields[field];
     current.picked = current.picked.filter((pick) => this.cards.some((card) => card.contains(pick)));
-    const select = field === 'applied' ? markerSelector : fieldSelector;
-    current.selector =
-      current.picked.length > 0 ? (select(this.cards, current.picked, current.excluded) ?? undefined) : undefined;
+    const found = current.picked.length > 0 ? this.select(field, current) : null;
+    current.selector = found?.selector;
+    current.words = found?.words;
     return current.selector !== undefined;
+  }
+
+  private select(field: ListField, { picked, excluded }: Field): MarkerSelector | null {
+    if (field === 'applied') return markerSelector(this.cards, picked, excluded);
+    const selector = fieldSelector(this.cards, picked, excluded);
+    return selector ? { selector } : null;
   }
 }

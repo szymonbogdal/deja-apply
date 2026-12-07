@@ -38,6 +38,14 @@ function selectorError(value: unknown, allowed: string | null, check: SelectorCh
   return check(selector) ? null : `invalid CSS selector "${selector}"`;
 }
 
+function appliedWordsError(raw: Record<string, unknown>): string | null {
+  const words = raw.appliedWords;
+  if (!Array.isArray(words) || words.length === 0 || words.some((word) => typeof word !== 'string' || !word.trim())) {
+    return '"appliedWords": must be a non-empty list of words, e.g. ["Applied"]';
+  }
+  return 'applied' in raw ? null : '"appliedWords": needs "applied", the selector of the elements they tell apart';
+}
+
 function unknownFields(entry: Record<string, unknown>, allowed: readonly string[]): string[] {
   return Object.keys(entry)
     .filter((key) => !allowed.includes(key))
@@ -46,7 +54,7 @@ function unknownFields(entry: Record<string, unknown>, allowed: readonly string[
 
 export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValidSelector): string[] {
   if (!isObject(raw)) return ['the config must be an object with selectors'];
-  const errors = unknownFields(raw, [...LIST_FIELDS, 'offer']);
+  const errors = unknownFields(raw, [...LIST_FIELDS, 'appliedWords', 'offer']);
   if (LIST_FIELDS.some((field) => field in raw)) {
     for (const field of REQUIRED_FIELDS) if (!(field in raw)) errors.push(`"${field}" is required`);
   }
@@ -55,6 +63,8 @@ export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValid
     const error = selectorError(raw[field], field === 'card' ? CLOSEST_PREFIX : null, check);
     if (error) errors.push(`"${field}": ${error}`);
   }
+  const wordsError = 'appliedWords' in raw && appliedWordsError(raw);
+  if (wordsError) errors.push(wordsError);
   if ('offer' in raw) {
     const offer = raw.offer;
     if (!isObject(offer)) {

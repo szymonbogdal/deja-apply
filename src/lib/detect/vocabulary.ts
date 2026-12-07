@@ -28,15 +28,20 @@ export function looksNumeric(text: string): boolean {
 
 const APPLIED_TAIL_WORDS = 3;
 
-function phraseLabel(phrases: string[][], tailWords: number): (text: string) => boolean {
+function leadingPhrase(phrases: string[][], tailWords: number): (text: string) => number {
   return (text) => {
     const letters = words(text).filter((word) => !/\d/.test(word));
-    return phrases.some(
+    const found = phrases.find(
       (phrase) => letters.length <= phrase.length + tailWords && phrase.every((word, i) => letters[i] === word),
     );
+    return found?.length ?? 0;
   };
 }
 
-export const isAppliedLabel = phraseLabel(VOCABULARY.appliedMarkers.map(words), APPLIED_TAIL_WORDS);
+export const appliedPhraseLength = leadingPhrase(VOCABULARY.appliedMarkers.map(words), APPLIED_TAIL_WORDS);
 
-export const isApplyLabel = phraseLabel(VOCABULARY.applyButtons.map(words), 0);
+export const isAppliedLabel = (text: string) => appliedPhraseLength(text) > 0;
+
+const applyPhraseLength = leadingPhrase(VOCABULARY.applyButtons.map(words), 0);
+
+export const isApplyLabel = (text: string) => applyPhraseLength(text) > 0;

@@ -9,6 +9,7 @@ export interface ListSelectors {
   company: string;
   link?: string;
   applied?: string;
+  appliedWords?: string[];
 }
 
 /** Without the title and the company, the offer is read from its JSON-LD. */
