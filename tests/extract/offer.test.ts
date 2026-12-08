@@ -139,6 +139,24 @@ describe('solid.jobs offer page (2026-12-07)', () => {
   });
 });
 
+describe('bulldogjob offer page (2026-12-07)', () => {
+  const bulldogjob = BUILTIN_PORTALS['bulldogjob.pl']!;
+
+  it('reads the offer from JSON-LD, not from the recommended offers below', () => {
+    load(fixture('bulldogjob-offer.html'));
+    expect(document.querySelectorAll('h3')).toHaveLength(3);
+    expect(extractPageOffer(document, bulldogjob)).toEqual({
+      title: 'Full Stack Agentic Developer',
+      company: 'Telemedi',
+    });
+  });
+
+  it('finds no offer on the list', () => {
+    load(fixture('bulldogjob-list.html'));
+    expect(extractPageOffer(document, bulldogjob)).toBeNull();
+  });
+});
+
 describe('JSON-LD', () => {
   it.each([
     ['company as text', posting('PHP Developer', 'Ideamotive'), 'PHP Developer', 'Ideamotive'],

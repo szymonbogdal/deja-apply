@@ -53,5 +53,17 @@
       "company": ".sj-offer-v2-hero-company [iconname='fa-buildings']",
       "apply": ".sj-offer-v2-btn-apply"
     }
+  },
+  "bulldogjob.pl": {
+    "card": "a[href*='/companies/jobs/']:has(h3)",
+    "title": "h3",
+    "company": "h3 + div",
+    "offer": { "apply": "aside button" }
+  },
+  "bulldogjob.com": {
+    "card": "a[href*='/companies/jobs/']:has(h3)",
+    "title": "h3",
+    "company": "h3 + div",
+    "offer": { "apply": "aside button" }
   }
 }

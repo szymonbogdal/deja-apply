@@ -311,6 +311,46 @@ describe('solid.jobs list', () => {
   });
 });
 
+describe('bulldogjob list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['bulldogjob.pl']!)!;
+  const base = 'https://bulldogjob.pl/companies/jobs/s/skills,PHP';
+  beforeEach(() => load(fixture('bulldogjob-list.html')));
+
+  it('reads every offer, complete, and skips the other links to job lists', () => {
+    expect(document.querySelectorAll("a[href*='/companies/jobs/']")).toHaveLength(18);
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(16);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      3,
+      'Staff Software Engineer',
+      'ActiveCampaign',
+      'https://bulldogjob.pl/companies/jobs/264756-staff-software-engineer-krakow-activecampaign',
+    ],
+    [
+      5,
+      'LLM Engineer',
+      'DocPlanner – ZnanyLekarz',
+      'https://bulldogjob.pl/companies/jobs/264205-llm-engineer-warsaw-docplanner-znanylekarz',
+    ],
+    [
+      12,
+      'Senior Fullstack Developer 2.0 (PHP + React + Cursor/Windsurf)',
+      'Telemedi',
+      'https://bulldogjob.pl/companies/jobs/260419-senior-fullstack-developer-2-0-php-react-cursor-windsurf-warszawa-telemedi',
+    ],
+  ])('card %i: title, company and link', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('is the same on bulldogjob.com, the English version of the site', () => {
+    expect(BUILTIN_PORTALS['bulldogjob.com']).toEqual(BUILTIN_PORTALS['bulldogjob.pl']);
+  });
+});
+
 describe('closest: cards', () => {
   const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",

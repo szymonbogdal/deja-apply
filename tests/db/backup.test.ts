@@ -57,8 +57,8 @@ describe('backup from the prototype', () => {
 
   it('marks an imported override of a built-in site as outdated', () => {
     const { portalConfig } = parseBackup(clone(prototypeBackup)).backup;
-    const row = listPortals(BUILTIN_PORTALS, { 'justjoin.it': portalConfig!['justjoin.it']! })[0]!;
-    expect(row).toMatchObject({ domain: 'justjoin.it', source: 'modified', outdated: true });
+    const rows = listPortals(BUILTIN_PORTALS, { 'justjoin.it': portalConfig!['justjoin.it']! });
+    expect(rows.find((row) => row.domain === 'justjoin.it')).toMatchObject({ source: 'modified', outdated: true });
   });
 });
 
