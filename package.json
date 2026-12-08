@@ -13,11 +13,13 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "wxt build --mode e2e && playwright test",
     "postinstall": "wxt prepare",
     "icons": "node scripts/make-icons.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@resvg/resvg-js": "^2.6.2",
     "@wxt-dev/module-vue": "^1.0.3",
     "eslint": "^10.15.0",

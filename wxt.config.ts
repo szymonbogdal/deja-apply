@@ -1,15 +1,18 @@
 import { defineConfig } from 'wxt';
 
+const E2E_HOSTS = ['*://nofluffjobs.com/*', '*://*.nofluffjobs.com/*'];
+
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-vue'],
   imports: false,
-  manifest: {
+  manifest: ({ mode }) => ({
     name: 'DejaApply',
     description: '__MSG_extDescription__',
     default_locale: 'en',
     permissions: ['storage', 'scripting', 'activeTab'],
     optional_host_permissions: ['*://*/*'],
+    ...(mode === 'e2e' && { host_permissions: E2E_HOSTS }),
     commands: {
       'next-offer': {
         suggested_key: { default: 'Alt+Shift+J' },
@@ -20,5 +23,5 @@ export default defineConfig({
         description: '__MSG_previousOfferCommand__',
       },
     },
-  },
+  }),
 });
