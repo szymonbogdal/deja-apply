@@ -270,7 +270,7 @@ describe('parseLocalPortals', () => {
   });
 
   it.each([
-    ['a custom site', 'nofluffjobs.com', { disabled: true }, 'only a built-in site can be disabled'],
+    ['a custom site', 'careers.acme.com', { disabled: true }, 'only a built-in site can be disabled'],
     ['a subdomain of a built-in site', 'it.pracuj.pl', { disabled: true }, 'only a built-in site can be disabled'],
     ['disabled: false', 'pracuj.pl', { disabled: false }, '"disabled" must be true and come alone'],
     ['disabled with selectors', 'pracuj.pl', { ...minimal, disabled: true }, '"disabled" must be true and come alone'],

@@ -155,6 +155,230 @@ describe('justjoin.it list', () => {
   });
 });
 
+describe('nofluffjobs.com list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['nofluffjobs.com']!)!;
+  const base = 'https://nofluffjobs.com/pl/PHP';
+  beforeEach(() => load(fixture('nofluffjobs-list.html')));
+
+  it('reads every offer, complete', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(20);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      0,
+      'Mid/Senior PHP Developer (Azure + Symfony/Laravel) | Global Marketing Platforms',
+      'Polcode',
+      'https://nofluffjobs.com/pl/job/mid-senior-php-developer-azure-symfony-laravel-global-marketing-platforms-polcode-remote',
+    ],
+    [
+      8,
+      'Backend Developer PHP',
+      'Connectis_',
+      'https://nofluffjobs.com/pl/job/backend-developer-php-connectis--gdansk',
+    ],
+    [17, 'PHP\\GO Developer', 'Innowise', 'https://nofluffjobs.com/pl/job/php-go-developer-innowise-remote'],
+    [
+      18,
+      'Senior Backend Developer Magento',
+      'PKO Finat Sp. z o.o.',
+      'https://nofluffjobs.com/pl/job/senior-backend-developer-magento-pko-finat-warszawa',
+    ],
+  ])('card %i: title, the company rather than the location next to it, and link', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('reads the native "applied" marker as shown to a logged-in user (2026-12-07)', () => {
+    const card = findCards(document, entry, base)[4]!;
+    card.firstElementChild!.insertAdjacentHTML(
+      'beforeend',
+      '<div class="tw-col-start-2 tw-flex tw-row-start-5 tw-text-teal tw-text-xs ng-star-inserted">' +
+        '<inline-icon commonicon="check" class="common-icon"><svg class="inline-svg"><use href="#common-check"></use></svg></inline-icon>' +
+        '<!----> Zaaplikowano <!----><!----></div>',
+    );
+    expect(readCard(card, entry, base)).toMatchObject({ company: 'Ideamotive', appliedText: 'Zaaplikowano' });
+    expect(readCard(findCards(document, entry, base)[5]!, entry, base).appliedText).toBeUndefined();
+  });
+});
+
+describe('theprotocol.it list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['theprotocol.it']!)!;
+  const base = 'https://theprotocol.it/filtry/php;t';
+  beforeEach(() => load(fixture('theprotocol-list.html')));
+
+  it('reads every offer, complete', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(30);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      2,
+      'Full Stack PHP Senior Developer',
+      'Fundacja Rozwoju Przedsiębiorczości "Twój StartUp"',
+      'https://theprotocol.it/szczegoly/praca/full-stack-php-senior-developer-warszawa-aleje-jerozolimskie-123a,oferta,01000000-4029-e663-2143-08df4002f71f',
+    ],
+    [
+      4,
+      'Team Leader PHP (K/M)',
+      'TUZ UBEZPIECZENIA',
+      'https://theprotocol.it/szczegoly/praca/team-leader-php-k-m-warszawa-woloska-22a,oferta,01000000-e959-15c2-d96e-08df4b01032e',
+    ],
+    [
+      15,
+      'Software Developer (PHP/.NET) | Information Security',
+      'Simplicity Recruitment',
+      'https://theprotocol.it/szczegoly/praca/software-developer-php-net-information-security-warszawa,oferta,01000000-0234-0966-b783-08df35025a1b',
+    ],
+  ])('card %i: title, company and the link without search parameters', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('reads the native "applied" badge as shown to a logged-in user (2026-12-07)', () => {
+    const card = findCards(document, entry, base)[0]!;
+    card
+      .querySelector("[data-test='text-jobTitle']")!
+      .insertAdjacentHTML(
+        'afterend',
+        '<span aria-label="Badge informujący, że już aplikowałeś(-łaś) na tę ofertę" data-test="text-applied" class="a1ni0505"><svg></svg><span>applied</span></span>',
+      );
+    expect(readCard(card, entry, base)).toMatchObject({ title: 'PHP Developer (m/k)', appliedText: 'applied' });
+    expect(readCard(findCards(document, entry, base)[1]!, entry, base).appliedText).toBeUndefined();
+  });
+});
+
+describe('solid.jobs list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['solid.jobs']!)!;
+
+  it('reads every offer, complete', () => {
+    load(fixture('solidjobs-list.html'));
+    const cards = readAll(entry, 'https://solid.jobs/offers/it');
+    expect(cards).toHaveLength(16);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [0, 'Power BI Specialist', 'Verita HR', 'https://solid.jobs/offer/34187/verita-hr-power-bi-specialist'],
+    [
+      7,
+      'Programista AI (Java Developer)',
+      'apreel',
+      'https://solid.jobs/offer/35922/apreel-programista-ai-java-developer',
+    ],
+    [
+      14,
+      'Senior Backend Engineer Go (Identity & Access Management)',
+      'Andersen Lab',
+      'https://solid.jobs/offer/38465/andersen-lab-senior-backend-engineer-go-identity--access-management',
+    ],
+  ])('card %i: title, company and link', (index, title, company, url) => {
+    load(fixture('solidjobs-list.html'));
+    expect(readAll(entry, 'https://solid.jobs/offers/it')[index]).toEqual({
+      title,
+      company,
+      url,
+      appliedText: undefined,
+    });
+  });
+
+  it('reads the similar offers on an offer page, but not the links to the previous and next offer', () => {
+    load(fixture('solidjobs-offer.html'));
+    const cards = readAll(entry, 'https://solid.jobs/offer/36276/teamquest-php-developer');
+    expect(cards.filter((c) => c.title)).toEqual([
+      {
+        title: 'Programista PHP',
+        company: 'TeamQuest',
+        url: 'https://solid.jobs/offer/36271/teamquest-programista-php',
+        appliedText: undefined,
+      },
+      {
+        title: 'PHP Developer',
+        company: 'TeamQuest',
+        url: 'https://solid.jobs/offer/33139/teamquest-php-developer',
+        appliedText: undefined,
+      },
+      {
+        title: 'Programista PHP',
+        company: 'TeamQuest',
+        url: 'https://solid.jobs/offer/33134/teamquest-programista-php',
+        appliedText: undefined,
+      },
+    ]);
+    expect(cards.filter((c) => !c.title).every((c) => !c.company)).toBe(true);
+  });
+});
+
+describe('bulldogjob list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['bulldogjob.pl']!)!;
+  const base = 'https://bulldogjob.pl/companies/jobs/s/skills,PHP';
+  beforeEach(() => load(fixture('bulldogjob-list.html')));
+
+  it('reads every offer, complete, and skips the other links to job lists', () => {
+    expect(document.querySelectorAll("a[href*='/companies/jobs/']")).toHaveLength(18);
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(16);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+  });
+
+  it.each([
+    [
+      3,
+      'Staff Software Engineer',
+      'ActiveCampaign',
+      'https://bulldogjob.pl/companies/jobs/264756-staff-software-engineer-krakow-activecampaign',
+    ],
+    [
+      5,
+      'LLM Engineer',
+      'DocPlanner – ZnanyLekarz',
+      'https://bulldogjob.pl/companies/jobs/264205-llm-engineer-warsaw-docplanner-znanylekarz',
+    ],
+    [
+      12,
+      'Senior Fullstack Developer 2.0 (PHP + React + Cursor/Windsurf)',
+      'Telemedi',
+      'https://bulldogjob.pl/companies/jobs/260419-senior-fullstack-developer-2-0-php-react-cursor-windsurf-warszawa-telemedi',
+    ],
+  ])('card %i: title, company and link', (index, title, company, url) => {
+    expect(readAll(entry, base)[index]).toEqual({ title, company, url, appliedText: undefined });
+  });
+
+  it('is the same on bulldogjob.com, the English version of the site', () => {
+    expect(BUILTIN_PORTALS['bulldogjob.com']).toEqual(BUILTIN_PORTALS['bulldogjob.pl']);
+  });
+});
+
+describe('indeed list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['indeed.com']!)!;
+  const base = 'https://pl.indeed.com/jobs?q=php&vjk=c43dad4a7e56e2f3';
+  beforeEach(() => load(fixture('indeed-list.html')));
+
+  it('reads every offer, complete, each with its own link', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(15);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+    expect(new Set(cards.map((c) => c.url)).size).toBe(15);
+  });
+
+  it.each([
+    [0, 'Senior PHP Developer', 'Aspello', 'c43dad4a7e56e2f3'],
+    [5, 'PHP Developer', 'ISPRO – Systemy Internetowe', null],
+    [13, 'IT/PHP Developer', 'HRS IT Sp. z o.o.', null],
+  ])('card %i: title, company and the link with the offer id', (index, title, company, jk) => {
+    const card = readAll(entry, base)[index]!;
+    expect(card).toMatchObject({ title, company, url: expect.stringContaining('https://pl.indeed.com/rc/clk?') });
+    if (jk) expect(card.url).toContain(`jk=${jk}`);
+  });
+
+  it('skips the hidden card that links to an offer page directly', () => {
+    expect(document.querySelector("a[href*='/viewjob?jk=0f1e2d3c4b5a6978']")).not.toBeNull();
+    expect(readAll(entry, base).some((c) => c.url?.includes('0f1e2d3c4b5a6978'))).toBe(false);
+  });
+});
+
 describe('closest: cards', () => {
   const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",
@@ -247,6 +471,26 @@ describe('linkedin search results', () => {
       expect(readAll(entry, page).map(({ title, company }) => ({ title, company }))).toEqual(offers);
     },
   );
+
+  describe('with the built-in entry', () => {
+    const entry = listSelectors(BUILTIN_PORTALS['linkedin.com']!)!;
+    beforeEach(() => load(fixture('linkedin-search-results-list.html').replace('</head>', `${srOnly}</head>`)));
+
+    it('reads every offer, and no "applied" marker from "Wyświetlone", "Promowane", "Łatwe aplikowanie" or the date', () => {
+      const cards = readAll(entry, page);
+      expect(cards.map(({ title, company }) => ({ title, company }))).toEqual(offers);
+      expect(cards.every((c) => c.appliedText === undefined)).toBe(true);
+    });
+
+    it.each(['Aplikowano', 'Applied'])(
+      'reads the native "%s" marker, shown where "Wyświetlone" was (2026-12-08)',
+      (word) => {
+        const card = findCards(document, entry, page)[0]!;
+        card.querySelector('figure + div > div:nth-of-type(2) p')!.textContent = word;
+        expect(readCard(card, entry, page)).toMatchObject({ title: offers[0]!.title, appliedText: word });
+      },
+    );
+  });
 
   it('reads nothing from a selector that finds the screen reader copy only', () => {
     load(fixture('linkedin-search-results-list.html').replace('</head>', `${srOnly}</head>`));

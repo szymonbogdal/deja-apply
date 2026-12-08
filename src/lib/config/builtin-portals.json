@@ -6,7 +6,7 @@
     "link": "a[data-test='link-offer-title']",
     "applied": "[data-test='applied-text']",
     "offer": {
-      "apply": "[data-test='anchor-apply']"
+      "apply": "[data-test='anchor-apply'], [data-test='anchor-cv'], [data-test='anchor-userData']"
     }
   },
   "justjoin.it": {
@@ -19,6 +19,74 @@
       "title": "h1",
       "company": "div:has(> div > h1) h2",
       "apply": "button.MuiButton-colorGradient:not([type='submit'])"
+    }
+  },
+  "nofluffjobs.com": {
+    "card": "a[nfj-postings-item]",
+    "title": "[data-cy='title position on the job offer listing']",
+    "company": "inline-icon[commonicon='job_offer'] + span",
+    "applied": "div:has(> inline-icon[commonicon='check'])",
+    "offer": {
+      "title": "#posting-header h1",
+      "company": "#postingCompanyUrl",
+      "apply": "#applyButton"
+    }
+  },
+  "theprotocol.it": {
+    "card": "[data-test='list-item-offer']",
+    "title": "[data-test='text-jobTitle']",
+    "company": "[data-test='text-employerName']",
+    "applied": "[data-test='text-applied']",
+    "offer": {
+      "title": "#offerHeader [data-test='text-offerTitle']",
+      "company": "own:[data-test='anchor-company-link']",
+      "apply": "[data-test='anchor-apply'], [data-test='button-applyMobile'], [data-test='button-sendApplication']"
+    }
+  },
+  "solid.jobs": {
+    "card": "closest:a[href*='/offer/']",
+    "title": "h2 > span:first-child, .offer-card .title",
+    "company": ".fa-buildings + span, .offer-card .company",
+    "link": "a[href*='/offer/']",
+    "offer": {
+      "title": "h1",
+      "company": ".sj-offer-v2-hero-company [iconname='fa-buildings']",
+      "apply": ".sj-offer-v2-btn-apply"
+    }
+  },
+  "bulldogjob.pl": {
+    "card": "a[href*='/companies/jobs/']:has(h3)",
+    "title": "h3",
+    "company": "h3 + div",
+    "offer": { "apply": "aside button" }
+  },
+  "bulldogjob.com": {
+    "card": "a[href*='/companies/jobs/']:has(h3)",
+    "title": "h3",
+    "company": "h3 + div",
+    "offer": { "apply": "aside button" }
+  },
+  "indeed.com": {
+    "card": "closest:a[href*='/rc/']",
+    "title": "a[href*='/rc/']",
+    "company": "[data-testid='company-name']",
+    "link": "a[href*='/rc/']",
+    "offer": {
+      "title": "[data-testid='vj-job-title']",
+      "company": "[data-testid='company-info-metadata'] a[href*='/cmp/'], [data-testid='vj-company-name']",
+      "apply": "[data-testid='viewjob-apply'], [data-testid='viewjob-indeed-apply']"
+    }
+  },
+  "linkedin.com": {
+    "card": "[componentkey^='job-card-component-ref-']",
+    "title": "p",
+    "company": "div:nth-of-type(2) > p",
+    "applied": "figure + div > div:nth-of-type(2) p",
+    "appliedWords": ["Aplikowano", "Applied"],
+    "offer": {
+      "title": "div:has(> [data-display-contents] > a[href*='/company/']) ~ * p",
+      "company": "a[href*='/life/'] a[href*='/life/']",
+      "apply": "a[aria-disabled][href*='/safety/go/'], button:has(svg[id^='inbug'])"
     }
   }
 }
