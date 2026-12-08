@@ -157,6 +157,30 @@ describe('bulldogjob offer page (2026-12-07)', () => {
   });
 });
 
+describe('indeed offer (2026-12-08)', () => {
+  const indeed = BUILTIN_PORTALS['indeed.com']!;
+  const applyButtons = () =>
+    [...document.querySelectorAll(indeed.offer!.apply)].map(
+      (b) => `${b.localName}:${b.textContent!.replace(/\s+/g, ' ')}`,
+    );
+
+  it('reads the offer open beside the list, whose company links to its Indeed page', () => {
+    load(fixture('indeed-list.html'));
+    expect(extractPageOffer(document, indeed)).toEqual({ title: 'Senior PHP Developer', company: 'Aspello' });
+    expect(applyButtons()).toEqual(['a:Aplikacja w witrynie firmy']);
+  });
+
+  it('reads a company without an Indeed page, and the "Apply with Indeed" link', () => {
+    load(fixture('indeed-offer.html'));
+    expect(document.querySelector("a[href*='/cmp/']")).toBeNull();
+    expect(extractPageOffer(document, indeed)).toEqual({
+      title: 'Senior PHP Backend Engineer',
+      company: 'Jamworks Platform Ltd',
+    });
+    expect(applyButtons()).toEqual(['a:Aplikuj z Indeed']);
+  });
+});
+
 describe('JSON-LD', () => {
   it.each([
     ['company as text', posting('PHP Developer', 'Ideamotive'), 'PHP Developer', 'Ideamotive'],

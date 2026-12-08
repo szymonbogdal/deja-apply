@@ -65,5 +65,16 @@
     "title": "h3",
     "company": "h3 + div",
     "offer": { "apply": "aside button" }
+  },
+  "indeed.com": {
+    "card": "closest:a[href*='/rc/']",
+    "title": "a[href*='/rc/']",
+    "company": "[data-testid='company-name']",
+    "link": "a[href*='/rc/']",
+    "offer": {
+      "title": "[data-testid='vj-job-title']",
+      "company": "[data-testid='company-info-metadata'] a[href*='/cmp/'], [data-testid='vj-company-name']",
+      "apply": "[data-testid='viewjob-apply'], [data-testid='viewjob-indeed-apply']"
+    }
   }
 }

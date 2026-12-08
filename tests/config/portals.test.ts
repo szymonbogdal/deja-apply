@@ -46,6 +46,10 @@ describe('findPortal', () => {
     expect(findPortal(BUILTIN_PORTALS, 'it.pracuj.pl')).toBe(BUILTIN_PORTALS['pracuj.pl']);
     expect(findPortal(BUILTIN_PORTALS, 'www.pracuj.pl')).toBe(BUILTIN_PORTALS['pracuj.pl']);
   });
+
+  it.each(['pl.indeed.com', 'www.indeed.com', 'uk.indeed.com'])('uses one built-in entry on %s', (host) => {
+    expect(findPortal(BUILTIN_PORTALS, host)).toBe(BUILTIN_PORTALS['indeed.com']);
+  });
 });
 
 describe('siteDomain', () => {

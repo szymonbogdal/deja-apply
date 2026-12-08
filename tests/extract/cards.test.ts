@@ -351,6 +351,34 @@ describe('bulldogjob list', () => {
   });
 });
 
+describe('indeed list', () => {
+  const entry = listSelectors(BUILTIN_PORTALS['indeed.com']!)!;
+  const base = 'https://pl.indeed.com/jobs?q=php&vjk=c43dad4a7e56e2f3';
+  beforeEach(() => load(fixture('indeed-list.html')));
+
+  it('reads every offer, complete, each with its own link', () => {
+    const cards = readAll(entry, base);
+    expect(cards).toHaveLength(15);
+    expect(cards.every((c) => c.title && c.company && c.url)).toBe(true);
+    expect(new Set(cards.map((c) => c.url)).size).toBe(15);
+  });
+
+  it.each([
+    [0, 'Senior PHP Developer', 'Aspello', 'c43dad4a7e56e2f3'],
+    [5, 'PHP Developer', 'ISPRO – Systemy Internetowe', null],
+    [13, 'IT/PHP Developer', 'HRS IT Sp. z o.o.', null],
+  ])('card %i: title, company and the link with the offer id', (index, title, company, jk) => {
+    const card = readAll(entry, base)[index]!;
+    expect(card).toMatchObject({ title, company, url: expect.stringContaining('https://pl.indeed.com/rc/clk?') });
+    if (jk) expect(card.url).toContain(`jk=${jk}`);
+  });
+
+  it('skips the hidden card that links to an offer page directly', () => {
+    expect(document.querySelector("a[href*='/viewjob?jk=0f1e2d3c4b5a6978']")).not.toBeNull();
+    expect(readAll(entry, base).some((c) => c.url?.includes('0f1e2d3c4b5a6978'))).toBe(false);
+  });
+});
+
 describe('closest: cards', () => {
   const entry: ListSelectors = {
     card: "closest:a[href*='/job-offer/']",
