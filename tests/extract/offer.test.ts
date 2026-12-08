@@ -181,6 +181,46 @@ describe('indeed offer (2026-12-08)', () => {
   });
 });
 
+describe('linkedin offer page (2026-12-08)', () => {
+  const linkedin = BUILTIN_PORTALS['linkedin.com']!;
+  const applyButtons = () => [...document.querySelectorAll(linkedin.offer!.apply)].map((b) => b.textContent);
+
+  // LinkedIn puts the company name link inside the logo link with a script. An HTML parser would split the two
+  // links and move the title, so the inner link is parsed under another tag and turned back into a link.
+  function loadOffer() {
+    load(fixture('linkedin-offer.html').replace(/<a( [^>]*>MOJAM)<\/a>/, '<x-link$1</x-link>'));
+    const placeholder = document.querySelector('x-link')!;
+    const link = document.createElement('a');
+    for (const { name, value } of placeholder.attributes) link.setAttribute(name, value);
+    link.append(...placeholder.childNodes);
+    placeholder.replaceWith(link);
+  }
+
+  it('reads the title and the company from the top of the offer', () => {
+    loadOffer();
+    expect(extractPageOffer(document, linkedin)).toEqual({ title: 'SENIOR PHP ENGINEER', company: 'MOJAM' });
+  });
+
+  it('finds the link to the company site, and "Easy Apply" in its place', () => {
+    loadOffer();
+    expect(applyButtons()).toEqual(['Aplikuj']);
+    document.querySelector("a[href*='/safety/go/']")!.replaceWith(
+      Object.assign(document.createElement('div'), {
+        innerHTML:
+          '<button type="button" aria-label="Łatwo aplikuj na tę ofertę pracy."><span><svg id="inbug-fill-medium" aria-hidden="true"></svg><span>Łatwe aplikowanie</span></span></button>',
+      }),
+    );
+    expect(applyButtons()).toEqual(['Łatwe aplikowanie']);
+  });
+
+  it('finds no offer and no Apply button on the list, although its "Easy Apply" badges have the same icon', () => {
+    load(fixture('linkedin-search-results-list.html'));
+    expect(document.querySelectorAll("svg[id^='inbug']")).toHaveLength(3);
+    expect(extractPageOffer(document, linkedin)).toBeNull();
+    expect(applyButtons()).toEqual([]);
+  });
+});
+
 describe('JSON-LD', () => {
   it.each([
     ['company as text', posting('PHP Developer', 'Ideamotive'), 'PHP Developer', 'Ideamotive'],

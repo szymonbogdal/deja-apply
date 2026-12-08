@@ -472,6 +472,26 @@ describe('linkedin search results', () => {
     },
   );
 
+  describe('with the built-in entry', () => {
+    const entry = listSelectors(BUILTIN_PORTALS['linkedin.com']!)!;
+    beforeEach(() => load(fixture('linkedin-search-results-list.html').replace('</head>', `${srOnly}</head>`)));
+
+    it('reads every offer, and no "applied" marker from "Wyświetlone", "Promowane", "Łatwe aplikowanie" or the date', () => {
+      const cards = readAll(entry, page);
+      expect(cards.map(({ title, company }) => ({ title, company }))).toEqual(offers);
+      expect(cards.every((c) => c.appliedText === undefined)).toBe(true);
+    });
+
+    it.each(['Aplikowano', 'Applied'])(
+      'reads the native "%s" marker, shown where "Wyświetlone" was (2026-12-08)',
+      (word) => {
+        const card = findCards(document, entry, page)[0]!;
+        card.querySelector('figure + div > div:nth-of-type(2) p')!.textContent = word;
+        expect(readCard(card, entry, page)).toMatchObject({ title: offers[0]!.title, appliedText: word });
+      },
+    );
+  });
+
   it('reads nothing from a selector that finds the screen reader copy only', () => {
     load(fixture('linkedin-search-results-list.html').replace('</head>', `${srOnly}</head>`));
     const entry: ListSelectors = {

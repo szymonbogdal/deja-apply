@@ -76,5 +76,17 @@
       "company": "[data-testid='company-info-metadata'] a[href*='/cmp/'], [data-testid='vj-company-name']",
       "apply": "[data-testid='viewjob-apply'], [data-testid='viewjob-indeed-apply']"
     }
+  },
+  "linkedin.com": {
+    "card": "[componentkey^='job-card-component-ref-']",
+    "title": "p",
+    "company": "div:nth-of-type(2) > p",
+    "applied": "figure + div > div:nth-of-type(2) p",
+    "appliedWords": ["Aplikowano", "Applied"],
+    "offer": {
+      "title": "div:has(> [data-display-contents] > a[href*='/company/']) ~ * p",
+      "company": "a[href*='/life/'] a[href*='/life/']",
+      "apply": "a[aria-disabled][href*='/safety/go/'], button:has(svg[id^='inbug'])"
+    }
   }
 }
