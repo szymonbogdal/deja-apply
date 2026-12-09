@@ -37,11 +37,6 @@ export async function addAlias(db: DejaApplyDb, nameA: string, nameB: string): P
   return alias;
 }
 
-export async function removeAlias(db: DejaApplyDb, aliasKey: string): Promise<void> {
-  await db.companyAliases.delete(aliasKey);
-  await db.changed();
-}
-
 /**
  * "This is a separate company": takes one name out of its alias tree. The names linked through it are re-linked
  * to its parent, or to each other when it was the root, so the rest of the company stays together.

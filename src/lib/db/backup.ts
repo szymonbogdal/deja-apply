@@ -83,7 +83,7 @@ function parseAlias(raw: Partial<Record<keyof CompanyAlias, unknown>>): CompanyA
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object';
 
-export type BackupProblem = 'not-backup' | 'unsupported-version' | 'no-applications';
+type BackupProblem = 'not-backup' | 'unsupported-version' | 'no-applications';
 
 export class BackupError extends Error {
   constructor(

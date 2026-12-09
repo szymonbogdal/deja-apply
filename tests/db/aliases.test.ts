@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addAlias, listAliases, removeAlias, separateCompany } from '@/lib/db/aliases';
+import { addAlias, listAliases, separateCompany } from '@/lib/db/aliases';
 import { createApplication } from '@/lib/db/applications';
 import { CompanyResolver } from '@/lib/matching/aliases';
 import { matchLevels, useTestDb } from './test-db';
@@ -61,15 +61,6 @@ describe('addAlias', () => {
     ['Foo', '  '],
   ])('rejects an empty name: "%s", "%s"', async (a, b) => {
     await expect(addAlias(t.db, a, b)).rejects.toThrow();
-  });
-});
-
-describe('removeAlias', () => {
-  it('separates the companies again', async () => {
-    await createApplication(t.db, { company: 'Ideamotive', title: 'Dev' });
-    const alias = await addAlias(t.db, 'Hays', 'Ideamotive');
-    await removeAlias(t.db, alias!.aliasKey);
-    expect(await levels(['Hays'], 'Dev')).toEqual([null]);
   });
 });
 

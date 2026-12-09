@@ -20,6 +20,7 @@ Node.js 26, the version CI uses.
 | `npm run build` | Production build into `.output/chrome-mv3` |
 | `npm run zip` | Release archive in `.output/` |
 | `npm run lint` | ESLint |
+| `npm run knip` | Unused files, exports and dependencies, and exports used only by tests |
 | `npx prettier --check .` | Formatting check (`npm run format` fixes it) |
 | `npm run compile` | Type check (`vue-tsc`) |
 | `npm test` | Unit tests (Vitest), or `npm run test:watch` in watch mode |
@@ -31,8 +32,8 @@ Node.js 26, the version CI uses.
 Configure that browser in `web-ext.config.ts` (git-ignored). The reload script needs remote debugging allowed in
 `chrome://inspect/#remote-debugging`.
 
-Before you open a pull request, lint, the format check, the type check, the tests and the build must pass. CI runs
-all of them and the end-to-end test.
+Before you open a pull request, lint, knip, the format check, the type check, the tests and the build must pass. CI
+runs all of them and the end-to-end test.
 
 ## Project structure
 

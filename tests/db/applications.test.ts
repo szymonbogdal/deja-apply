@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addUrlToApplication, createApplication, listApplications, updateApplication } from '@/lib/db/applications';
+import { createApplication, listApplications, updateApplication } from '@/lib/db/applications';
 import { useTestDb } from './test-db';
 
 const t = useTestDb();
@@ -55,6 +55,25 @@ describe('createApplication', () => {
     const app = await createApplication(t.db, { company: 'S.A.', title: 'Developer' });
     expect(app.companyKey).toBe('s a');
   });
+
+  it.each([
+    ['www and trailing slash', 'https://www.a.com/1/'],
+    ['tracking parameters', 'https://a.com/1?utm_source=x&gclid=y'],
+    ['fragment', 'https://a.com/1#apply'],
+    ['upper case host', 'https://A.COM/1'],
+  ])('does not store the same address twice: %s', async (_, url) => {
+    const app = await createApplication(t.db, { company: 'Foo', title: 'Bar', urls: ['https://a.com/1', url] });
+    expect(app.urls).toEqual(['https://a.com/1']);
+  });
+
+  it('keeps a different offer address', async () => {
+    const app = await createApplication(t.db, {
+      company: 'Foo',
+      title: 'Bar',
+      urls: ['https://a.com/1', 'https://a.com/1?id=2'],
+    });
+    expect(app.urls).toEqual(['https://a.com/1', 'https://a.com/1?id=2']);
+  });
 });
 
 describe('updateApplication', () => {
@@ -73,7 +92,7 @@ describe('updateApplication', () => {
 
   it('leaves out fields untouched, so URLs added in the meantime survive', async () => {
     const app = await createApplication(t.db, { company: 'Foo', title: 'Bar', urls: ['https://a.com/1'], notes: 'n' });
-    await addUrlToApplication(t.db, app.id, 'https://b.com/2');
+    await t.db.applications.update(app.id, { urls: ['https://a.com/1', 'https://b.com/2'] });
     const next = await updateApplication(t.db, app.id, { status: 'interview' });
     expect(next).toMatchObject({ urls: ['https://a.com/1', 'https://b.com/2'], notes: 'n', status: 'interview' });
   });
@@ -87,23 +106,5 @@ describe('updateApplication', () => {
 
   it('fails for an unknown id', async () => {
     await expect(updateApplication(t.db, 'missing', { status: 'offer' })).rejects.toThrow();
-  });
-});
-
-describe('addUrlToApplication', () => {
-  it.each([
-    ['www and trailing slash', 'https://www.a.com/1/'],
-    ['tracking parameters', 'https://a.com/1?utm_source=x&gclid=y'],
-    ['fragment', 'https://a.com/1#apply'],
-    ['upper case host', 'https://A.COM/1'],
-  ])('does not add the same address again: %s', async (_, url) => {
-    const app = await createApplication(t.db, { company: 'Foo', title: 'Bar', urls: ['https://a.com/1'] });
-    expect((await addUrlToApplication(t.db, app.id, url)).urls).toEqual(['https://a.com/1']);
-  });
-
-  it('adds a different offer address', async () => {
-    const app = await createApplication(t.db, { company: 'Foo', title: 'Bar', urls: ['https://a.com/1'] });
-    const next = await addUrlToApplication(t.db, app.id, 'https://a.com/1?id=2');
-    expect(next.urls).toEqual(['https://a.com/1', 'https://a.com/1?id=2']);
   });
 });
