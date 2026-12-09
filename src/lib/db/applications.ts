@@ -131,10 +131,6 @@ export async function restoreApplications(db: DejaApplyDb, apps: Application[]):
   await db.changed();
 }
 
-export function addUrlToApplication(db: DejaApplyDb, id: string, url: string): Promise<Application> {
-  return modifyApplication(db, id, (app) => ({ ...app, urls: mergeUrls(app.urls, [url]) }));
-}
-
 export async function deleteApplication(db: DejaApplyDb, id: string): Promise<void> {
   await db.applications.delete(id);
   await db.changed();
