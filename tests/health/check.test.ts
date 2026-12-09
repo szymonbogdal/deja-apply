@@ -1,17 +1,8 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
 import { checkListPage } from '@/lib/health/check';
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
+import { fixture, load } from '../fixtures/load';
 
 function loadList(name: string): string {
   load(fixture(`${name}-list.html`));

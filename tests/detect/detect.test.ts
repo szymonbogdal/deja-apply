@@ -1,10 +1,9 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detectList } from '@/lib/detect/detect';
 import type { ListDetection } from '@/lib/detect/types';
 import { cleanText, UI_ATTR } from '@/lib/extract/dom';
+import { fixture, load } from '../fixtures/load';
 
 interface Offer {
   title: string;
@@ -16,14 +15,6 @@ interface Expected {
   page: string;
   offers: Offer[];
 }
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
 
 function detectFixture(name: string) {
   const expected = JSON.parse(fixture(`${name}-list.expected.json`)) as Expected;

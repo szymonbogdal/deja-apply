@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PORTALS, listSelectors, type ListSelectors } from '@/lib/config/portals';
 import { detectList } from '@/lib/detect/detect';
@@ -8,14 +6,7 @@ import { entryFromDetection } from '@/lib/detect/entry';
 import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { findCards, readCard } from '@/lib/extract/cards';
 import { UI_ATTR } from '@/lib/extract/dom';
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
+import { fixture, load } from '../fixtures/load';
 
 const builtIn = (domain: string): ListSelectors => ({
   ...listSelectors(BUILTIN_PORTALS[domain]!)!,

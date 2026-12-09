@@ -1,18 +1,9 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { proposeOfferFields } from '@/lib/detect/offer-fields';
 import { elementText, UI_ATTR } from '@/lib/extract/dom';
 import { extractPageOffer } from '@/lib/extract/offer';
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
+import { fixture, load } from '../fixtures/load';
 
 const textOf = (selector: string | undefined) =>
   selector === undefined

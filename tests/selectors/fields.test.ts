@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { detectList } from '@/lib/detect/detect';
 import { listSelectors, BUILTIN_PORTALS } from '@/lib/config/portals';
@@ -14,14 +12,7 @@ import {
   pageFieldSelector,
   type MarkerSelector,
 } from '@/lib/selectors/fields';
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
+import { fixture, load } from '../fixtures/load';
 
 /** What a site config with this selector reads from each card. */
 const readAll = (cards: Element[], selector: string | null) =>

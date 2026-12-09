@@ -1,6 +1,4 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PORTALS, listSelectors, type ListSelectors } from '@/lib/config/portals';
 import { validatePortalEntry } from '@/lib/config/validate';
@@ -10,20 +8,13 @@ import { findCards, readCard } from '@/lib/extract/cards';
 import { cleanText } from '@/lib/extract/dom';
 import { cleanUrl } from '@/lib/matching/url';
 import { fieldSelector } from '@/lib/selectors/fields';
+import { fixture, load } from '../fixtures/load';
 
 interface Offer {
   title: string;
   company: string;
   url?: string;
 }
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
 
 function entryFor(name: string) {
   const expected = JSON.parse(fixture(`${name}-list.expected.json`)) as { page: string; offers: Offer[] };
