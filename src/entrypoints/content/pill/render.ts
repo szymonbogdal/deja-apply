@@ -19,7 +19,7 @@ a.summary:hover, button.summary:hover { background: var(--surface-2); }
 .actions { display: flex; flex: none; gap: 6px; }
 `;
 
-export interface PillState {
+interface PillState {
   result: MatchResult | null;
   offer: OfferData | null;
   actions: OfferActions | null;

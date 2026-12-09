@@ -3,7 +3,7 @@ import { el, iconButton, logo } from '../elements';
 import { CARD_CSS, dock } from '../own-ui';
 import { t } from '@/platform/i18n';
 
-export interface NoticeActions {
+interface NoticeActions {
   onCheck: () => void;
   onClose: () => void;
 }

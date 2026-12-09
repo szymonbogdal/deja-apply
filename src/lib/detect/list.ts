@@ -5,7 +5,7 @@ import { textElements } from './text';
 import type { Confidence } from './types';
 import { hasJobWord, textTokens } from './vocabulary';
 
-export interface OfferList {
+interface OfferList {
   links: Element[];
   cards: Element[];
   confidence: Confidence;

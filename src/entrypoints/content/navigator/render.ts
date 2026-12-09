@@ -8,7 +8,7 @@ const CSS = `
 .steps { display: flex; flex: none; gap: 2px; }
 `;
 
-export interface ListPillState {
+interface ListPillState {
   undecided: number;
   total: number;
   shortcuts: Record<OfferDirection, string>;

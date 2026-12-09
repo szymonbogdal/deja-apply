@@ -13,7 +13,7 @@ export const HOST_DISPLAY = `display: var(${DISPLAY_VAR}, block) !important;`;
 
 const SLOTS = ['picker', 'notice', 'pending', 'list', 'pill', 'fab'] as const;
 
-export type DockSlot = Exclude<(typeof SLOTS)[number], 'fab'>;
+type DockSlot = Exclude<(typeof SLOTS)[number], 'fab'>;
 
 const CARDS: DockSlot[] = ['notice', 'pending'];
 
