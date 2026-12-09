@@ -1,16 +1,7 @@
 // @vitest-environment happy-dom
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { generatedClasses } from '@/lib/selectors/generated';
-
-function load(html: string) {
-  document.open();
-  document.write(html);
-  document.close();
-}
-
-const fixture = (name: string) => readFileSync(join(__dirname, '..', 'fixtures', name), 'utf8');
+import { fixture, load } from '../fixtures/load';
 
 const classes = (names: string[]) => names.map((name) => `<i class="${name}"></i>`).join('');
 
