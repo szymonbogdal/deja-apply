@@ -73,7 +73,6 @@ export function listPortals(builtin: PortalConfig, local: LocalPortals): PortalR
   });
 }
 
-/** An edit keeps the `basedOn` of an outdated entry, so the warning stays until the user decides. */
 export function setLocalEntry(
   builtin: PortalConfig,
   local: LocalPortals,
@@ -81,7 +80,8 @@ export function setLocalEntry(
   entry: PortalEntry | Disabled,
 ): LocalPortals {
   const base = builtin[domain];
-  const basedOn = local[domain]?.basedOn ?? (base ? entryHash(base) : undefined);
+  const own = local[domain];
+  const basedOn = own ? own.basedOn : base && entryHash(base);
   return { ...local, [domain]: basedOn === undefined ? entry : { ...entry, basedOn } };
 }
 

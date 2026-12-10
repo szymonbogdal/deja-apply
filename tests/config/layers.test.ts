@@ -177,6 +177,15 @@ describe('setLocalEntry and keepLocalEntry', () => {
     expect(outdated(edited, updatedBuiltin, 'pracuj.pl')).toBe(true);
   });
 
+  it.each([
+    ['a custom site that became built-in', { 'pracuj.pl': entry('mine') }],
+    ['a disabled site without basedOn', { 'pracuj.pl': { disabled: true as const } }],
+  ])('keeps the warning when editing %s', (_, local) => {
+    const edited = setLocalEntry(builtin, local, 'pracuj.pl', entry('mine-2'));
+    expect(edited['pracuj.pl']).toEqual(entry('mine-2'));
+    expect(outdated(edited, builtin, 'pracuj.pl')).toBe(true);
+  });
+
   it('does not give custom sites a basedOn', () => {
     expect(setLocalEntry(builtin, {}, 'nofluffjobs.com', entry('nfj'))).toEqual({ 'nofluffjobs.com': entry('nfj') });
     expect(setLocalEntry(builtin, {}, 'it.pracuj.pl', entry('it'))).toEqual({ 'it.pracuj.pl': entry('it') });
