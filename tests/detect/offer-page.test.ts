@@ -7,21 +7,21 @@ function page(heading: string) {
   document.body.innerHTML = heading ? `<main><h1>${heading}</h1></main>` : '<main><p>No heading</p></main>';
 }
 
-const NOFLUFFJOBS: PortalEntry = {
+const NOFLUFFJOBS_BY_HREF: PortalEntry = {
   card: "closest:a[href*='/job/']",
   title: "[data-cy='title position on the job offer listing']",
   company: '.tw-row-start-4 > span:first-of-type',
   link: "a[href*='/job/']",
 };
 
-const BULLDOGJOB: PortalEntry = {
+const BULLDOGJOB_BY_HREF: PortalEntry = {
   card: "closest:a[href*='/jobs/']",
   title: '.break-words',
   company: '.mt-2',
   link: "a[href*='/jobs/']",
 };
 
-const LINKEDIN: PortalEntry = {
+const LINKEDIN_BY_CLASS: PortalEntry = {
   card: 'li[data-occludable-job-id]',
   title: 'strong',
   company: '.artdeco-entity-lockup__subtitle',
@@ -59,19 +59,19 @@ describe('looksLikeOfferPage', () => {
   it.each([
     [
       'nofluffjobs offer',
-      NOFLUFFJOBS,
+      NOFLUFFJOBS_BY_HREF,
       'https://nofluffjobs.com/pl/job/php-software-enginner-regular-senior-spyrosoft-szczecin',
       'PHP Software Enginner (regular, senior)',
     ],
     [
       'nofluffjobs offer with a query',
-      NOFLUFFJOBS,
+      NOFLUFFJOBS_BY_HREF,
       'https://nofluffjobs.com/pl/job/senior-java-developer-acme-warszawa?utm_source=x',
       'Senior Java Developer',
     ],
     [
       'bulldogjob offer',
-      BULLDOGJOB,
+      BULLDOGJOB_BY_HREF,
       'https://bulldogjob.pl/companies/jobs/267459-php-developer-gdansk-teamquest',
       'PHP Developer',
     ],
@@ -83,7 +83,7 @@ describe('looksLikeOfferPage', () => {
     ],
     [
       'Polish diacritics in the heading',
-      NOFLUFFJOBS,
+      NOFLUFFJOBS_BY_HREF,
       'https://nofluffjobs.com/pl/job/młodszy-specjalista-ds-wdrożeń-acme-łódź',
       'Młodszy specjalista ds. wdrożeń',
     ],
@@ -99,27 +99,32 @@ describe('looksLikeOfferPage', () => {
   });
 
   it.each([
-    ['nofluffjobs list of one technology', NOFLUFFJOBS, 'https://nofluffjobs.com/pl/php', 'Praca PHP'],
+    ['nofluffjobs list of one technology', NOFLUFFJOBS_BY_HREF, 'https://nofluffjobs.com/pl/php', 'Praca PHP'],
     [
       'nofluffjobs list whose path spells the heading',
-      NOFLUFFJOBS,
+      NOFLUFFJOBS_BY_HREF,
       'https://nofluffjobs.com/pl/praca-zdalna/php',
       'Praca zdalna PHP',
     ],
     [
       'bulldogjob filtered list that shares the offer link shape',
-      BULLDOGJOB,
+      BULLDOGJOB_BY_HREF,
       'https://bulldogjob.pl/companies/jobs/s/city,Warszawa',
       'Oferty pracy IT Warszawa',
     ],
     [
       'offer link shape, but the heading is somewhere else',
-      NOFLUFFJOBS,
+      NOFLUFFJOBS_BY_HREF,
       'https://nofluffjobs.com/pl/job/abc-123',
       'Senior Java Developer',
     ],
-    ['only one heading word in the URL', NOFLUFFJOBS, 'https://nofluffjobs.com/pl/job/php-acme', 'PHP Engineer'],
-    ['no heading', NOFLUFFJOBS, 'https://nofluffjobs.com/pl/job/senior-java-developer-acme', ''],
+    [
+      'only one heading word in the URL',
+      NOFLUFFJOBS_BY_HREF,
+      'https://nofluffjobs.com/pl/job/php-acme',
+      'PHP Engineer',
+    ],
+    ['no heading', NOFLUFFJOBS_BY_HREF, 'https://nofluffjobs.com/pl/job/senior-java-developer-acme', ''],
     [
       'the link selector does not use the href and no cards show the link shape',
       PRACUJ,
@@ -128,7 +133,7 @@ describe('looksLikeOfferPage', () => {
     ],
     [
       'the heading words appear only in the query',
-      NOFLUFFJOBS,
+      NOFLUFFJOBS_BY_HREF,
       'https://nofluffjobs.com/pl/job/abc-123?q=senior-java-developer',
       'Senior Java Developer',
     ],
@@ -166,7 +171,7 @@ describe('looksLikeOfferPage', () => {
     ],
     [
       'linkedin list beside the open offer',
-      LINKEDIN,
+      LINKEDIN_BY_CLASS,
       'https://www.linkedin.com/jobs/search/?currentJobId=4012345678&keywords=senior%20java%20developer',
       'Senior Java Developer',
       linkedinCards([
@@ -216,6 +221,13 @@ describe('looksLikeOfferPage', () => {
     page('Praca PHP Developer');
     const entry = { card: `closest:${link}`, title: 'h3', company: 'p', link };
     expect(looksLikeOfferPage(document, entry, 'https://jobs.example.com/praca/php-developer')).toBe(false);
+  });
+
+  it('reads the first heading with text, past an empty one that holds a logo', () => {
+    document.body.innerHTML =
+      '<header><h1><img src="/logo.png" alt=""></h1></header><main><h1>Senior Java Developer</h1></main>';
+    const url = 'https://nofluffjobs.com/pl/job/senior-java-developer-acme-warszawa';
+    expect(looksLikeOfferPage(document, NOFLUFFJOBS_BY_HREF, url)).toBe(true);
   });
 
   it('does not throw on a selector the browser rejects', () => {

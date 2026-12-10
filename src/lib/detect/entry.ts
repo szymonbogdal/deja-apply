@@ -1,11 +1,12 @@
 import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
-import { cardsAroundLinks, findCards } from '../extract/cards';
+import { cardsAroundLinks, outermost } from '../extract/cards';
 import { queryAll } from '../extract/dom';
 import { cleanUrl } from '../matching/url';
 import { cardSelector } from '../selectors/cards';
 import { fieldSelector } from '../selectors/fields';
 import { offerLinkSelector } from '../selectors/links';
-import { groupLinks } from './links';
+import { groupLinks, inDocumentOrder } from './links';
+import { MIN_TEXT_SHARE } from './list';
 import { repeatedCards } from './repeats';
 import { textElements } from './text';
 import type { DetectedOffer, ListDetection } from './types';
@@ -18,10 +19,6 @@ const offerLinks = ({ card, url }: DetectedOffer, base: string) =>
     (el) => el.hasAttribute('href') && cleanUrl(el.getAttribute('href')!, base) === url,
   );
 
-/**
- * Turns a detected list into a site config. The fields are generalized over the cards the config itself finds,
- * which may differ from the detected ones.
- */
 export function entryFromDetection({ offers }: ListDetection, base: string): ProposedEntry | null {
   const doc = offers[0]?.card.ownerDocument;
   const link = offerLinkSelector(
@@ -60,11 +57,8 @@ interface AroundTitles {
 const holdsTitles = (cards: Element[], titles: Element[]) =>
   titles.every((title) => cards.some((card) => card.contains(title)));
 
-const inDocumentOrder = (elements: Element[]) =>
-  [...elements].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-
 export function listAroundTitles(titles: Element[], base: string): AroundTitles | null {
-  return listAroundLinks(titles, base) ?? listByRepeats(titles, base);
+  return listAroundLinks(titles, base) ?? listByRepeats(titles);
 }
 
 /**
@@ -87,7 +81,7 @@ function listAroundLinks(titles: Element[], base: string): AroundTitles | null {
   const around = cardsAroundLinks(links, doc.body, base);
   const pickedCards = around.filter((card) => titles.some((title) => card.contains(title)));
   const least = Math.min(...pickedCards.map((card) => textElements(card).length));
-  const listed = around.filter((card) => textElements(card).length * 2 >= least);
+  const listed = around.filter((card) => textElements(card).length >= MIN_TEXT_SHARE * least);
   const link = offerLinkSelector(
     listed,
     links.filter((l) => listed.some((card) => card.contains(l))),
@@ -98,10 +92,10 @@ function listAroundLinks(titles: Element[], base: string): AroundTitles | null {
   return holdsTitles(cards, titles) ? { card: `${CLOSEST_PREFIX}${link}`, link, cards } : null;
 }
 
-function listByRepeats(titles: Element[], base: string): AroundTitles | null {
+function listByRepeats(titles: Element[]): AroundTitles | null {
   const repeats = [...new Map(titles.flatMap(repeatedCards).map((repeat) => [repeat.card, repeat])).values()];
   const card = cardSelector(repeats);
   if (!card) return null;
-  const cards = findCards(titles[0]!.ownerDocument, { card, title: '', company: '' }, base);
+  const cards = outermost(queryAll(titles[0]!.ownerDocument, card));
   return holdsTitles(cards, titles) ? { card, cards } : null;
 }

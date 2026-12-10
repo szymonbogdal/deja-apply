@@ -1,41 +1,18 @@
-import { CLOSEST_PREFIX, listSelectors, type ListSelectors, type PortalEntry } from '../config/portals';
+import { closestLink, listSelectors, type ListSelectors, type PortalEntry } from '../config/portals';
 import { findCards, readCard } from '../extract/cards';
 import { elementText, queryAll } from '../extract/dom';
-import { textTokens } from './vocabulary';
-
-const COMBINATORS = new Set([' ', '>', '+', '~']);
-
-/** Splits on top-level commas and keeps what follows the last combinator: the part that matches the link itself. */
-function linkCompounds(selector: string): string[] {
-  const compounds: string[] = [];
-  let quote = '';
-  let depth = 0;
-  let start = 0;
-  let last = '';
-  for (let i = 0; i <= selector.length; i++) {
-    const char = selector[i] ?? ',';
-    if (quote) {
-      if (char === quote) quote = '';
-    } else if (char === "'" || char === '"') quote = char;
-    else if (char === '[' || char === '(') depth++;
-    else if (char === ']' || char === ')') depth--;
-    else if (depth === 0 && (COMBINATORS.has(char) || char === ',')) {
-      last = selector.slice(start, i).trim() || last;
-      start = i + 1;
-      if (char !== ',') continue;
-      compounds.push(last);
-      last = '';
-    }
-  }
-  return compounds.filter(Boolean);
-}
+import { lastCompound, selectorList } from '../selectors/list';
+import { SPELLED_WORDS } from './list';
+import { pathWords, textTokens } from './vocabulary';
 
 /** "a[href]" or "a:not([href*='apply'])" match any URL: only a test of what the href holds tells offer links apart. */
 const testsHref = (compound: string) => /\[href\s*[~|^$*]?=/.test(compound.replace(/:not\([^)]*\)/g, ''));
 
 function matchesLinkSelector(doc: Document, list: ListSelectors, url: URL): boolean {
-  const card = list.card.startsWith(CLOSEST_PREFIX) ? list.card.slice(CLOSEST_PREFIX.length) : '';
-  const compounds = [list.link ?? '', card].flatMap(linkCompounds).filter(testsHref);
+  const compounds = [list.link ?? '', closestLink(list.card) ?? '']
+    .flatMap(selectorList)
+    .map(lastCompound)
+    .filter(testsHref);
   const link = doc.createElement('a');
   return [url.href, url.pathname + url.search].some((href) => {
     link.setAttribute('href', href);
@@ -63,6 +40,7 @@ function matchesCardLinks(doc: Document, list: ListSelectors, url: URL): boolean
     .filter((link) => link.host === url.host)
     .map(pathTokens)
     .filter((tokens) => tokens.length === page.length);
+  // A shape shared by fewer than half of the card links is no pattern of offer links.
   if (alike.length < 2 || alike.length * 2 < links.length) return false;
   const fixed = page.map((_, i) => alike.every((tokens) => tokens[i] === alike[0]![i]));
   return fixed.some(Boolean) && page.every((token, i) => !fixed[i] || token === alike[0]![i]);
@@ -73,15 +51,12 @@ function matchesOfferLink(doc: Document, entry: PortalEntry, url: URL): boolean 
   return !list || matchesLinkSelector(doc, list, url) || matchesCardLinks(doc, list, url);
 }
 
+export const pageHeading = (doc: Document) =>
+  queryAll(doc.body, 'h1').find((el) => elementText(el) && el.checkVisibility()) ?? null;
+
 function spellsHeading(doc: Document, url: URL): boolean {
-  const heading = new Set(textTokens(elementText(queryAll(doc, 'h1').find((el) => el.checkVisibility()))));
-  let path: string[];
-  try {
-    path = textTokens(decodeURIComponent(url.pathname));
-  } catch {
-    return false;
-  }
-  return new Set(path.filter((word) => heading.has(word))).size >= 2;
+  const heading = new Set(textTokens(elementText(pageHeading(doc))));
+  return new Set(pathWords(url).filter((word) => heading.has(word))).size >= SPELLED_WORDS;
 }
 
 /**

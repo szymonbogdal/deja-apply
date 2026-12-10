@@ -1,5 +1,5 @@
 import { elementLabel, queryAll } from '../extract/dom';
-import { pageButtonSelector } from '../selectors/fields';
+import { pageButtonSelector } from '../selectors/page';
 import { isApplyLabel } from './vocabulary';
 
 const CLICKABLE = 'a[href], button, [role="button"], input[type="submit"], input[type="button"]';

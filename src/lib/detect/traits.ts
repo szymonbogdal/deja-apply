@@ -1,7 +1,7 @@
 import { cleanText } from '../extract/dom';
 import { fold, hasGenderMarker, hasLegalForm, normalizeCompany } from '../matching/normalize';
 import { cleanUrl } from '../matching/url';
-import { hasJobWord, looksLikePlace, looksNumeric, textTokens } from './vocabulary';
+import { hasJobWord, looksLikePlace, looksNumeric, pathWords, textTokens } from './vocabulary';
 
 export interface CardContext {
   card: Element;
@@ -42,23 +42,11 @@ export interface ListPage {
   known: Set<string>;
 }
 
-interface CardInfo {
-  card: Element;
-  url: string | undefined;
+interface CardInfo extends CardContext {
   base: string;
   slug: Set<string>;
   labels: string[];
   logos: string[];
-}
-
-function slugWords(url: string | undefined): Set<string> {
-  if (!url) return new Set();
-  const { pathname } = new URL(url);
-  try {
-    return new Set(textTokens(decodeURIComponent(pathname)));
-  } catch {
-    return new Set(textTokens(pathname));
-  }
 }
 
 function describeCard({ card, url }: CardContext, base: string): CardInfo {
@@ -68,7 +56,14 @@ function describeCard({ card, url }: CardContext, base: string): CardInfo {
     attr(el, 'aria-label'),
   ]);
   const logos = [...card.querySelectorAll('img[alt]')].map((img) => attr(img, 'alt'));
-  return { card, url, base, slug: slugWords(url), labels: labels.filter(Boolean), logos: logos.filter(Boolean) };
+  return {
+    card,
+    url,
+    base,
+    slug: new Set(url ? pathWords(new URL(url)) : []),
+    labels: labels.filter(Boolean),
+    logos: logos.filter(Boolean),
+  };
 }
 
 const hintWords = (text: string) => text.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase();
@@ -81,12 +76,16 @@ const hintText = (nodes: Element[]) =>
       .join(' '),
   );
 
+const MAX_LABEL = 40;
+/** Longer texts are descriptions and requirements, not a title or a company. */
+const LONG_TEXT = 120;
+
 /** The text just before the element when it reads like a label: "Employer:", "Pracodawca:". */
 function labelOf(el: Element): string {
   let node = el.previousSibling;
   while (node && node.nodeType === Node.TEXT_NODE && !node.textContent!.trim()) node = node.previousSibling;
   const text = cleanText(node?.textContent);
-  return text.length <= 40 && text.endsWith(':') ? text : '';
+  return text.length <= MAX_LABEL && text.endsWith(':') ? text : '';
 }
 
 const hasHint = (text: string) => [TITLE_HINT, COMPANY_HINT, PLACE_HINT].some((hint) => hint.test(text));
@@ -166,7 +165,7 @@ function traitsOf(el: Element, info: CardInfo, known: Set<string>): Traits {
     slug: slugShare(text, info.slug),
     place: +(looksLikePlace(text) || PLACE_HINT.test(hints)),
     numeric: +looksNumeric(text),
-    long: +(text.length > 120),
+    long: +(text.length > LONG_TEXT),
   };
 }
 

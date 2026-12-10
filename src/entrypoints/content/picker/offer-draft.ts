@@ -4,7 +4,7 @@ import { proposeOfferFields } from '@/lib/detect/offer-fields';
 import { elementText, ownText, queryAll } from '@/lib/extract/dom';
 import { extractPageOffer, pageField } from '@/lib/extract/offer';
 import type { OfferData } from '@/lib/matching/types';
-import { ownTextSelector, pageButtonSelector, pageFieldSelector } from '@/lib/selectors/fields';
+import { ownTextSelector, pageButtonSelector, pageFieldSelector } from '@/lib/selectors/page';
 import { selectorList } from '@/lib/selectors/list';
 import { t } from '@/platform/i18n';
 

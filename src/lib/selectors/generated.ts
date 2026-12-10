@@ -6,6 +6,9 @@ const CAMEL_CASE = /^([a-z]+|[A-Z][a-z]{2,})([A-Z][a-z]{2,})*$/;
 /** A class with no separators, as hashing libraries write them: "a4pzt2q", "luaczaj". */
 const BARE = /^[a-z][a-z\d]{5,8}$/;
 const FAMILY = /^(.+)-([a-z\d]{5,8})$/;
+/** Enough bare classes to judge the page by, most of them hashes. */
+const BARE_SAMPLE = 5;
+const BARE_HASHED_SHARE = 0.6;
 
 /** Mixes digits into letters ("1sw7q4x", "fYh8y", "mips010") or case in no camel-case way ("PKliU", "BBEAHC"). */
 function looksHashed(part: string): boolean {
@@ -35,10 +38,11 @@ export function generatedClasses(root: ParentNode): (name: string) => boolean {
     const [, prefix, suffix] = FAMILY.exec(name) ?? [];
     if (prefix && looksHashed(suffix!)) hashedFamilies.set(prefix, (hashedFamilies.get(prefix) ?? 0) + 1);
   }
-  const bareHashed = bare.length >= 5 && bare.filter(isHashed).length >= bare.length * 0.6;
+  const bareHashed = bare.length >= BARE_SAMPLE && bare.filter(isHashed).length >= bare.length * BARE_HASHED_SHARE;
   return (name) => {
     if (isHashed(name)) return true;
     const prefix = FAMILY.exec(name)?.[1];
+    // One hash under a prefix ("btn-1a2b3c4") does not make the other classes of that prefix ("btn-primary") hashes.
     if (prefix && (hashedFamilies.get(prefix) ?? 0) >= 2) return true;
     return bareHashed && BARE.test(name);
   };
