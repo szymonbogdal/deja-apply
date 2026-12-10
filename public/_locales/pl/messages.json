@@ -67,6 +67,8 @@
   "navigatorNext": { "message": "Następna oferta bez decyzji" },
   "navigatorPrevious": { "message": "Poprzednia oferta bez decyzji" },
   "navigatorOpenHint": { "message": "Enter otwiera ofertę, Cmd/Ctrl+Enter w nowej karcie" },
+  "navigatorNotInterestedHint": { "message": "$1 oznacza ofertę jako „nie interesuje mnie”" },
+  "navigatorMarkedNotInterested": { "message": "Oznaczono jako „nie interesuje mnie”" },
   "withShortcut": { "message": "$1 ($2)" },
   "navigatorNewOffers_one": { "message": "$1 nowa oferta" },
   "navigatorNewOffers_few": { "message": "$1 nowe oferty" },
@@ -563,5 +565,6 @@
   "enableAllSites": { "message": "Włącz na wszystkich stronach" },
   "sendsNothing": { "message": "DejaApply niczego nigdzie nie wysyła: twoje aplikacje zostają w tej przeglądarce." },
   "nextOfferCommand": { "message": "Przejdź do następnej oferty bez decyzji" },
-  "previousOfferCommand": { "message": "Przejdź do poprzedniej oferty bez decyzji" }
+  "previousOfferCommand": { "message": "Przejdź do poprzedniej oferty bez decyzji" },
+  "notInterestedOfferCommand": { "message": "Oznacz bieżącą ofertę jako „nie interesuje mnie”" }
 }

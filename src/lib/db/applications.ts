@@ -100,14 +100,15 @@ export function updateApplication(db: DejaApplyDb, id: string, patch: Partial<Ap
   });
 }
 
-export async function setStatus(db: DejaApplyDb, ids: string[], status: Status): Promise<void> {
+export async function setStatus(db: DejaApplyDb, ids: string[], status: Status): Promise<Application[]> {
   const updatedAt = new Date().toISOString();
-  await db.transaction('rw', db.applications, async () => {
-    const apps = await db.applications.bulkGet(ids);
-    const changed = apps.filter((app) => app && app.status !== status) as Application[];
-    await db.applications.bulkPut(changed.map((app) => ({ ...app, status, updatedAt })));
+  const before = await db.transaction('rw', db.applications, async () => {
+    const apps = (await db.applications.bulkGet(ids)).filter((app) => app && app.status !== status) as Application[];
+    await db.applications.bulkPut(apps.map((app) => ({ ...app, status, updatedAt })));
+    return apps;
   });
   await db.changed();
+  return before;
 }
 
 export function applyAgain(

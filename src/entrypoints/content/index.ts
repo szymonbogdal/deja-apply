@@ -47,7 +47,7 @@ export default defineContentScript({
       handleTabRequests({
         openPicker: async ({ mode }) => openPicker(mode),
         pageHints: async () => ({ marker: proposal() !== null, offerSetup: pill?.setupNeeded ?? null }),
-        navigateOffers: async ({ direction }) => listNavigator?.step(direction),
+        offerCommand: async ({ command }) => listNavigator?.run(command),
         ping: async () => undefined,
       }),
     );

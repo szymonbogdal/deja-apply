@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createApplication, listApplications, updateApplication } from '@/lib/db/applications';
+import {
+  createApplication,
+  listApplications,
+  restoreApplications,
+  setStatus,
+  updateApplication,
+} from '@/lib/db/applications';
 import { useTestDb } from './test-db';
 
 const t = useTestDb();
@@ -106,5 +112,35 @@ describe('updateApplication', () => {
 
   it('fails for an unknown id', async () => {
     await expect(updateApplication(t.db, 'missing', { status: 'offer' })).rejects.toThrow();
+  });
+});
+
+describe('setStatus', () => {
+  it('returns the changed records as they were, so restoring them undoes the change exactly', async () => {
+    const applied = await createApplication(t.db, { company: 'Allegro', title: 'Senior Frontend Developer' });
+    const interview = await createApplication(t.db, {
+      company: 'Comarch',
+      title: 'Java Developer',
+      status: 'interview',
+    });
+    const before = await listApplications(t.db);
+    const changed = await setStatus(t.db, [applied.id, interview.id], 'not-interested');
+    expect(changed).toEqual([applied, interview]);
+    await restoreApplications(t.db, changed);
+    expect(await listApplications(t.db)).toEqual(before);
+  });
+
+  it.each([
+    ['a record that already has the status', 'not-interested' as const],
+    ['an unknown id', null],
+  ])('leaves out %s, so an undo cannot overwrite it', async (_, status) => {
+    const app = await createApplication(t.db, {
+      company: 'Brainly',
+      title: 'QA Engineer',
+      status: status ?? 'applied',
+    });
+    const changed = await setStatus(t.db, [status ? app.id : 'missing'], 'not-interested');
+    expect(changed).toEqual([]);
+    expect(await t.db.applications.get(app.id)).toEqual(app);
   });
 });

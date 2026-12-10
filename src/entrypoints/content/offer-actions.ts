@@ -1,17 +1,21 @@
 import { matchDetails, noReplyHint } from '@/components/match-text';
-import type { MatchResult, Status } from '@/lib/matching/types';
+import type { Application, MatchResult, OfferData, Status } from '@/lib/matching/types';
 import { t } from '@/platform/i18n';
 import { sendToBackground } from '@/platform/messages';
 import { actionButton } from './elements';
 
 export interface OfferActions {
-  save: (status: Extract<Status, 'applied' | 'not-interested'>) => Promise<void>;
+  offer: OfferData;
+  save: (status: Extract<Status, 'applied' | 'not-interested'>) => Promise<string>;
   applyAgain: (id: string) => Promise<void>;
-  setStatus: (id: string, status: Status) => Promise<void>;
+  setStatus: (id: string, status: Status) => Promise<Application[]>;
 }
 
-export function offerActions(offer: { company: string; title: string; url?: string }): OfferActions {
+export type Undo = () => Promise<void>;
+
+export function offerActions(offer: OfferData): OfferActions {
   return {
+    offer,
     save: async (status) => sendToBackground({ type: 'saveOffer', offer, status }),
     applyAgain: async (id) => sendToBackground({ type: 'applyAgain', id, url: offer.url }),
     setStatus: async (id, status) => sendToBackground({ type: 'setStatus', id, status }),
@@ -34,12 +38,31 @@ export function matchTitle(result: MatchResult, noReply: number | null): { title
   };
 }
 
+export function notInterested(
+  result: MatchResult | null,
+  noReply: number | null,
+  actions: OfferActions,
+): () => Promise<Undo> {
+  if (result && noReply !== null) {
+    const { id } = result.best;
+    return async () => {
+      const before = await actions.setStatus(id, 'not-interested');
+      return () => sendToBackground({ type: 'restoreApplications', apps: before });
+    };
+  }
+  return async () => {
+    const id = await actions.save('not-interested');
+    return () => sendToBackground({ type: 'deleteApplication', id });
+  };
+}
+
 export function actionButtons(
   result: MatchResult | null,
   noReply: number | null,
   actions: OfferActions,
 ): HTMLButtonElement[] {
   if (isSettled(result, noReply)) return [];
+  const markNotInterested = async () => void (await notInterested(result, noReply, actions)());
   if (result && noReply !== null) {
     const { id } = result.best;
     return [
@@ -53,7 +76,7 @@ export function actionButtons(
         label: t('statusNotInterested'),
         className: 'btn sm',
         title: t('actionNotInterestedEarlierHint'),
-        run: () => actions.setStatus(id, 'not-interested'),
+        run: markNotInterested,
       }),
     ];
   }
@@ -62,13 +85,13 @@ export function actionButtons(
       label: t('actionApplied'),
       className: 'btn sm primary',
       title: t('actionAppliedHint'),
-      run: () => actions.save('applied'),
+      run: async () => void (await actions.save('applied')),
     }),
     actionButton({
       label: t('statusNotInterested'),
       className: 'btn sm',
       title: t('actionNotInterestedHint'),
-      run: () => actions.save('not-interested'),
+      run: markNotInterested,
     }),
   ];
 }
