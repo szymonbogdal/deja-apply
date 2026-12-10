@@ -2,9 +2,17 @@ import baseCss from '@/assets/style.css?inline';
 import { matchHeadline } from '@/components/match-text';
 import { UI_ATTR } from '@/lib/extract/dom';
 import { MATCH_SYMBOLS } from '@/lib/matching/describe';
-import type { MatchResult } from '@/lib/matching/types';
+import type { MatchResult, OfferData } from '@/lib/matching/types';
 import { el } from '../elements';
-import { actionButtons, isSettled, matchTitle, openApplication, type OfferActions } from '../offer-actions';
+import {
+  actionButtons,
+  isSettled,
+  matchTitle,
+  notInterested,
+  openApplication,
+  type OfferActions,
+  type Undo,
+} from '../offer-actions';
 import { HOST_DISPLAY } from '../own-ui';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.
@@ -100,7 +108,21 @@ export function isRendered(card: Element, signature: string): boolean {
   return !ui || !!ui.shadowRoot;
 }
 
+interface Dismissal {
+  offer: OfferData;
+  run: () => Promise<Undo>;
+}
+
+const dismissals = new WeakMap<Element, Dismissal>();
+
+export function takeDismissal(card: Element): Dismissal | null {
+  const dismissal = dismissals.get(card) ?? null;
+  dismissals.delete(card);
+  return dismissal;
+}
+
 export function clearMark(card: Element): void {
+  dismissals.delete(card);
   const ui = ownUi(card);
   const ribbonNode = ui?.shadowRoot?.querySelector('.ribbon');
   if (ribbonNode) ribbonWidths.unobserve(ribbonNode);
@@ -153,6 +175,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
     ribbonWidths.observe(mark.node);
   }
   if (isSettled(result, noReply)) card.setAttribute(DIM_ATTR, '');
+  else dismissals.set(card, { offer: actions.offer, run: notInterested(result, noReply, actions) });
   const buttons = actionButtons(result, noReply, actions);
   if (buttons.length) ui.append(el('div', 'actions', ...buttons));
 

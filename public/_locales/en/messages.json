@@ -57,6 +57,11 @@
   "navigatorNext": { "message": "Next offer without a decision" },
   "navigatorPrevious": { "message": "Previous offer without a decision" },
   "navigatorOpenHint": { "message": "Enter opens the offer, Cmd/Ctrl+Enter in a new tab" },
+  "navigatorNotInterestedHint": {
+    "message": "$1 marks the offer as not interested",
+    "description": "$1: keyboard shortcut."
+  },
+  "navigatorMarkedNotInterested": { "message": "Marked as not interested" },
   "withShortcut": { "message": "$1 ($2)", "description": "$1: action, $2: keyboard shortcut." },
   "navigatorNewOffers_one": { "message": "$1 new offer" },
   "navigatorNewOffers_other": { "message": "$1 new offers" },
@@ -531,5 +536,6 @@
   "enableAllSites": { "message": "Enable on all sites" },
   "sendsNothing": { "message": "DejaApply sends nothing anywhere: your applications stay in this browser." },
   "nextOfferCommand": { "message": "Go to the next offer without a decision" },
-  "previousOfferCommand": { "message": "Go to the previous offer without a decision" }
+  "previousOfferCommand": { "message": "Go to the previous offer without a decision" },
+  "notInterestedOfferCommand": { "message": "Mark the current offer as not interested" }
 }

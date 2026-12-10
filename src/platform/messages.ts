@@ -1,6 +1,6 @@
 import { browser, type Browser } from 'wxt/browser';
 import type { MarkedOffer } from '@/lib/db/markers';
-import type { MatchResult, OfferData, Status } from '@/lib/matching/types';
+import type { Application, MatchResult, OfferData, Status } from '@/lib/matching/types';
 import type { PendingApplication, PendingDecision } from '@/lib/pending/pending';
 
 type BackgroundRequest =
@@ -9,6 +9,8 @@ type BackgroundRequest =
   | { type: 'saveOffer'; offer: OfferData; status: Status }
   | { type: 'applyAgain'; id: string; url?: string }
   | { type: 'setStatus'; id: string; status: Status }
+  | { type: 'deleteApplication'; id: string }
+  | { type: 'restoreApplications'; apps: Application[] }
   | { type: 'openApplication'; id: string }
   | { type: 'showHints'; hints: PageHint[] }
   | { type: 'listCompanies' }
@@ -22,9 +24,11 @@ type BackgroundRequest =
 interface BackgroundResponses {
   matchOffers: (MatchResult | null)[];
   importMarkers: { created: number; updated: number };
-  saveOffer: void;
+  saveOffer: string;
   applyAgain: void;
-  setStatus: void;
+  setStatus: Application[];
+  deleteApplication: void;
+  restoreApplications: void;
   openApplication: void;
   showHints: void;
   listCompanies: string[];
@@ -33,7 +37,7 @@ interface BackgroundResponses {
   pendingsForTab: PendingApplication[];
   listPendings: PendingApplication[];
   decidePending: void;
-  offerShortcuts: Record<OfferDirection, string>;
+  offerShortcuts: Record<OfferCommand, string>;
 }
 
 export type OfferSetup = 'unread' | 'apply';
@@ -44,16 +48,18 @@ export type PickerMode = 'list' | 'offer' | 'marker';
 
 export type OfferDirection = 'next' | 'previous';
 
+export type OfferCommand = OfferDirection | 'not-interested';
+
 type TabRequest =
   | { type: 'openPicker'; mode: PickerMode }
   | { type: 'pageHints' }
-  | { type: 'navigateOffers'; direction: OfferDirection }
+  | { type: 'offerCommand'; command: OfferCommand }
   | { type: 'ping' };
 
 interface TabResponses {
   openPicker: void;
   pageHints: { marker: boolean; offerSetup: OfferSetup | null };
-  navigateOffers: void;
+  offerCommand: void;
   ping: void;
 }
 

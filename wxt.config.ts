@@ -22,6 +22,10 @@ export default defineConfig({
         suggested_key: { default: 'Alt+Shift+K' },
         description: '__MSG_previousOfferCommand__',
       },
+      'not-interested-offer': {
+        suggested_key: { default: 'Alt+Shift+X' },
+        description: '__MSG_notInterestedOfferCommand__',
+      },
     },
   }),
 });

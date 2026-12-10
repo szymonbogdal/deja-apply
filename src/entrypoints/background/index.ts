@@ -2,12 +2,19 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
-import { applyAgain, createApplication, listApplications, setStatus } from '@/lib/db/applications';
+import {
+  applyAgain,
+  createApplication,
+  deleteApplication,
+  listApplications,
+  restoreApplications,
+  setStatus,
+} from '@/lib/db/applications';
 import { importPortalMarkers } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { injectContentScript, registerContentScript } from '@/platform/content-scripts';
-import { handleBackgroundRequests, sendToTab, type OfferDirection } from '@/platform/messages';
+import { handleBackgroundRequests, sendToTab, type OfferCommand } from '@/platform/messages';
 import { hasAllSitesAccess, hasHostAccess, watchHostAccess } from '@/platform/permissions';
 import { shareSessionWithContentScripts } from '@/platform/session';
 import { bumpDataVersion, loadLocalPortals, watchStorage } from '@/platform/storage';
@@ -28,13 +35,17 @@ function syncContentScript(): void {
     .catch((error: unknown) => console.warn('[DejaApply]', error));
 }
 
-const OFFER_COMMANDS: Record<string, OfferDirection> = { 'next-offer': 'next', 'previous-offer': 'previous' };
+const OFFER_COMMANDS: Record<string, OfferCommand> = {
+  'next-offer': 'next',
+  'previous-offer': 'previous',
+  'not-interested-offer': 'not-interested',
+};
 
-async function offerShortcuts(): Promise<Record<OfferDirection, string>> {
-  const shortcuts = { next: '', previous: '' };
+async function offerShortcuts(): Promise<Record<OfferCommand, string>> {
+  const shortcuts = { next: '', previous: '', 'not-interested': '' };
   for (const { name, shortcut } of await browser.commands.getAll()) {
-    const direction = name && OFFER_COMMANDS[name];
-    if (direction) shortcuts[direction] = shortcut ?? '';
+    const command = name && OFFER_COMMANDS[name];
+    if (command) shortcuts[command] = shortcut ?? '';
   }
   return shortcuts;
 }
@@ -60,18 +71,21 @@ export default defineBackground(() => {
     matchOffers: async ({ offers }) => matchOffers(db, offers),
     importMarkers: async ({ offers }) => importPortalMarkers(db, offers),
     saveOffer: async ({ offer, status }) => {
-      await createApplication(db, {
+      const app = await createApplication(db, {
         company: offer.company,
         title: offer.title,
         status,
         urls: offer.url ? [offer.url] : [],
       });
       await pendings.forgetOffer(offer);
+      return app.id;
     },
     applyAgain: async ({ id, url }) => {
       await applyAgain(db, id, url);
     },
     setStatus: async ({ id, status }) => setStatus(db, [id], status),
+    deleteApplication: async ({ id }) => deleteApplication(db, id),
+    restoreApplications: async ({ apps }) => restoreApplications(db, apps),
     openApplication: async ({ id }) => {
       await browser.tabs.create({ url: settingsUrl(`applications/${encodeURIComponent(id)}`) });
     },
@@ -95,9 +109,9 @@ export default defineBackground(() => {
   });
 
   browser.commands.onCommand.addListener((command, tab) => {
-    const direction = OFFER_COMMANDS[command];
-    if (direction && tab?.id !== undefined)
-      void sendToTab(tab.id, { type: 'navigateOffers', direction }).catch(() => undefined);
+    const offerCommand = OFFER_COMMANDS[command];
+    if (offerCommand && tab?.id !== undefined)
+      void sendToTab(tab.id, { type: 'offerCommand', command: offerCommand }).catch(() => undefined);
   });
 
   browser.tabs.onCreated.addListener((tab) => {
