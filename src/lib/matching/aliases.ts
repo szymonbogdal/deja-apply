@@ -35,10 +35,6 @@ export class CompanyResolver {
     return current;
   }
 
-  same(a: string, b: string): boolean {
-    return this.root(a) === this.root(b);
-  }
-
   /**
    * Joins two companies by pointing the root of `a` at the root of `b`. A root has no record of its own,
    * so no existing link is overwritten. Exception is the root of a cycle, where overwriting breaks
