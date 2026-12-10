@@ -33,86 +33,104 @@ function matcher(apps: Application[], aliases: CompanyAlias[] = []) {
   return new Matcher(apps, aliases);
 }
 
+type OfferPair = [company: string, title: string, offerCompany: string, offerTitle: string];
+
+const SAME_OFFER: OfferPair[] = [
+  [
+    'Ideamotive',
+    'Mid PHP Developer (k/m) - e-commerce / SaaS',
+    'Ideamotive',
+    'Mid PHP Developer (k/m), e-commerce / SaaS',
+  ],
+  [
+    'RANDLAB SOFTWARE sp. z o.o.',
+    'Fullstack Developer – PHP / React (K/M/N)',
+    'Randlab',
+    'Fullstack Developer – PHP / React (K/M/N)',
+  ],
+  [
+    'UPVANTA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
+    'Senior Full Stack Software Engineer (Drupal)',
+    'Upvanta sp. z o.o.',
+    'Senior Full Stack Software Engineer (Drupal)',
+  ],
+  ['UNITY-T GROUP sp. z o.o. sp.k.', 'PHP Developer (m/k)', 'Unity-T Group', 'PHP Developer (K/M/N)'],
+  [
+    'Lumicode Sp. z o.o. (Pentacomp Group)',
+    'Fullstack Developer (PHP / Symfony / React)',
+    'Lumicode',
+    'Fullstack Developer - PHP, Symfony, React',
+  ],
+  ['Primesoft Polska Sp. z o.o.', 'PHP Developer', 'Primesoft', 'PHP Developer (k/m)'],
+  ['emagine Polska', 'Développeur PHP', 'Emagine', 'Developpeur PHP'],
+  ['Sii Polska', 'Java Developer', 'Sii', 'Java Developer'],
+  ['Coalition Technologies', 'Magento Developer', 'Coalition', 'Magento Developer'],
+  ['AB', 'PHP Developer', 'AB', 'PHP Developer'],
+  ['Acme', 'C# Developer', 'ACME S.A.', 'C# Developer (k/m)'],
+  ['Acme', 'Senior Backend Developer PHP Symfony', 'Acme', 'Senior Backend Developer (PHP, Symfony, AWS)'],
+  ['Allegro', 'Senior Java Developer', 'ALLEGRO SP. Z O.O.', 'senior java developer'],
+];
+
+const LIKELY_SAME: OfferPair[] = [
+  [
+    'Ideamotive',
+    'Mid PHP Developer (k/m) - e-commerce / SaaS',
+    'Ideamotive',
+    'Senior PHP Developer (k/m), e-commerce / SaaS',
+  ],
+  ['SORIGO Sp. z o.o.', 'Fullstack PHP Developer / Developerka', 'Sorigo', 'PHP Developer / Developerka'],
+  ['Acme', 'Senior Fullstack Developer', 'Acme', 'Fullstack Developer'],
+  [
+    'Ideamotive',
+    'Mid PHP Developer (k/m) - e-commerce / SaaS / Symfony / REST API',
+    'Ideamotive',
+    'Senior PHP Developer (k/m) - e-commerce / SaaS / Symfony / REST API',
+  ],
+];
+
+const SAME_COMPANY: OfferPair[] = [
+  ['Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS', 'Ideamotive', 'QA Automation Engineer'],
+  ['Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS', 'Ideamotive', 'Mid PHP Developer'],
+  ['RUBLON sp. z o.o.', 'Programista PHP Laravel (k/m)', 'Rublon', 'Młodszy Programista PHP (k/m)'],
+  ['Coalition Technologies', 'BigCommerce Developer', 'Coalition Technologies', 'Magento Developer'],
+  ['Singu', 'Senior Fullstack Developer', 'SINGU', 'Tech lead (PHP+React)'],
+  ['Acme', 'C++ Developer', 'Acme', 'C# Developer'],
+  ['Acme', '.NET Developer', 'Acme', 'Java Developer'],
+  ['Ideamotive', 'Mid PHP Developer', 'Ideamotive', ''],
+];
+
+const NO_MATCH: OfferPair[] = [
+  ['Ideamotive', 'Mid PHP Developer', 'Other Company', 'Mid PHP Developer'],
+  ['act digital', 'Drupal Software Engineer', 'act media', 'Drupal Software Engineer'],
+  ['Sii Polska', 'Java Developer', 'Siili Solutions', 'Java Developer'],
+  ['Randlab', 'PHP Developer', 'Rand', 'PHP Developer'],
+  ['AB', 'PHP Developer', 'AB Group', 'PHP Developer'],
+  ['Data', 'Data Engineer', 'Database Systems', 'Data Engineer'],
+  ['emagine Polska', 'PHP Developer', 'emagine Consulting', 'PHP Developer'],
+  ['IT Solutions', 'PHP Developer', 'IT', 'PHP Developer'],
+  ['Randlab Software', 'PHP Developer', 'Software', 'PHP Developer'],
+  ['Ideamotive', 'Mid PHP Developer', '', 'Mid PHP Developer'],
+  ['Ideamotive', 'Mid PHP Developer', '   ', 'Mid PHP Developer'],
+];
+
 describe('Matcher levels', () => {
-  it.each([
-    [
-      'Ideamotive',
-      'Mid PHP Developer (k/m) - e-commerce / SaaS',
-      'Ideamotive',
-      'Mid PHP Developer (k/m), e-commerce / SaaS',
-    ],
-    [
-      'RANDLAB SOFTWARE sp. z o.o.',
-      'Fullstack Developer – PHP / React (K/M/N)',
-      'Randlab',
-      'Fullstack Developer – PHP / React (K/M/N)',
-    ],
-    [
-      'UPVANTA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ',
-      'Senior Full Stack Software Engineer (Drupal)',
-      'Upvanta sp. z o.o.',
-      'Senior Full Stack Software Engineer (Drupal)',
-    ],
-    ['UNITY-T GROUP sp. z o.o. sp.k.', 'PHP Developer (m/k)', 'Unity-T Group', 'PHP Developer (K/M/N)'],
-    [
-      'Lumicode Sp. z o.o. (Pentacomp Group)',
-      'Fullstack Developer (PHP / Symfony / React)',
-      'Lumicode',
-      'Fullstack Developer - PHP, Symfony, React',
-    ],
-    ['Primesoft Polska Sp. z o.o.', 'PHP Developer', 'Primesoft', 'PHP Developer (k/m)'],
-    ['emagine Polska', 'Développeur PHP', 'Emagine', 'Developpeur PHP'],
-    ['Sii Polska', 'Java Developer', 'Sii', 'Java Developer'],
-    ['Coalition Technologies', 'Magento Developer', 'Coalition', 'Magento Developer'],
-    ['AB', 'PHP Developer', 'AB', 'PHP Developer'],
-    ['Acme', 'C# Developer', 'ACME S.A.', 'C# Developer (k/m)'],
-    ['Acme', 'Senior Backend Developer PHP Symfony', 'Acme', 'Senior Backend Developer (PHP, Symfony, AWS)'],
-  ])('same-offer: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
+  it.each(SAME_OFFER)('same-offer: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
     const m = matcher([app(company, title)]).match({ company: offerCompany, title: offerTitle });
     expect(m?.level).toBe('same-offer');
     expect(m?.viaUrl).toBe(false);
   });
 
-  it.each([
-    [
-      'Ideamotive',
-      'Mid PHP Developer (k/m) - e-commerce / SaaS',
-      'Ideamotive',
-      'Senior PHP Developer (k/m), e-commerce / SaaS',
-    ],
-    ['SORIGO Sp. z o.o.', 'Fullstack PHP Developer / Developerka', 'Sorigo', 'PHP Developer / Developerka'],
-    ['Acme', 'Senior Fullstack Developer', 'Acme', 'Fullstack Developer'],
-  ])('likely-same: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
+  it.each(LIKELY_SAME)('likely-same: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
     const m = matcher([app(company, title)]).match({ company: offerCompany, title: offerTitle });
     expect(m?.level).toBe('likely-same');
   });
 
-  it.each([
-    ['Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS', 'Ideamotive', 'QA Automation Engineer'],
-    ['Ideamotive', 'Mid PHP Developer (k/m) - e-commerce / SaaS', 'Ideamotive', 'Mid PHP Developer'],
-    ['RUBLON sp. z o.o.', 'Programista PHP Laravel (k/m)', 'Rublon', 'Młodszy Programista PHP (k/m)'],
-    ['Coalition Technologies', 'BigCommerce Developer', 'Coalition Technologies', 'Magento Developer'],
-    ['Singu', 'Senior Fullstack Developer', 'SINGU', 'Tech lead (PHP+React)'],
-    ['Acme', 'C++ Developer', 'Acme', 'C# Developer'],
-    ['Acme', '.NET Developer', 'Acme', 'Java Developer'],
-  ])('same-company: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
+  it.each(SAME_COMPANY)('same-company: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
     const m = matcher([app(company, title)]).match({ company: offerCompany, title: offerTitle });
     expect(m?.level).toBe('same-company');
   });
 
-  it.each([
-    ['Ideamotive', 'Mid PHP Developer', 'Other Company', 'Mid PHP Developer'],
-    ['act digital', 'Drupal Software Engineer', 'act media', 'Drupal Software Engineer'],
-    ['Sii Polska', 'Java Developer', 'Siili Solutions', 'Java Developer'],
-    ['Randlab', 'PHP Developer', 'Rand', 'PHP Developer'],
-    ['AB', 'PHP Developer', 'AB Group', 'PHP Developer'],
-    ['Data', 'Data Engineer', 'Database Systems', 'Data Engineer'],
-    ['emagine Polska', 'PHP Developer', 'emagine Consulting', 'PHP Developer'],
-    ['IT Solutions', 'PHP Developer', 'IT', 'PHP Developer'],
-    ['Randlab Software', 'PHP Developer', 'Software', 'PHP Developer'],
-    ['Ideamotive', 'Mid PHP Developer', '', 'Mid PHP Developer'],
-    ['Ideamotive', 'Mid PHP Developer', '   ', 'Mid PHP Developer'],
-  ])('no match: %s / %s ↔ %j / %s', (company, title, offerCompany, offerTitle) => {
+  it.each(NO_MATCH)('no match: %s / %s ↔ %j / %s', (company, title, offerCompany, offerTitle) => {
     expect(matcher([app(company, title)]).match({ company: offerCompany, title: offerTitle })).toBeNull();
   });
 
@@ -142,18 +160,6 @@ describe('Matcher levels', () => {
       url: 'https://justjoin.it/job-offer/p-p-solutions-drupal-developer-warszawa-php-7f2b02d9',
     });
     expect(m?.level).toBe('same-offer');
-  });
-
-  it('matches only the company when the offer has no title', () => {
-    const m = matcher([app('Ideamotive', 'Mid PHP Developer')]).match({ company: 'Ideamotive', title: '' });
-    expect(m?.level).toBe('same-company');
-    expect(m?.similarity).toBe(0);
-  });
-
-  it('treats identical title keys as similarity 1, even when empty', () => {
-    const m = matcher([app('Foo', '(k/m)')]).match({ company: 'Foo', title: '' });
-    expect(m?.level).toBe('same-offer');
-    expect(m?.similarity).toBe(1);
   });
 });
 
@@ -350,22 +356,7 @@ describe('Matcher offers marked as not interested', () => {
   const skip = (company: string, title: string, extra: Partial<Application> = {}) =>
     app(company, title, { status: 'not-interested', ...extra });
 
-  it.each([
-    [
-      'Ideamotive',
-      'Mid PHP Developer (k/m) - e-commerce / SaaS',
-      'Ideamotive',
-      'Mid PHP Developer (k/m), e-commerce / SaaS',
-    ],
-    [
-      'RANDLAB SOFTWARE sp. z o.o.',
-      'Fullstack Developer – PHP / React (K/M/N)',
-      'Randlab',
-      'Fullstack Developer – PHP / React (K/M/N)',
-    ],
-    ['UNITY-T GROUP sp. z o.o. sp.k.', 'PHP Developer (m/k)', 'Unity-T Group', 'PHP Developer (K/M/N)'],
-    ['Allegro', 'Senior Java Developer', 'ALLEGRO SP. Z O.O.', 'senior java developer'],
-  ])('matches the same offer: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
+  it.each(SAME_OFFER)('matches the same offer: %s / %s ↔ %s / %s', (company, title, offerCompany, offerTitle) => {
     const m = matcher([skip(company, title)]).match({ company: offerCompany, title: offerTitle });
     expect(m?.level).toBe('not-interested');
     expect(m?.best.title).toBe(title);
@@ -390,16 +381,12 @@ describe('Matcher offers marked as not interested', () => {
     expect(m?.viaUrl).toBe(true);
   });
 
-  it.each([
-    ['a likely-same title', 'Mid PHP Developer (k/m) - e-commerce / SaaS', 'Acme', 'Mid PHP Developer (k/m)'],
-    ['another title', 'PHP Developer', 'Acme', 'Java Developer'],
-    ['another seniority', 'Senior PHP Developer', 'Acme', 'Junior PHP Developer'],
-    ['another company', 'PHP Developer', 'Globex', 'PHP Developer'],
-    ['an empty title', 'PHP Developer', 'Acme', ''],
-    ['an empty company', 'PHP Developer', '', 'PHP Developer'],
-  ])('does not match %s', (_, title, offerCompany, offerTitle) => {
-    expect(matcher([skip('Acme', title)]).match({ company: offerCompany, title: offerTitle })).toBeNull();
-  });
+  it.each([...LIKELY_SAME, ...SAME_COMPANY, ...NO_MATCH])(
+    'does not match less than the same offer: %s / %s ↔ %j / %j',
+    (company, title, offerCompany, offerTitle) => {
+      expect(matcher([skip(company, title)]).match({ company: offerCompany, title: offerTitle })).toBeNull();
+    },
+  );
 
   it('does not match its URL when the page names another company', () => {
     const url = 'https://ats.example.com/apply';

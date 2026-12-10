@@ -131,7 +131,7 @@ describe('listPortals', () => {
   });
 
   it.each([
-    ['without basedOn, e.g. from the prototype', { 'pracuj.pl': entry('mine') }],
+    ['without basedOn, e.g. written by hand', { 'pracuj.pl': entry('mine') }],
     ['with a basedOn of another version', { 'pracuj.pl': { ...entry('mine'), basedOn: '00000000' } }],
     ['disabled without basedOn', { 'pracuj.pl': { disabled: true as const } }],
   ])('flags an override %s', (_, local) => {
