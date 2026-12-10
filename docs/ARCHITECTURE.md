@@ -99,7 +99,8 @@ question and injects the script only into those (`askInTab`).
   offer may have expired and been posted again, so its mark offers "Applied again" and "Not interested".
 - **Undecided offers.** Cards marked as the same offer or not interested are dimmed. The others, unanswered
   applications included, are undecided: the list pill counts them and jumps between them (also with keyboard
-  shortcuts).
+  shortcuts). Another shortcut marks the offer it jumped to as not interested, and only that one, never a card
+  guessed from the pointer or the scroll position. A mistake is undone from the pill, not prevented by a question.
 - **The badge** is a notification center: the number counts everything waiting for the user, open questions from
   all tabs plus the hints of the current tab, not the matches on the page.
 
