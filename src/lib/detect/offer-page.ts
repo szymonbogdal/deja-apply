@@ -30,9 +30,12 @@ function linkCompounds(selector: string): string[] {
   return compounds.filter(Boolean);
 }
 
+/** "a[href]" or "a:not([href*='apply'])" match any URL: only a test of what the href holds tells offer links apart. */
+const testsHref = (compound: string) => /\[href\s*[~|^$*]?=/.test(compound.replace(/:not\([^)]*\)/g, ''));
+
 function matchesLinkSelector(doc: Document, list: ListSelectors, url: URL): boolean {
   const card = list.card.startsWith(CLOSEST_PREFIX) ? list.card.slice(CLOSEST_PREFIX.length) : '';
-  const compounds = [list.link ?? '', card].flatMap(linkCompounds).filter((part) => part.includes('[href'));
+  const compounds = [list.link ?? '', card].flatMap(linkCompounds).filter(testsHref);
   const link = doc.createElement('a');
   return [url.href, url.pathname + url.search].some((href) => {
     link.setAttribute('href', href);
