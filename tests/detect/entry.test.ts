@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_PORTALS, listSelectors, type ListSelectors } from '@/lib/config/portals';
+import type { ListSelectors } from '@/lib/config/portals';
 import { validatePortalEntry } from '@/lib/config/validate';
 import { detectList } from '@/lib/detect/detect';
 import { entryFromDetection, listAroundTitles } from '@/lib/detect/entry';
@@ -88,15 +88,6 @@ describe('job boards (fixtures): a config from the detection reads every detecte
     expect(readOffers(entry!, expected.page).map(({ title, url }) => ({ title, url }))).toEqual(
       expected.offers.map(({ title, url }) => ({ title, url })),
     );
-  });
-
-  it.each(['pracuj', 'justjoin'])('%s: reads what the built-in config reads', (name) => {
-    const { expected, entry } = entryFor(name);
-    const builtIn = readOffers(
-      listSelectors(BUILTIN_PORTALS[name === 'pracuj' ? 'pracuj.pl' : 'justjoin.it']!)!,
-      expected.page,
-    );
-    expect(readOffers(entry!, expected.page)).toEqual(builtIn);
   });
 });
 

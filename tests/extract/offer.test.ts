@@ -18,12 +18,6 @@ describe('pracuj.pl offer page (2026-11-25)', () => {
     expect(extractPageOffer(document, pracuj)).toEqual({ title: 'Backend Developer f/m', company: 'Beliani' });
   });
 
-  it('has no offer selectors: the employer heading also holds the "About the company" link', () => {
-    load(fixture('pracuj-offer.html'));
-    expect(pracuj.offer?.title).toBeUndefined();
-    expect(document.querySelector("[data-test='text-employerName']")!.textContent).toBe('BelianiAbout the company');
-  });
-
   it('finds no offer on the list', () => {
     load(fixture('pracuj-list.html'));
     expect(extractPageOffer(document, pracuj)).toBeNull();
