@@ -9,13 +9,12 @@ function offerUrl(card: Element, links: Element[], base: string): string | undef
   return (link && cleanUrl(link.getAttribute('href') ?? '', base)) || undefined;
 }
 
-/** Proposes where the offers, titles and companies of an unknown list are. Cards without a title are left out. */
 export function detectList(doc: Document, base: string, knownCompanies: string[] = []): ListDetection | null {
   const list = findOfferList(doc, base);
   if (!list) return null;
-  const known = new Set(knownCompanies.map(normalizeCompany).filter(Boolean));
+  const page = { base, known: new Set(knownCompanies.map(normalizeCompany).filter(Boolean)) };
   const contexts = list.cards.map((card) => ({ card, url: offerUrl(card, list.links, base) }));
-  const titles = pickTitles(contexts, known);
+  const titles = pickTitles(contexts, page);
   if (!titles) return null;
   const titled = contexts.flatMap((context, i) => {
     const title = titles.elements[i];
@@ -24,7 +23,7 @@ export function detectList(doc: Document, base: string, knownCompanies: string[]
   const companies = pickCompanies(
     titled,
     titled.map((offer) => offer.title),
-    known,
+    page,
     titles.jobList,
   );
   return {

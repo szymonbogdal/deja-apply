@@ -1,7 +1,7 @@
 import { cleanText } from '../extract/dom';
 import { fold } from '../matching/normalize';
 import { buildSlots, type Slot } from './slots';
-import { traitReader, TRAITS, type CardContext, type Traits } from './traits';
+import { traitReader, TRAITS, type CardContext, type ListPage, type Traits } from './traits';
 import type { Confidence } from './types';
 
 type Weights = Partial<Traits>;
@@ -147,15 +147,15 @@ function companyConfidence({ score, rival }: Ranked, elements: (Element | undefi
   return coverage >= 0.6 && score >= 1.5 && score >= 2 * rival ? 'high' : 'medium';
 }
 
-function analyse(contexts: CardContext[], known: Set<string>) {
-  const traitsOf = traitReader(contexts, known);
+function analyse(contexts: CardContext[], page: ListPage) {
+  const traitsOf = traitReader(contexts, page);
   const slots = buildSlots(contexts.map((context) => context.card));
   const features = new Map(slots.map((slot) => [slot, measure(slot, traitsOf)]));
   return { slots, features, traitsOf };
 }
 
-export function pickTitles(contexts: CardContext[], known: Set<string>): (Field & { jobList: boolean }) | null {
-  const { slots, features, traitsOf } = analyse(contexts, known);
+export function pickTitles(contexts: CardContext[], page: ListPage): (Field & { jobList: boolean }) | null {
+  const { slots, features, traitsOf } = analyse(contexts, page);
   const ranked = best(slots, features, titleScore);
   if (!ranked) return null;
   const elements = fillGaps(ranked.slot, slots, TITLE_WEIGHTS, traitsOf);
@@ -167,10 +167,10 @@ export function pickTitles(contexts: CardContext[], known: Set<string>): (Field 
 export function pickCompanies(
   contexts: CardContext[],
   titles: Element[],
-  known: Set<string>,
+  page: ListPage,
   jobList: boolean,
 ): Field | null {
-  const { slots, features, traitsOf } = analyse(contexts, known);
+  const { slots, features, traitsOf } = analyse(contexts, page);
   const others = slots.filter((slot) => !slot.elements.some((el, i) => overlaps(el, titles[i])));
   const ranked = best(others, features, companyScore);
   if (!ranked) return null;
