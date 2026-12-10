@@ -3,33 +3,35 @@ import { CompanyResolver } from '@/lib/matching/aliases';
 
 const alias = (aliasKey: string, canonicalKey: string) => ({ aliasKey, canonicalKey });
 
+const same = (r: CompanyResolver, a: string, b: string) => r.root(a) === r.root(b);
+
 describe('CompanyResolver', () => {
   it('treats a company without aliases as its own root', () => {
     const r = new CompanyResolver([]);
     expect(r.root('acme')).toBe('acme');
-    expect(r.same('acme', 'acme')).toBe(true);
-    expect(r.same('acme', 'globex')).toBe(false);
+    expect(same(r, 'acme', 'acme')).toBe(true);
+    expect(same(r, 'acme', 'globex')).toBe(false);
   });
 
   it('joins companies through a chain of aliases in any direction', () => {
     const r = new CompanyResolver([alias('a', 'b'), alias('c', 'b'), alias('b', 'd'), alias('e', 'c')]);
     for (const key of ['a', 'b', 'c', 'd', 'e']) expect(r.root(key)).toBe('d');
-    expect(r.same('a', 'e')).toBe(true);
+    expect(same(r, 'a', 'e')).toBe(true);
   });
 
   it('keeps separate groups apart', () => {
     const r = new CompanyResolver([alias('hays', 'ideamotive'), alias('antal', 'rublon')]);
-    expect(r.same('hays', 'ideamotive')).toBe(true);
-    expect(r.same('antal', 'rublon')).toBe(true);
-    expect(r.same('hays', 'antal')).toBe(false);
-    expect(r.same('ideamotive', 'rublon')).toBe(false);
+    expect(same(r, 'hays', 'ideamotive')).toBe(true);
+    expect(same(r, 'antal', 'rublon')).toBe(true);
+    expect(same(r, 'hays', 'antal')).toBe(false);
+    expect(same(r, 'ideamotive', 'rublon')).toBe(false);
   });
 
   it('ignores self-references and empty keys', () => {
     const r = new CompanyResolver([alias('a', 'a'), alias('', 'a'), alias('b', '')]);
     expect(r.root('a')).toBe('a');
     expect(r.root('b')).toBe('b');
-    expect(r.same('', 'a')).toBe(false);
+    expect(same(r, '', 'a')).toBe(false);
   });
 
   describe('cycles from an edited backup', () => {
@@ -59,8 +61,8 @@ describe('CompanyResolver', () => {
 
     it('does not merge a cycle with unrelated companies', () => {
       const r = new CompanyResolver([alias('a', 'b'), alias('b', 'a'), alias('c', 'd')]);
-      expect(r.same('a', 'c')).toBe(false);
-      expect(r.same('b', 'd')).toBe(false);
+      expect(same(r, 'a', 'c')).toBe(false);
+      expect(same(r, 'b', 'd')).toBe(false);
     });
   });
 
@@ -68,7 +70,7 @@ describe('CompanyResolver', () => {
     it('points the root of the first company at the root of the second', () => {
       const r = new CompanyResolver([alias('hays', 'ideamotive')]);
       expect(r.link('michael page', 'hays')).toEqual(alias('michael page', 'ideamotive'));
-      expect(r.same('michael page', 'ideamotive')).toBe(true);
+      expect(same(r, 'michael page', 'ideamotive')).toBe(true);
     });
 
     it('links roots, so an existing alias is never overwritten', () => {

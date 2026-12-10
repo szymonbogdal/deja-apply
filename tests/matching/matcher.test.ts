@@ -311,6 +311,17 @@ describe('Matcher URL hits', () => {
     expect(m?.best.company).toBe('Globex');
   });
 
+  it('ignores the URL of a company that only shares a shorter name with the page', () => {
+    const form = 'https://ats.example.com/apply';
+    const m = matcher([app('Sii', 'Java Developer'), app('Sii Software', 'Go Developer', { urls: [form] })]).match({
+      company: 'Sii Polska',
+      title: 'Rust Developer',
+      url: form,
+    });
+    expect(m?.viaUrl).toBe(false);
+    expect(m?.best.company).toBe('Sii');
+  });
+
   it('picks the newest application for a URL stored twice', () => {
     const m = matcher([
       app('Acme', 'PHP Developer', { id: 'old', urls: ['https://example.com/job'], appliedAt: day('2026-01-01') }),

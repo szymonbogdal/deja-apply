@@ -66,13 +66,6 @@ export class Matcher {
     return roots;
   }
 
-  private sameCompany(a: string, b: string): boolean {
-    if (companyPrefixMatch(a, b) || this.resolver.same(a, b)) return true;
-    const rootsA = this.companyRoots(a);
-    for (const root of this.companyRoots(b)) if (rootsA.has(root)) return true;
-    return false;
-  }
-
   /** Records of the company, through aliases and name prefixes, newest first. */
   private companyApps(records: Records, companyKey: string): Application[] {
     return [...this.companyRoots(companyKey)].flatMap((r) => records.byRoot.get(r) ?? []).sort(byDateDesc);
@@ -107,7 +100,7 @@ export class Matcher {
     // A known URL is the same offer (e.g. revisiting the page), but only if the company agrees: when the
     // page names a different company, the address is shared by many offers, like a list.
     const byUrl = offerUrlKey ? records.byUrl.get(offerUrlKey) : undefined;
-    if (byUrl && (!companyKey || this.sameCompany(companyKey, byUrl.companyKey))) {
+    if (byUrl && (!companyKey || this.companyRoots(companyKey).has(this.resolver.root(byUrl.companyKey)))) {
       const similarity = titleKey ? jaccard(titleTokens(titleKey), titleTokens(byUrl.titleKey)) : 1;
       return { app: byUrl, level: 'same-offer', similarity, viaUrl: true };
     }
