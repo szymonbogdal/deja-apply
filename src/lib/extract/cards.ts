@@ -1,6 +1,6 @@
-import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
+import { closestLink, type ListSelectors } from '../config/portals';
 import { withoutLeadingDate } from '../dates';
-import { fold } from '../matching/normalize';
+import { words } from '../matching/normalize';
 import { cleanUrl, urlKey } from '../matching/url';
 import { elementLabel, elementText, queryAll } from './dom';
 
@@ -11,31 +11,24 @@ export interface CardData {
   appliedText?: string;
 }
 
-export function fieldElement(container: Element, selector: string | undefined): Element | null {
-  if (!selector) return null;
-  if (container.matches(selector)) return container;
-  return queryAll(container, selector)[0] ?? null;
+function fieldMatches(container: Element, selector: string | undefined): Element[] {
+  if (!selector) return [];
+  return container.matches(selector) ? [container] : queryAll(container, selector);
 }
 
-const labelWords = (text: string) =>
-  fold(text)
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean);
+export const fieldElement = (container: Element, selector: string | undefined): Element | null =>
+  fieldMatches(container, selector)[0] ?? null;
 
-export function saysMarkerWord(el: Element, words: string[]): boolean {
-  const label = labelWords(withoutLeadingDate(elementLabel(el)));
-  return words.some((word) => {
-    const parts = labelWords(word);
+export function saysMarkerWord(el: Element, markerWords: string[]): boolean {
+  const label = words(withoutLeadingDate(elementLabel(el)));
+  return markerWords.some((phrase) => {
+    const parts = words(phrase);
     return parts.length > 0 && parts.every((part, i) => label[i] === part);
   });
 }
 
-export function markerElement(card: Element, selector: string | undefined, words?: string[]): Element | null {
-  if (!words) return fieldElement(card, selector);
-  if (!selector) return null;
-  const found = card.matches(selector) ? [card] : queryAll(card, selector);
-  return found.find((el) => saysMarkerWord(el, words)) ?? null;
-}
+export const markerElement = (card: Element, selector: string | undefined, markerWords?: string[]) =>
+  fieldMatches(card, selector).find((el) => !markerWords || saysMarkerWord(el, markerWords)) ?? null;
 
 function hrefOf(el: Element | null): string | null {
   if (!el) return null;
@@ -88,11 +81,8 @@ function closestCards(root: Document | Element, selector: string, entry: ListSel
 }
 
 export function findCards(root: Document | Element, entry: ListSelectors, base: string): Element[] {
-  const card = entry.card.trim();
-  if (card.startsWith(CLOSEST_PREFIX)) {
-    return closestCards(root, card.slice(CLOSEST_PREFIX.length).trim(), entry, base);
-  }
-  return outermost(queryAll(root, card));
+  const link = closestLink(entry.card);
+  return link === null ? outermost(queryAll(root, entry.card.trim())) : closestCards(root, link, entry, base);
 }
 
 const linkElement = (card: Element, entry: ListSelectors) =>
