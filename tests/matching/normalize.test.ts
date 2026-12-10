@@ -9,6 +9,8 @@ describe('normalizeCompany', () => {
       ['Øresund Straße Æble Œuvre', 'oresund strasse aeble oeuvre'],
       ['Développement Logiciel', 'developpement logiciel'],
       ['ﬁnance', 'finance'],
+      ['Acme™', 'acme'],
+      ['ACME℠ Solutions', 'acme solutions'],
     ])('%s → %s', (input, expected) => {
       expect(normalizeCompany(input)).toBe(expected);
     });
@@ -154,6 +156,7 @@ describe('normalizeTitle', () => {
       ['Tech lead (PHP+React)', 'tech lead php react'],
       ['Senior/Lead PHP Engineer with AI Skills', 'senior lead php engineer with ai skills'],
       ['Développeur PHP', 'developpeur php'],
+      ['Salesforce™ Developer', 'salesforce developer'],
     ])('%s → %s', (input, expected) => {
       expect(normalizeTitle(input)).toBe(expected);
     });

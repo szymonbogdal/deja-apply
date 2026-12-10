@@ -10,13 +10,19 @@ const SPECIAL_CHARS: Record<string, string> = {
   ı: 'i',
 };
 
+const SPECIAL_CHAR = new RegExp(`[${Object.keys(SPECIAL_CHARS).join('')}]`, 'g');
+
 /** Lowercase without diacritics. Letters like `ł` have no decomposition, so they are mapped by hand. */
 export function fold(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/\p{M}+/gu, '')
-    .replace(/[łøßæœđı]/g, (c) => SPECIAL_CHARS[c] ?? c);
+  return (
+    text
+      // NFKD turns "Acme™" into "AcmeTM", a single word with the name.
+      .replace(/[™℠]/g, ' ')
+      .normalize('NFKD')
+      .toLowerCase()
+      .replace(/\p{M}+/gu, '')
+      .replace(SPECIAL_CHAR, (c) => SPECIAL_CHARS[c]!)
+  );
 }
 
 function tokenize(text: string): string[] {
