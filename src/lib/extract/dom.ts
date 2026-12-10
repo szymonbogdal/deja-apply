@@ -3,19 +3,24 @@ export const UI_ATTR = 'data-deja-apply';
 export const cleanText = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
 
 const CLIPPED_AWAY = /^rect\((\s*[01](px)?\s*,?){4}\)$/;
+const UNRENDERED = new Set(['script', 'style', 'noscript', 'template', 'title', 'desc']);
 
-function isVisuallyHidden(el: Element): boolean {
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
-  if (!style || (style.position !== 'absolute' && style.position !== 'fixed')) return false;
+function isClippedAway(style: CSSStyleDeclaration): boolean {
+  if (style.position !== 'absolute' && style.position !== 'fixed') return false;
   return CLIPPED_AWAY.test(style.clip) || /^inset\((50|100)%\)$/.test(style.clipPath);
 }
 
-function visibleText(el: Element): string {
-  if (isVisuallyHidden(el)) return '';
+// The field itself may be a copy hidden at this screen size that still holds the value, so only what it hides
+// inside is left out.
+function visibleText(el: Element, isField = true): string {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el);
+  if (style && (isClippedAway(style) || (!isField && style.display === 'none'))) return '';
   let text = '';
   for (const node of el.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) text += node.textContent;
-    else if (node.nodeType === Node.ELEMENT_NODE) text += visibleText(node as Element);
+    else if (node.nodeType === Node.ELEMENT_NODE && !UNRENDERED.has((node as Element).localName)) {
+      text += visibleText(node as Element, false);
+    }
   }
   return text;
 }

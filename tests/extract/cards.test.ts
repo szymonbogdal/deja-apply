@@ -553,6 +553,7 @@ describe('readCard', () => {
     ['positioned but not clipped, like a badge', 'position: absolute', 'New PHP Developer'],
     ['clipped without positioning, which does not clip', 'clip: rect(0, 0, 0, 0)', 'New PHP Developer'],
     ['clipped to its full size', 'position: absolute; clip: rect(0, 200px, 40px, 0)', 'New PHP Developer'],
+    ['not displayed, like a copy for another screen size', 'display: none', 'PHP Developer'],
   ])('reads text %s as the user sees it', (_, style, title) => {
     load(
       `<head><style>.extra { ${style} }</style></head><body><div class="card"><h3><span class="extra">New</span> PHP Developer</h3><p>Acme</p></div></body>`,
@@ -566,11 +567,18 @@ describe('readCard', () => {
     ['the word in other letter case', '', '<span>APLIKOWANO</span>', 'APLIKOWANO'],
     ['the word without diacritics', '', '<span>Zaaplikowales</span>', 'Zaaplikowales'],
     ['the word with a date after it', '', '<span>Aplikowano 3 dni temu</span>', 'Aplikowano 3 dni temu'],
+    [
+      'the word with a date and time before it',
+      '',
+      '<span>12.10.2026, 10:45 Aplikowano</span>',
+      '12.10.2026, 10:45 Aplikowano',
+    ],
     ['the other word on the list', '', '<span>Applied</span>', 'Applied'],
     ['a phrase', '', '<span>Already applied</span>', 'Already applied'],
     ['an icon label', '', '<span aria-label="Applied"><svg></svg></span>', ''],
     ['nothing in a card with other texts only', '<span>Viewed</span>', '<span>Promoted</span>', undefined],
     ['nothing for the word inside a text', '', '<span>Not applied yet</span>', undefined],
+    ['nothing for the word after a count of applicants', '', '<span>25 applied</span>', undefined],
     ['nothing for the word inside another word', '', '<span>Aplikowanoś</span>', undefined],
     ['nothing for the first word of a phrase', '', '<span>Already viewed</span>', undefined],
   ])('reads a marker told apart by its words: %s', (_, before, marker, appliedText) => {
@@ -583,6 +591,21 @@ describe('readCard', () => {
       appliedWords: ['Aplikowano', 'Zaaplikowałeś', 'Applied', 'Already applied'],
     };
     expect(readCard(findCards(document, entry, base)[0]!, entry, base).appliedText).toBe(appliedText);
+  });
+
+  it('reads neither the tooltip of an icon nor a script inside a field', () => {
+    load(
+      '<body><div class="card"><h3><a href="/o/1">PHP Developer<svg><title>Opens in a new tab</title></svg></a>' +
+        '<script>track()</script></h3><p>Acme</p></div></body>',
+    );
+    const entry: ListSelectors = { card: '.card', title: 'h3', company: 'p' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).title).toBe('PHP Developer');
+  });
+
+  it('reads a field that is not displayed as a whole, as the copy of a value for another screen size', () => {
+    load('<body><div class="card"><h3>PHP Developer</h3><p style="display: none">Acme</p><p>Acme</p></div></body>');
+    const entry: ListSelectors = { card: '.card', title: 'h3', company: 'p' };
+    expect(readCard(findCards(document, entry, base)[0]!, entry, base).company).toBe('Acme');
   });
 
   it('reads a field that the card itself matches', () => {

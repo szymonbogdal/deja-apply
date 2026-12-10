@@ -1,4 +1,5 @@
 import { OWN_TEXT_PREFIX } from '../config/portals';
+import { withoutLeadingDate } from '../dates';
 import { appliedPhraseLength } from '../detect/vocabulary';
 import { saysMarkerWord } from '../extract/cards';
 import { elementLabel, elementText, ownText, queryAll } from '../extract/dom';
@@ -105,7 +106,7 @@ function markerPhrase(el: Element): string | null {
   const label = elementLabel(el);
   const length = appliedPhraseLength(label);
   return length
-    ? label
+    ? withoutLeadingDate(label)
         .split(/[^\p{L}\p{N}]+/u)
         .filter(Boolean)
         .slice(0, length)

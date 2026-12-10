@@ -97,6 +97,11 @@ function relativeDate(text: string, now: Date): MarkerDate | null {
   }
 }
 
+const LEADING_DATE = /^\s*(?:(?:\d{1,4}[./-]\d{1,2}(?:[./-]\d{2,4})?\.?|\d{1,2}:\d{2})[\s,]*)+/;
+
+/** "Applied" from "12.10.2026, 10:45 Applied", but not from "25 applied", a count of applicants. */
+export const withoutLeadingDate = (text: string) => text.replace(LEADING_DATE, '');
+
 /** The date of the job board's "applied" marker: "12.11", "8 dni temu", "wczoraj", "2 months ago". */
 export function parseMarkerDate(text: string, now = new Date()): MarkerDate | null {
   const date = absoluteDate(text, now);

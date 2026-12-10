@@ -304,6 +304,7 @@ describe('markerSelector', () => {
   it.each([
     ['a word', 'Applied', 'Applied'],
     ['a phrase, without the date after it', 'Already applied 3 days ago', 'Already applied'],
+    ['a word, without the date before it', '12.10 Applied', 'Applied'],
   ])('by %s, keeping off titles that start with it', (_, marker, words) => {
     const cards = list(
       (i) => `<h3>Applied AI Engineer ${i}</h3><p>Acme</p><div><span>Remote</span><span>${marker}</span></div>`,
