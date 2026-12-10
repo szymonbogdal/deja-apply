@@ -1,4 +1,4 @@
-import { summarizeMatch } from '@/lib/matching/describe';
+import { noReplyDays } from '@/lib/matching/describe';
 import type { AppSummary, MatchLevel, MatchResult, Status } from '@/lib/matching/types';
 import { formatDate, t, tn, type MessageKey } from '@/platform/i18n';
 
@@ -45,24 +45,26 @@ export function matchHeadline(
   result: MatchResult,
   now = new Date(),
 ): { main: string; sub: string; noReply: number | null } {
-  const summary = summarizeMatch(result, now);
-  const date = formatDate(summary.date, now);
-  const status = summary.status ? statusLabel(summary.status) : '';
-  const { noReply } = summary;
-  switch (summary.level) {
-    case 'same-offer':
+  const { best } = result;
+  const date = formatDate(best.appliedAt, now);
+  const status = best.status === 'applied' || best.status === 'not-interested' ? '' : statusLabel(best.status);
+  switch (result.level) {
+    case 'same-offer': {
+      const noReply = noReplyDays(best, now);
       if (noReply !== null) return { main: t('headlineNoReply', date), sub: tn('daysAgo', noReply), noReply };
       return { main: t('headlineApplied', date), sub: status, noReply };
+    }
     case 'not-interested':
-      return { main: t('statusNotInterested'), sub: date, noReply };
+      return { main: t('statusNotInterested'), sub: date, noReply: null };
     case 'likely-same':
-      return { main: t('headlineLikelySame', date), sub: summary.title, noReply };
+      return { main: t('headlineLikelySame', date), sub: best.title, noReply: null };
     case 'same-company': {
-      const more = summary.otherApps > 0 ? tn('headlineMoreApps', summary.otherApps) : '';
+      const otherApps = result.companyApps.length - 1;
+      const more = otherApps > 0 ? tn('headlineMoreApps', otherApps) : '';
       return {
-        main: t('headlineSameCompany', summary.company, date),
-        sub: [summary.title, status, more].filter(Boolean).join(' · '),
-        noReply,
+        main: t('headlineSameCompany', best.company, date),
+        sub: [best.title, status, more].filter(Boolean).join(' · '),
+        noReply: null,
       };
     }
   }
