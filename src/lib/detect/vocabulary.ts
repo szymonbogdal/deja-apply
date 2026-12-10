@@ -1,4 +1,5 @@
 import { fold } from '../matching/normalize';
+import { withoutLeadingDate } from '../dates';
 import { VOCABULARY } from '../vocabulary/languages';
 
 const words = (text: string) =>
@@ -30,9 +31,10 @@ const APPLIED_TAIL_WORDS = 3;
 
 function leadingPhrase(phrases: string[][], tailWords: number): (text: string) => number {
   return (text) => {
-    const letters = words(text).filter((word) => !/\d/.test(word));
+    const tokens = words(withoutLeadingDate(text));
+    const tail = tokens.filter((word) => !/\d/.test(word)).length;
     const found = phrases.find(
-      (phrase) => letters.length <= phrase.length + tailWords && phrase.every((word, i) => letters[i] === word),
+      (phrase) => tail <= phrase.length + tailWords && phrase.every((word, i) => tokens[i] === word),
     );
     return found?.length ?? 0;
   };

@@ -29,15 +29,23 @@ export const TRAITS = [
 
 export type Traits = Record<(typeof TRAITS)[number], number>;
 
-const TITLE_HINT = /title|position|stanowisk|job-?name|offer-?name|heading/i;
-const COMPANY_HINT = /company|employer|firm|organi[sz]ation|pracodaw|brand|recruiter/i;
-const PLACE_HINT = /locat|city|address|region|workplace|work-?mode|lokaliz|miejsc|miasto/i;
+// A hint starts a word, so that "opacity-80" holds no "city" and "card-subtitle" no "title".
+const TITLE_HINT =
+  /(?<![a-z])(title|position(?!-(relative|absolute|static|fixed|sticky))|stanowisk|(job|offer)[-_ ]?name|heading)/;
+const COMPANY_HINT = /(?<![a-z])(company|employer|firm|organi[sz]ation|pracodaw|brand|recruiter)/;
+const PLACE_HINT = /(?<![a-z])(locat|city|address|region|workplace|work[-_ ]?mode|lokaliz|miejsc|miasto)/;
 const COMPANY_PATH = /compan|employer|firm|pracodaw|brand|profil|recruiter|organi[sz]ation/i;
 const HINT_ATTR = /^(class|id|itemprop|aria-label|data-[\w-]+)$/;
+
+export interface ListPage {
+  base: string;
+  known: Set<string>;
+}
 
 interface CardInfo {
   card: Element;
   url: string | undefined;
+  base: string;
   slug: Set<string>;
   labels: string[];
   logos: string[];
@@ -53,21 +61,25 @@ function slugWords(url: string | undefined): Set<string> {
   }
 }
 
-function describeCard({ card, url }: CardContext): CardInfo {
+function describeCard({ card, url }: CardContext, base: string): CardInfo {
   const attr = (el: Element, name: string) => fold(el.getAttribute(name) ?? '');
   const labels = [...card.querySelectorAll('[href][title], [href][aria-label]')].flatMap((el) => [
     attr(el, 'title'),
     attr(el, 'aria-label'),
   ]);
   const logos = [...card.querySelectorAll('img[alt]')].map((img) => attr(img, 'alt'));
-  return { card, url, slug: slugWords(url), labels: labels.filter(Boolean), logos: logos.filter(Boolean) };
+  return { card, url, base, slug: slugWords(url), labels: labels.filter(Boolean), logos: logos.filter(Boolean) };
 }
 
+const hintWords = (text: string) => text.replace(/(\p{Ll})(\p{Lu})/gu, '$1 $2').toLowerCase();
+
 const hintText = (nodes: Element[]) =>
-  nodes
-    .flatMap((node) => [...node.attributes].filter((attr) => HINT_ATTR.test(attr.name)))
-    .map((attr) => `${attr.name}=${attr.value}`)
-    .join(' ');
+  hintWords(
+    nodes
+      .flatMap((node) => [...node.attributes].filter((attr) => HINT_ATTR.test(attr.name)))
+      .map((attr) => `${attr.name}=${attr.value}`)
+      .join(' '),
+  );
 
 /** The text just before the element when it reads like a label: "Employer:", "Pracodawca:". */
 function labelOf(el: Element): string {
@@ -84,7 +96,7 @@ const hasHint = (text: string) => [TITLE_HINT, COMPANY_HINT, PLACE_HINT].some((h
  * labels are read only when the element and what it wraps have none.
  */
 function hintsOf(el: Element, card: Element): string {
-  const own = `${hintText([el, ...el.querySelectorAll('*')])} ${labelOf(el)}`;
+  const own = `${hintText([el, ...el.querySelectorAll('*')])} ${hintWords(labelOf(el))}`;
   if (hasHint(own)) return own;
   for (let node = el.parentElement; node && node !== card; node = node.parentElement) {
     const text = hintText([node]);
@@ -98,7 +110,7 @@ function linksAround(el: Element, card: Element): Element[] {
   return [...el.querySelectorAll('[href]'), ...(around && card.contains(around) ? [around] : [])];
 }
 
-function resolve(link: Element, base: string | undefined): URL | null {
+function resolve(link: Element, base: string): URL | null {
   try {
     return new URL(link.getAttribute('href')!, base);
   } catch {
@@ -107,10 +119,10 @@ function resolve(link: Element, base: string | undefined): URL | null {
 }
 
 const isOfferLink = (link: Element, info: CardInfo) =>
-  !!info.url && cleanUrl(link.getAttribute('href')!, info.url) === info.url;
+  !!info.url && cleanUrl(link.getAttribute('href')!, info.base) === info.url;
 
 const linksCompany = (links: Element[], info: CardInfo) =>
-  links.some((link) => !isOfferLink(link, info) && COMPANY_PATH.test(resolve(link, info.url)?.pathname ?? ''));
+  links.some((link) => !isOfferLink(link, info) && COMPANY_PATH.test(resolve(link, info.base)?.pathname ?? ''));
 
 /** The text of a link to the offer is its title, unless the whole card is that link. */
 const namesOffer = (el: Element, links: Element[], info: CardInfo) =>
@@ -159,8 +171,8 @@ function traitsOf(el: Element, info: CardInfo, known: Set<string>): Traits {
 }
 
 /** Traits of the cards' elements, each computed once: slots and gap filling ask for the same elements. */
-export function traitReader(contexts: CardContext[], known: Set<string>): (el: Element, card: number) => Traits {
-  const infos = contexts.map(describeCard);
+export function traitReader(contexts: CardContext[], { base, known }: ListPage): (el: Element, card: number) => Traits {
+  const infos = contexts.map((context) => describeCard(context, base));
   const cache = new Map<Element, Traits>();
   return (el, card) => {
     let traits = cache.get(el);

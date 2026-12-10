@@ -119,6 +119,7 @@ describe('which labels it takes for the marker', () => {
     'Apply now',
     'Aplikacja online',
     'Applied before? Read our tips on what to do next',
+    '25 applied',
     'Szybka aplikacja',
     'Nie aplikowano',
     'Promoted',

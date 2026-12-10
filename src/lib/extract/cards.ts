@@ -1,4 +1,5 @@
 import { CLOSEST_PREFIX, type ListSelectors } from '../config/portals';
+import { withoutLeadingDate } from '../dates';
 import { fold } from '../matching/normalize';
 import { cleanUrl, urlKey } from '../matching/url';
 import { elementLabel, elementText, queryAll } from './dom';
@@ -22,7 +23,7 @@ const labelWords = (text: string) =>
     .filter(Boolean);
 
 export function saysMarkerWord(el: Element, words: string[]): boolean {
-  const label = labelWords(elementLabel(el));
+  const label = labelWords(withoutLeadingDate(elementLabel(el)));
   return words.some((word) => {
     const parts = labelWords(word);
     return parts.length > 0 && parts.every((part, i) => label[i] === part);

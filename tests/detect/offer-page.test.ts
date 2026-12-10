@@ -209,6 +209,15 @@ describe('looksLikeOfferPage', () => {
     expect(looksLikeOfferPage(document, entry, url)).toBe(expected);
   });
 
+  it.each([
+    ['article a[href]', 'a link selector that only needs an href'],
+    ["a:not([href*='apply'])", 'a link selector that only leaves some hrefs out'],
+  ])('not a list whose path spells its heading, with %s (%s)', (link) => {
+    page('Praca PHP Developer');
+    const entry = { card: `closest:${link}`, title: 'h3', company: 'p', link };
+    expect(looksLikeOfferPage(document, entry, 'https://jobs.example.com/praca/php-developer')).toBe(false);
+  });
+
   it('does not throw on a selector the browser rejects', () => {
     page('Backend Developer');
     const entry = { card: 'li', title: 'h3', company: 'p', link: "a[href*='/job/'" };
