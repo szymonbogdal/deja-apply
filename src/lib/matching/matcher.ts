@@ -83,7 +83,7 @@ export class Matcher {
     let best: Found | null = null;
     for (const app of this.companyApps(records, companyKey)) {
       const appTokens = titleTokens(app.titleKey);
-      const similarity = titleKey === app.titleKey ? 1 : jaccard(offerTokens, appTokens);
+      const similarity = jaccard(offerTokens, appTokens);
       const level = this.levelFor(similarity, seniorityConflict(offerTokens, appTokens));
       if (
         !best ||

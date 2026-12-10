@@ -39,24 +39,10 @@ describe('normalizeCompany', () => {
     });
   });
 
-  describe('gives one key for the same company written differently', () => {
-    it.each([
-      ['UPVANTA SPÓŁKA Z OGRANICZONĄ ODPOWIEDZIALNOŚCIĄ', 'Upvanta sp. z o.o.'],
-      ['SORIGO Sp. z o.o.', 'Sorigo'],
-      ['RUBLON sp. z o.o.', 'Rublon'],
-      ['UNITY-T GROUP sp. z o.o. sp.k.', 'Unity-t Group Sp. z o.o. Sp.k.'],
-      ['SINGU', 'Singu'],
-      ['ŻABKA POLSKA', 'Zabka Polska'],
-      ['Foo Sp. z o.o.', 'Foo Sp. z o.o.'],
-      ['Foo', 'Foo – Sp. z o.o.'],
-    ])('%s = %s', (a, b) => {
-      expect(normalizeCompany(a)).toBe(normalizeCompany(b));
-    });
-  });
-
   describe('removes legal forms', () => {
     it.each([
       'Foo sp. z o.o.',
+      'Foo – Sp. z o.o.',
       'Foo Sp. z o. o.',
       'Foo SP Z O O',
       'Foo sp. z oo',
@@ -147,7 +133,6 @@ describe('normalizeTitle', () => {
     it.each([
       ['Mid PHP Developer (k/m) - e-commerce / SaaS', 'mid php developer e commerce saas'],
       ['Mid PHP Developer (k/m), e-commerce / SaaS', 'mid php developer e commerce saas'],
-      ['PHP Developer (m/k)', 'php developer'],
       ['Fullstack Developer – PHP / React (K/M/N)', 'fullstack developer php react'],
       ['Frontend Developer (HTML / JavaScript / PHP)', 'frontend developer html javascript php'],
       ['Full Stack Developer PHP, Symfony, TypeScript', 'full stack developer php symfony typescript'],

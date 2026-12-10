@@ -15,8 +15,8 @@ const SENIORITY = new Map(
   ),
 );
 
-function seniorityLevels(tokens: Set<string>): Set<string> {
-  const levels = new Set<string>();
+function seniorityLevels(tokens: Set<string>): Set<Seniority> {
+  const levels = new Set<Seniority>();
   for (const t of tokens) {
     const level = SENIORITY.get(t);
     if (level) levels.add(level);

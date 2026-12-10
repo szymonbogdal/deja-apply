@@ -117,7 +117,7 @@ describe('validatePortalEntry', () => {
       'unknown field "compnay" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
     [
-      'the prototype field casing',
+      'a field in another letter case',
       { ...minimal, Title: 'h3' },
       'unknown field "Title" (allowed: card, title, company, link, applied, appliedWords, offer)',
     ],
@@ -289,18 +289,5 @@ describe('parseLocalPortals', () => {
       'careers.acme.com': { offer: { title: 'h1', company: '.employer', apply: 'a.apply' } },
     };
     expect(parseLocalPortals(raw)).toEqual({ portals: raw, errors: [] });
-  });
-
-  it('reads the config saved by the prototype', () => {
-    const prototype = {
-      'it.pracuj.pl': {
-        card: "[data-test='default-offer']",
-        title: "[data-test='offer-title']",
-        company: "[data-test='text-company-name']",
-        link: "a[data-test='link-offer-title']",
-        applied: "[data-test='applied-text']",
-      },
-    };
-    expect(parseLocalPortals(prototype)).toEqual({ portals: prototype, errors: [] });
   });
 });

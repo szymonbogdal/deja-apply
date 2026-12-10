@@ -28,13 +28,14 @@ export const BUILTIN_PORTALS: PortalConfig = builtinPortals;
 export const listSelectors = (entry: PortalEntry | null): ListSelectors | null =>
   entry?.card === undefined ? null : entry;
 
+const normalizeHost = (hostname: string) => hostname.toLowerCase().replace(/\.$/, '');
+
 function portalDomain(config: PortalConfig, hostname: string): string | null {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
+  const host = normalizeHost(hostname);
   let best: string | null = null;
   for (const domain of Object.keys(config)) {
-    const key = domain.toLowerCase();
-    const matches = host === key || host.endsWith(`.${key}`);
-    if (matches && (best === null || key.length > best.length)) best = domain;
+    const matches = host === domain || host.endsWith(`.${domain}`);
+    if (matches && (best === null || domain.length > best.length)) best = domain;
   }
   return best;
 }
@@ -45,11 +46,7 @@ export function findPortal(config: PortalConfig, hostname: string): PortalEntry 
 }
 
 export const siteDomain = (config: PortalConfig, hostname: string) =>
-  portalDomain(config, hostname) ??
-  hostname
-    .toLowerCase()
-    .replace(/\.$/, '')
-    .replace(/^www\./, '');
+  portalDomain(config, hostname) ?? normalizeHost(hostname).replace(/^www\./, '');
 
 export function matchPatterns(domains: string[]): string[] {
   return domains.flatMap((domain) => [`*://${domain}/*`, `*://*.${domain}/*`]);
