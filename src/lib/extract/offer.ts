@@ -16,8 +16,11 @@ function isJobPosting(node: JsonObject): boolean {
   return type === 'JobPosting' || (Array.isArray(type) && type.includes('JobPosting'));
 }
 
+/** JSON-LD nests a posting in a list or a @graph, a level or two deep: no need to walk a page's whole data. */
+const MAX_DEPTH = 5;
+
 function jobPostings(data: unknown, depth = 0): JsonObject[] {
-  if (depth > 5) return [];
+  if (depth > MAX_DEPTH) return [];
   if (Array.isArray(data)) return data.flatMap((item) => jobPostings(item, depth + 1));
   if (!isObject(data)) return [];
   if (isJobPosting(data)) return [data];

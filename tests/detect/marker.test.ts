@@ -13,13 +13,6 @@ const builtIn = (domain: string): ListSelectors => ({
   applied: undefined,
 });
 
-const NOFLUFFJOBS: ListSelectors = {
-  card: "closest:a[href*='/job/']",
-  title: "[data-cy='title position on the job offer listing']",
-  company: '.tw-row-start-4 > span:first-of-type',
-  link: "a[href*='/job/']",
-};
-
 const LIST: ListSelectors = { card: 'li', title: 'h3', company: 'p' };
 
 function list(cards: string[]): Element[] {
@@ -63,7 +56,7 @@ describe('job boards (fixtures)', () => {
   it('nofluffjobs.com: the marker with the time since applying, found on a live list (2026-11-27)', () => {
     const page = 'https://nofluffjobs.com/pl/PHP';
     load(fixture('nofluffjobs-list.html'));
-    const entry = NOFLUFFJOBS;
+    const entry = builtIn('nofluffjobs.com');
     const cards = findCards(document, entry, page);
     const marker =
       '<div class="cq-md:tw-pr-0 tw-col-start-2 tw-flex tw-items-center tw-row-start-5 tw-text-teal tw-text-xs ng-star-inserted"><inline-icon commonicon="check" class="common-icon"><svg class="inline-svg"><use href="#common-check"></use></svg></inline-icon> Zaaplikowano:&nbsp; <span class="tw-text-gray">8 dni temu</span></div>';

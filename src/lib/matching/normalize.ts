@@ -25,17 +25,19 @@ export function fold(text: string): string {
   );
 }
 
-function tokenize(text: string): string[] {
+export function tokenize(text: string): string[] {
   return text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }
+
+export const words = (text: string) => tokenize(fold(text));
 
 const longestFirst = (a: string[], b: string[]) => b.length - a.length;
 
 /** Long, unambiguous legal forms, removed anywhere in the name. */
-const LEGAL_ANYWHERE = VOCABULARY.legalForms.map((form) => tokenize(fold(form))).sort(longestFirst);
+const LEGAL_ANYWHERE = VOCABULARY.legalForms.map(words).sort(longestFirst);
 
 /** Short legal forms, removed only from the end of the name, repeatedly ("GmbH & Co. KG"). */
-const LEGAL_TAIL = VOCABULARY.legalFormsAtEnd.map((form) => tokenize(fold(form))).sort(longestFirst);
+const LEGAL_TAIL = VOCABULARY.legalFormsAtEnd.map(words).sort(longestFirst);
 
 function startsWithAt(tokens: string[], at: number, words: string[]): boolean {
   if (at + words.length > tokens.length) return false;
@@ -75,7 +77,7 @@ function removeTail(tokens: string[], phrases: string[][]): string[] {
 }
 
 export function normalizeCompany(name: string): string {
-  const tokens = tokenize(fold(name));
+  const tokens = words(name);
   let result = removeAnywhere(tokens, LEGAL_ANYWHERE);
   result = removeTail(result, LEGAL_TAIL);
   // A name made only of a legal form keeps its tokens: an empty key would match nothing.
@@ -83,7 +85,7 @@ export function normalizeCompany(name: string): string {
   return result.join(' ');
 }
 
-export const hasLegalForm = (name: string) => normalizeCompany(name) !== tokenize(fold(name)).join(' ');
+export const hasLegalForm = (name: string) => normalizeCompany(name) !== words(name).join(' ');
 
 const GENDER_WORD = '(?:[kmfdnxwh*]|div|inna|inne|she|he|they|her|him|them)';
 /** "(k/m)", "(K/M/N)", "(m/f/d)", "(she/he/they)", "(m/w/div)" */

@@ -1,20 +1,16 @@
 import { cardsAroundLinks } from '../extract/cards';
 import { cleanText } from '../extract/dom';
-import { groupLinks, type LinkGroup } from './links';
+import { groupLinks, inDocumentOrder, type LinkGroup } from './links';
 import { textElements } from './text';
 import type { Confidence } from './types';
-import { hasJobWord, textTokens } from './vocabulary';
-
-interface OfferList {
-  links: Element[];
-  cards: Element[];
-  confidence: Confidence;
-}
+import { hasJobWord, pathWords, textTokens } from './vocabulary';
 
 interface Parts {
   links: Element[];
   cards: Element[];
 }
+
+type OfferList = Parts & { confidence: Confidence };
 
 interface Candidate {
   group: LinkGroup;
@@ -22,8 +18,13 @@ interface Candidate {
   score: number;
 }
 
-const MIN_OFFERS = 3;
+export const MIN_OFFERS = 3;
+/** Text elements beyond the link that make a card count in full: a title, a company, a place, a salary, a date. */
 const RICH_CARD = 5;
+/** A card with less than this share of the typical text is pagination or a banner, not an offer. */
+export const MIN_TEXT_SHARE = 0.5;
+/** How many words of a text its URL has to spell to be taken for its slug. */
+export const SPELLED_WORDS = 2;
 
 const PAGE_CHROME = 'nav, [role="navigation"], [role="banner"], [role="contentinfo"]';
 const SECTIONING = 'article, section, main, aside';
@@ -53,19 +54,13 @@ function sameShapeShare(cards: Element[]): number {
 const linkText = (link: Element) =>
   cleanText(link.textContent) || link.getAttribute('title') || link.getAttribute('aria-label') || '';
 
-function pathWords(link: Element, base: string): string[] {
-  try {
-    return textTokens(decodeURIComponent(new URL(link.getAttribute('href')!, base).pathname));
-  } catch {
-    return [];
-  }
-}
-
 /** Offer URLs usually spell the title ("/php-developer-acme-123"), redirects and apply links do not ("/l/123"). */
 function namesCard(card: Element, links: Element[], base: string): boolean {
   const words = new Set(textTokens(cleanText(card.textContent)));
   return links.some(
-    (link) => card.contains(link) && pathWords(link, base).filter((word) => words.has(word)).length >= 2,
+    (link) =>
+      card.contains(link) &&
+      pathWords(new URL(link.getAttribute('href')!, base)).filter((word) => words.has(word)).length >= SPELLED_WORDS,
   );
 }
 
@@ -93,9 +88,6 @@ function scoreGroup(group: LinkGroup, boundary: Element, base: string): Candidat
 
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
-const inDocumentOrder = (elements: Element[]) =>
-  [...elements].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-
 /**
  * Some boards link offers in one list through two URL patterns (an offer page and a redirect to the employer), or
  * the pattern of a few offers differs. Links of another pattern join the list when they make cards next to the
@@ -107,7 +99,9 @@ function joiner(best: Candidate, boundary: Element, base: string) {
   const shapes = new Set(best.cards.map(shape));
   const typical = median(best.cards.map((card) => textElements(card).length));
   const fits = (card: Element) =>
-    parents.has(card.parentElement!) && shapes.has(shape(card)) && textElements(card).length * 2 >= typical;
+    parents.has(card.parentElement!) &&
+    shapes.has(shape(card)) &&
+    textElements(card).length >= MIN_TEXT_SHARE * typical;
 
   return (list: Parts, other: LinkGroup): Parts | null => {
     const inList = (link: Element) => [...parents].some((parent) => parent.contains(link));
@@ -120,6 +114,7 @@ function joiner(best: Candidate, boundary: Element, base: string) {
   };
 }
 
+// Tuned on the job board fixtures.
 function confidence(score: number, rival: number): Confidence {
   if (score >= 2 * rival) return 'high';
   return score >= 1.25 * rival ? 'medium' : 'low';

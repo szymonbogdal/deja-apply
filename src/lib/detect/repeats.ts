@@ -1,11 +1,10 @@
 import { cleanText } from '../extract/dom';
+import { MIN_OFFERS } from './list';
 
 export interface RepeatedCard {
   card: Element;
   title: Element;
 }
-
-const MIN_CARDS = 3;
 
 interface Step {
   tag: string;
@@ -40,5 +39,5 @@ export function repeatedCards(title: Element): RepeatedCard[] {
     });
     if (repeats.length >= best.length && repeats.some((repeat) => repeat.card === card)) best = repeats;
   }
-  return best.length >= MIN_CARDS ? best : [];
+  return best.length >= MIN_OFFERS ? best : [];
 }

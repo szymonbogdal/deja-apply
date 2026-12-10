@@ -43,15 +43,13 @@ describe('isApplyLabel', () => {
   });
 });
 
-function load(body: string) {
-  document.body.innerHTML = body;
-}
+const setBody = (html: string) => (document.body.innerHTML = html);
 
 describe('proposeApplyButton', () => {
   it('pracuj.pl: the quick apply link, shown three times, one copy hidden (2026-11-30)', () => {
     const link = (hidden = false) =>
       `<a class="quick-apply_b1hld5dn _button_cdbaf_1" data-test="anchor-apply" href="https://www.pracuj.pl/aplikuj/php-senior-developer" title="Aplikuj na ogłoszenie" role="button"${hidden ? ' style="display: none"' : ''}>Aplikuj szybko</a>`;
-    load(
+    setBody(
       `<a class="ui_2fEp9" href="#offer-apply-panel">Przejdź do panelu aplikowania</a>
        <header>${link(true)}</header><main><h1>PHP Senior Developer</h1>${link()}</main><aside>${link()}</aside>
        <a data-test="linkCvCreator" href="https://cv.pracuj.pl/">Kreator CV</a>`,
@@ -62,7 +60,7 @@ describe('proposeApplyButton', () => {
   it('justjoin.it: every selector of the button also matches buttons of the same look (2026-11-30)', () => {
     const button = (text: string, variant: string, extra = '') =>
       `<button class="MuiButtonBase-root MuiButton-root MuiButton-solid MuiButton-${variant} mui-1c8e3pe" ${extra}><div class="MuiBox-root mui-sgqd20">${text}</div></button>`;
-    load(
+    setBody(
       `<form id="search-bar-form"><div class="MuiStack-root mui-1">${button('Search', 'solidGradient', 'id="searchbar-submit" type="submit"')}</div></form>
        <header><div class="MuiStack-root mui-2">${button('Log in', 'solidPrimary')}</div></header>
        <div class="MuiStack-root mui-14zr2vc"><h1>Lead Fullstack Engineer</h1>${button('Save', 'plain')}${button('Apply', 'solidGradient')}</div>
@@ -74,7 +72,7 @@ describe('proposeApplyButton', () => {
   });
 
   it('takes the button, not the text inside it', () => {
-    load(`<div><button data-test="apply"><span><i></i>Apply now</span></button></div>`);
+    setBody(`<div><button data-test="apply"><span><i></i>Apply now</span></button></div>`);
     expect(proposeApplyButton(document)).toBe("[data-test='apply']");
   });
 
@@ -85,7 +83,7 @@ describe('proposeApplyButton', () => {
     ['a hidden button', `<button data-test="apply" style="display: none">Aplikuj</button>`],
     ['the extension’s own button', `<div ${UI_ATTR}><button data-test="apply">Apply</button></div>`],
   ])('proposes nothing for %s', (_, body) => {
-    load(body);
+    setBody(body);
     expect(proposeApplyButton(document)).toBeNull();
   });
 });

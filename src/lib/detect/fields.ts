@@ -75,16 +75,18 @@ const evidence = (traits: Traits, weights: Weights) =>
 
 const titleScore = (f: SlotFeatures) => evidence(f.traits, TITLE_WEIGHTS) * f.coverage * f.distinct;
 
-/** Several offers of one employer are common, so a company repeats more than a title does. */
+const DISTINCT_COMPANIES = 0.3;
+
 const companyScore = (f: SlotFeatures) =>
-  evidence(f.traits, COMPANY_WEIGHTS) * f.coverage * Math.min(1, f.distinct / 0.3);
+  evidence(f.traits, COMPANY_WEIGHTS) * f.coverage * Math.min(1, f.distinct / DISTINCT_COMPANIES);
 
 const textAt = (slot: Slot, i: number) => fold(cleanText(slot.elements[i]?.textContent));
 
-/** The same text shown twice (e.g. for desktop and mobile) does not compete with itself. */
+const SAME_VALUES = 0.8;
+
 function sameValues(a: Slot, b: Slot): boolean {
   const both = a.elements.map((_, i) => i).filter((i) => a.elements[i] && b.elements[i]);
-  return both.length > 0 && both.filter((i) => textAt(a, i) === textAt(b, i)).length >= 0.8 * both.length;
+  return both.length > 0 && both.filter((i) => textAt(a, i) === textAt(b, i)).length >= SAME_VALUES * both.length;
 }
 
 interface Ranked {
@@ -135,6 +137,7 @@ const coverageOf = (elements: (Element | undefined)[]) => elements.filter(Boolea
 /** Titles without job words mean the list is not one of job offers, whatever its fields look like. */
 const JOB_LIST = 0.25;
 
+// The confidence thresholds are tuned on the job board fixtures.
 function titleConfidence({ score, rival }: Ranked, elements: (Element | undefined)[], jobWords: number): Confidence {
   const coverage = coverageOf(elements);
   if (jobWords < JOB_LIST || coverage < 0.3) return 'low';

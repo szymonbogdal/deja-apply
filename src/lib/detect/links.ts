@@ -31,6 +31,10 @@ function parseLink(link: Element, base: string, page: string | null): ParsedLink
   };
 }
 
+export const inDocumentOrder = (elements: Element[]) =>
+  [...elements].sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+
+/** Shorter numbers are counts and page numbers that belong to the slug: "top-10", "page-2". */
 const isId = (token: string | undefined) => !!token && /^\d{4,}$/.test(token);
 
 /** "php-developer-123456" to "*-#": a slug with an id apart from a plain slug like "remote-jobs". */

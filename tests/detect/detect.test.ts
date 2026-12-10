@@ -65,6 +65,7 @@ describe('job boards (fixtures): offers found, with the right title and company'
     expect(expected.offers).toHaveLength(count);
     expect(read(detection)).toEqual(expected.offers);
     expect(detection!.confidence.title).toBe('high');
+    expect(detection!.confidence.cards).not.toBe('low');
     expect(detection!.confidence.company).not.toBe('low');
   });
 

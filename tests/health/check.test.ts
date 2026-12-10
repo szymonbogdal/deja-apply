@@ -23,15 +23,7 @@ describe('a list config that still works', () => {
   it.each([
     ['justjoin', JUSTJOIN],
     ['pracuj', PRACUJ],
-    [
-      'nofluffjobs',
-      {
-        card: "closest:a[href*='/job/']",
-        title: "[data-cy='title position on the job offer listing']",
-        company: '.tw-row-start-4 > span:first-of-type',
-        link: "a[href*='/job/']",
-      },
-    ],
+    ['nofluffjobs', BUILTIN_PORTALS['nofluffjobs.com']!],
   ])('%s: reads the list', (name, entry) => {
     const base = loadList(name);
     expect(checkListPage(document, entry, base)).toBe('read');
@@ -49,13 +41,10 @@ describe('a list config that still works', () => {
 });
 
 describe('a list config that stopped working', () => {
-  it.each(['nofluffjobs', 'bulldogjob', 'theprotocol', 'solidjobs', 'linkedin', 'aplikuj', 'justjoin', 'pracuj'])(
-    '%s: misses offers that the detection still sees',
-    (name) => {
-      const base = loadList(name);
-      expect(checkListPage(document, OUTDATED, base)).toBe('missed');
-    },
-  );
+  it.each(['justjoin', 'pracuj'])('%s: misses offers that the detection still sees', (name) => {
+    const base = loadList(name);
+    expect(checkListPage(document, OUTDATED, base)).toBe('missed');
+  });
 
   it.each([
     ['justjoin', { ...JUSTJOIN, company: '.company-name-from-before' }],

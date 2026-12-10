@@ -3,6 +3,11 @@ import builtinPortals from './builtin-portals.json';
 export const CLOSEST_PREFIX = 'closest:';
 export const OWN_TEXT_PREFIX = 'own:';
 
+export function closestLink(card: string): string | null {
+  const value = card.trim();
+  return value.startsWith(CLOSEST_PREFIX) ? value.slice(CLOSEST_PREFIX.length).trim() : null;
+}
+
 export interface ListSelectors {
   card: string;
   title: string;
