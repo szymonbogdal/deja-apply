@@ -52,6 +52,19 @@ function unknownFields(entry: Record<string, unknown>, allowed: readonly string[
     .map((key) => `unknown field "${key}" (allowed: ${allowed.join(', ')})`);
 }
 
+function offerErrors(offer: unknown, check: SelectorCheck): string[] {
+  if (!isObject(offer)) return ['"offer" must be an object: { "title": …, "company": …, "apply": … }'];
+  const errors = unknownFields(offer, OFFER_FIELDS).map((e) => `"offer": ${e}`);
+  const readsOffer = 'title' in offer || 'company' in offer;
+  for (const field of OFFER_FIELDS) {
+    let error: string | null = null;
+    if (field in offer) error = selectorError(offer[field], field === 'apply' ? null : OWN_TEXT_PREFIX, check);
+    else if (field === 'apply' || readsOffer) error = 'is required';
+    if (error) errors.push(`"offer.${field}": ${error}`);
+  }
+  return errors;
+}
+
 export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValidSelector): string[] {
   if (!isObject(raw)) return ['the config must be an object with selectors'];
   const errors = unknownFields(raw, [...LIST_FIELDS, 'appliedWords', 'offer']);
@@ -65,21 +78,7 @@ export function validatePortalEntry(raw: unknown, check: SelectorCheck = isValid
   }
   const wordsError = 'appliedWords' in raw && appliedWordsError(raw);
   if (wordsError) errors.push(wordsError);
-  if ('offer' in raw) {
-    const offer = raw.offer;
-    if (!isObject(offer)) {
-      errors.push('"offer" must be an object: { "title": …, "company": …, "apply": … }');
-    } else {
-      errors.push(...unknownFields(offer, OFFER_FIELDS).map((e) => `"offer": ${e}`));
-      const readsOffer = 'title' in offer || 'company' in offer;
-      for (const field of OFFER_FIELDS) {
-        let error: string | null = null;
-        if (field in offer) error = selectorError(offer[field], field === 'apply' ? null : OWN_TEXT_PREFIX, check);
-        else if (field === 'apply' || readsOffer) error = 'is required';
-        if (error) errors.push(`"offer.${field}": ${error}`);
-      }
-    }
-  }
+  if ('offer' in raw) errors.push(...offerErrors(raw.offer, check));
   return errors;
 }
 
