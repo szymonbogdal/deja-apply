@@ -124,37 +124,38 @@ function join(parts: Candidate[], combinator: string): Candidate {
   };
 }
 
+/** One step from each list, in every combination: [[a, b], [c]] gives "a c" and "b c". */
+function chains(lists: Candidate[][], combinator: string): Candidate[] {
+  const paths = lists.reduce<Candidate[][]>(
+    (heads, steps) => heads.flatMap((head) => steps.map((step) => [...head, step])),
+    [[]],
+  );
+  return paths.map((parts) => join(parts, combinator));
+}
+
 /**
  * Its own steps, a chain from its parent and grandparent, its tag after its previous sibling, or an own step under
  * a token of a farther ancestor, up to the card itself.
  */
 export function elementCandidates(el: Element, card: Element, isGenerated: IsGenerated): Candidate[] {
+  const stepsOf = (node: Element) => [...tokenSteps(node, isGenerated), ...structuralSteps(node, card)];
   const structure = structuralSteps(el, card);
-  const own = [...tokenSteps(el, isGenerated), ...structure];
+  const own = stepsOf(el);
   const ancestors: Element[] = [];
   for (let node = el; node !== card && node.parentElement; node = node.parentElement) {
     ancestors.push(node.parentElement);
   }
   const [parent, grandparent, ...farther] = ancestors;
-
-  const candidates = [...own];
-  if (parent) {
-    const parentSteps = [...tokenSteps(parent, isGenerated), ...structuralSteps(parent, card)];
-    for (const up of parentSteps) for (const last of structure) candidates.push(join([up, last], ' > '));
-    for (const top of grandparent ? structuralSteps(grandparent, card) : []) {
-      for (const up of parentSteps) for (const last of structure) candidates.push(join([top, up, last], ' > '));
-    }
-  }
+  const parentSteps = parent ? stepsOf(parent) : [];
   const previous = el === card ? null : el.previousElementSibling;
-  for (const before of previous ? [...tokenSteps(previous, isGenerated), ...structuralSteps(previous, card)] : []) {
-    for (const last of structure) candidates.push(join([before, last], ' + '));
-  }
-  for (const anchor of [grandparent, ...farther].filter((node) => node !== undefined)) {
-    for (const token of tokenSteps(anchor, isGenerated)) {
-      for (const last of own) candidates.push(join([token, last], ' '));
-    }
-  }
-  return candidates;
+  const anchors = [grandparent, ...farther].filter((node) => node !== undefined);
+  return [
+    ...own,
+    ...chains([parentSteps, structure], ' > '),
+    ...(grandparent ? chains([structuralSteps(grandparent, card), parentSteps, structure], ' > ') : []),
+    ...(previous ? chains([stepsOf(previous), structure], ' + ') : []),
+    ...chains([anchors.flatMap((anchor) => tokenSteps(anchor, isGenerated)), own], ' '),
+  ];
 }
 
 function compareTiers(a: number[], b: number[]): number {
