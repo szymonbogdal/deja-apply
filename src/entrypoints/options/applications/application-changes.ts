@@ -22,14 +22,3 @@ export async function removeApplication(app: Application): Promise<Change> {
   await deleteApplication(db, app.id);
   return { text: t('applicationDeleted', app.company, app.title), undo: () => restoreApplications(db, [app]) };
 }
-
-export function siteOf(app: Application): string {
-  for (const url of app.urls) {
-    try {
-      return new URL(url).hostname.replace(/^www\./, '');
-    } catch {
-      // Backups are imported as they are, so an address may not parse.
-    }
-  }
-  return '';
-}

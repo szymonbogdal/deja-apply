@@ -4,20 +4,21 @@ import AppIcon from '@/components/AppIcon.vue';
 import type { Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
+import { formatDate, t } from '@/platform/i18n';
 import CompanyAvatar from '../companies/CompanyAvatar.vue';
 import { companyLink } from '../links';
 import { run } from '../toast';
 import PopMenu from '../ui/PopMenu.vue';
-import { changeStatus, removeApplication, siteOf } from './application-changes';
+import { changeStatus, removeApplication } from './application-changes';
+import { offerLinks, siteOf } from './offer-links';
 import StatusMenu from './StatusMenu.vue';
-import { formatDate, t } from '@/platform/i18n';
 
 const props = defineProps<{ app: Application; company?: Company; selected: boolean }>();
 const emit = defineEmits<{ open: []; sameCompany: [] }>();
 
 const mainName = computed(() => props.company?.name ?? props.app.company);
 const noReply = computed(() => noReplyDays(props.app));
-const offerUrl = computed(() => props.app.urls.find((url) => /^https?:/.test(url)));
+const offerUrl = computed(() => offerLinks(props.app)[0]);
 
 const setStatus = (status: Status) => run(() => changeStatus([props.app], status));
 const remove = () => run(() => removeApplication(props.app));

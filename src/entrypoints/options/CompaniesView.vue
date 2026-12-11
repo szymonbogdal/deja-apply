@@ -8,7 +8,7 @@ import { STATUSES } from '@/lib/matching/types';
 import { t } from '@/platform/i18n';
 import { loadDifferentCompanies, markDifferentCompanies } from '@/platform/storage';
 import { joinCompany } from './companies/company-changes';
-import { describeCompany } from './companies/describe-company';
+import { describeCompany, otherNames } from './companies/describe-company';
 import CompanyAvatar from './companies/CompanyAvatar.vue';
 import CompanyPanel from './companies/CompanyPanel.vue';
 import ComparePanel from './companies/ComparePanel.vue';
@@ -72,7 +72,7 @@ async function markDifferent([a, b]: [Company, Company]) {
   </header>
 
   <div class="toolbar">
-    <label class="search find">
+    <label class="search">
       <AppIcon name="search" />
       <input
         v-model="query"
@@ -121,17 +121,7 @@ async function markDifferent([a, b]: [Company, Company]) {
       <div class="about">
         <div class="names">
           <b>{{ company.name }}</b>
-          <span v-if="company.names.length > 1" class="aka">
-            {{
-              t(
-                'alsoNamed',
-                company.names
-                  .slice(1)
-                  .map((n) => n.name)
-                  .join(', '),
-              )
-            }}
-          </span>
+          <span v-if="company.names.length > 1" class="aka">{{ t('alsoNamed', otherNames(company)) }}</span>
         </div>
         <div class="meta">{{ describeCompany(company) }}</div>
       </div>
@@ -161,18 +151,8 @@ async function markDifferent([a, b]: [Company, Company]) {
 
 <style scoped>
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
   justify-content: space-between;
-  gap: 8px;
   margin: 0 0 14px;
-}
-
-.find {
-  flex: 1;
-  min-width: 220px;
-  max-width: 340px;
 }
 
 .suggestions {
@@ -257,14 +237,5 @@ async function markDifferent([a, b]: [Company, Company]) {
 
 .banner {
   margin: 0 0 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
-.empty {
-  padding: 40px 0;
-  text-align: center;
 }
 </style>

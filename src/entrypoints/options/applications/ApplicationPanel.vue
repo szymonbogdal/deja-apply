@@ -11,9 +11,10 @@ import { db } from '../data';
 import { companyLink } from '../links';
 import { run } from '../toast';
 import SidePanel from '../ui/SidePanel.vue';
-import { changeStatus, removeApplication, siteOf } from './application-changes';
+import { changeStatus, removeApplication } from './application-changes';
 import ApplicationFields, { type ApplicationDraft } from './ApplicationFields.vue';
 import CompanyApplications from './CompanyApplications.vue';
+import { offerLinks, parseLinks, siteOf } from './offer-links';
 import StatusMenu from './StatusMenu.vue';
 
 const props = defineProps<{ app: Application; company?: Company; companies: Company[]; addingName: boolean }>();
@@ -46,7 +47,7 @@ watch(
 );
 
 const otherApps = computed(() => props.company?.apps.filter((a) => a.id !== props.app.id) ?? []);
-const links = computed(() => props.app.urls.filter((url) => /^https?:/.test(url)));
+const links = computed(() => offerLinks(props.app));
 const site = computed(() => siteOf(props.app));
 
 function patch(): Partial<ApplicationInput> {
@@ -62,7 +63,7 @@ function patch(): Partial<ApplicationInput> {
   }
   if (edited.salary !== before.salary) changes.salary = edited.salary;
   if (edited.notes !== before.notes) changes.notes = edited.notes;
-  if (edited.urls !== before.urls) changes.urls = edited.urls.split(/\s+/).filter(Boolean);
+  if (edited.urls !== before.urls) changes.urls = parseLinks(edited.urls);
   return changes;
 }
 
@@ -86,16 +87,12 @@ async function remove() {
 
 <template>
   <SidePanel :label="t('application')" @close="emit('close')">
-    <template #header>
-      <CompanyAvatar :name="company?.name ?? app.company" />
-      <div class="heading">
-        <h2>
-          <a v-if="company" :href="companyLink(company.key)" :title="t('showCompany')">{{ app.company }}</a>
-          <template v-else>{{ app.company }}</template>
-        </h2>
-        <div class="muted">{{ app.title }}</div>
-      </div>
+    <template #icon><CompanyAvatar :name="company?.name ?? app.company" /></template>
+    <template #title>
+      <a v-if="company" class="company" :href="companyLink(company.key)" :title="t('showCompany')">{{ app.company }}</a>
+      <template v-else>{{ app.company }}</template>
     </template>
+    <template #subtitle>{{ app.title }}</template>
 
     <div class="status">
       <StatusMenu :status="app.status" @change="setStatus" />
@@ -148,26 +145,17 @@ async function remove() {
       <CompanyApplications :apps="otherApps" @open="emit('open', $event)" />
     </div>
 
-    <template #footer>
+    <template #footer-start>
       <button class="btn danger" type="button" @click="remove">{{ t('delete') }}</button>
-      <span class="push">
-        <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
-        <button class="btn primary" type="submit" form="application-form">{{ t('save') }}</button>
-      </span>
+    </template>
+    <template #footer>
+      <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
+      <button class="btn primary" type="submit" form="application-form">{{ t('save') }}</button>
     </template>
   </SidePanel>
 </template>
 
 <style scoped>
-.heading {
-  min-width: 0;
-}
-
-h2 {
-  margin: 0;
-  font-size: 16px;
-}
-
 .status {
   display: flex;
   align-items: center;
@@ -209,18 +197,12 @@ h2 {
   text-decoration: underline;
 }
 
-h2 a {
+.company {
   color: inherit;
   text-decoration: none;
 }
 
-h2 a:hover {
+.company:hover {
   text-decoration: underline;
-}
-
-.push {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
 }
 </style>

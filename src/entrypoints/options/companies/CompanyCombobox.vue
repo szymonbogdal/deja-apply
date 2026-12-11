@@ -5,6 +5,7 @@ import { areSimilar, type Company } from '@/lib/companies/companies';
 import { fold, normalizeCompany } from '@/lib/matching/normalize';
 import { t, tn } from '@/platform/i18n';
 import { MessageText } from '../ui/message-text';
+import { otherNames } from './describe-company';
 
 const props = defineProps<{ company: Company; companies: Company[] }>();
 const emit = defineEmits<{ merge: [name: string]; cancel: [] }>();
@@ -42,8 +43,10 @@ function highlight(name: string, q: string): [string, string, string] {
 }
 
 function option(company: Company, group: string, q = ''): Option {
-  const others = company.names.slice(1).map((n) => n.name);
-  const meta = [tn('applicationCount', company.apps.length), others.length ? t('alsoNamed', others.join(', ')) : '']
+  const meta = [
+    tn('applicationCount', company.apps.length),
+    company.names.length > 1 ? t('alsoNamed', otherNames(company)) : '',
+  ]
     .filter(Boolean)
     .join(' · ');
   return { id: company.key, group, name: company.name, parts: highlight(company.name, q), meta };
