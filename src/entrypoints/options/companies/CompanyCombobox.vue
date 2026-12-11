@@ -13,6 +13,7 @@ interface Option {
   id: string;
   group: string;
   name: string;
+  parts: [string, string, string];
   meta: string;
   fresh?: boolean;
 }
@@ -24,12 +25,28 @@ const root = ref<HTMLElement | null>(null);
 const input = ref<HTMLInputElement | null>(null);
 const listId = `combo-${Math.random().toString(36).slice(2)}`;
 
-function option(company: Company, group: string): Option {
+function highlight(name: string, q: string): [string, string, string] {
+  const chars = [...name];
+  let folded = '';
+  const charAt: number[] = [];
+  chars.forEach((char, i) => {
+    const part = fold(char);
+    folded += part;
+    charAt.push(...Array<number>(part.length).fill(i));
+  });
+  const at = q ? folded.indexOf(q) : -1;
+  if (at < 0) return [name, '', ''];
+  const start = charAt[at]!;
+  const end = charAt[at + q.length - 1]! + 1;
+  return [chars.slice(0, start).join(''), chars.slice(start, end).join(''), chars.slice(end).join('')];
+}
+
+function option(company: Company, group: string, q = ''): Option {
   const others = company.names.slice(1).map((n) => n.name);
   const meta = [tn('applicationCount', company.apps.length), others.length ? t('alsoNamed', others.join(', ')) : '']
     .filter(Boolean)
     .join(' · ');
-  return { id: company.key, group, name: company.name, meta };
+  return { id: company.key, group, name: company.name, parts: highlight(company.name, q), meta };
 }
 
 const options = computed<Option[]>(() => {
@@ -44,22 +61,22 @@ const options = computed<Option[]>(() => {
     ];
   }
   const matches = others.filter((c) => c.names.some((n) => fold(n.name).includes(q)));
-  const list = matches.map((c) => option(c, t('comboMatches')));
+  const list = matches.map((c) => option(c, t('comboMatches'), q));
   const key = normalizeCompany(text);
   const known = props.companies.some((c) => c.names.some((n) => n.key === key));
   if (key && !known)
-    list.push({ id: `new:${key}`, group: t('comboNewName'), name: text, meta: t('comboNoApplications'), fresh: true });
+    list.push({
+      id: `new:${key}`,
+      group: t('comboNewName'),
+      name: text,
+      parts: [text, '', ''],
+      meta: t('comboNoApplications'),
+      fresh: true,
+    });
   return list;
 });
 
 watch(query, () => (active.value = 0));
-
-function highlight(name: string): [string, string, string] {
-  const q = query.value.trim();
-  const at = q ? name.toLowerCase().indexOf(q.toLowerCase()) : -1;
-  if (at < 0) return [name, '', ''];
-  return [name.slice(0, at), name.slice(at, at + q.length), name.slice(at + q.length)];
-}
 
 async function move(step: number) {
   const count = options.value.length;
@@ -138,8 +155,8 @@ onMounted(() => {
           >
             <span v-if="item.fresh">{{ t('comboAdd', item.name) }}</span>
             <span v-else>
-              {{ highlight(item.name)[0] }}<mark>{{ highlight(item.name)[1] }}</mark
-              >{{ highlight(item.name)[2] }}
+              {{ item.parts[0] }}<mark>{{ item.parts[1] }}</mark
+              >{{ item.parts[2] }}
             </span>
             <span class="meta">{{ item.meta }}</span>
           </div>
