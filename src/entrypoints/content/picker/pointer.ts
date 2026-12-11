@@ -83,6 +83,7 @@ export class Pointer {
       return;
     }
     if (!this.picking || !this.current || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+    if (event.composedPath()[0] instanceof HTMLInputElement) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     if (event.key === 'ArrowDown') this.widened.pop();
