@@ -105,7 +105,7 @@ export function isRendered(card: Element, signature: string): boolean {
   if (card.getAttribute(SIG_ATTR) !== signature) return false;
   const ui = ownUi(card);
   // A card cloned by the page (e.g. a carousel) copies our host element, but not its shadow root.
-  return !ui || !!ui.shadowRoot;
+  return !!ui?.shadowRoot;
 }
 
 interface Dismissal {
@@ -115,10 +115,23 @@ interface Dismissal {
 
 const dismissals = new WeakMap<Element, Dismissal>();
 
+/** Taken, so a second press cannot save the offer twice, and given back when saving fails. */
 export function takeDismissal(card: Element): Dismissal | null {
-  const dismissal = dismissals.get(card) ?? null;
+  const dismissal = dismissals.get(card);
+  if (!dismissal) return null;
   dismissals.delete(card);
-  return dismissal;
+  return {
+    offer: dismissal.offer,
+    run: async () => {
+      try {
+        return await dismissal.run();
+      } catch (error) {
+        const undecided = card.hasAttribute(SIG_ATTR) && !card.hasAttribute(DIM_ATTR);
+        if (undecided && !dismissals.has(card)) dismissals.set(card, dismissal);
+        throw error;
+      }
+    },
+  };
 }
 
 export function clearMark(card: Element): void {
@@ -181,8 +194,6 @@ export function renderMark(card: Element, signature: string, result: MatchResult
 
   const host = document.createElement('div');
   host.setAttribute(UI_ATTR, '');
-  // Covers the card to draw its frame, but lets clicks through to it; the z-index is above a card's overlay link
-  // (justjoin.it) but below sticky page headers.
   host.style.cssText = `all: initial !important; position: absolute !important; inset: 0 !important; z-index: 5 !important; pointer-events: none !important; border-radius: inherit !important; ${HOST_DISPLAY}`;
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.append(el('style', '', baseCss + SHADOW_CSS), ui);
