@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import type { PortalEntry } from '@/lib/config/portals';
+import { siteDomain, type PortalEntry } from '@/lib/config/portals';
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
 import { t } from '@/platform/i18n';
 import { MessageText } from '../ui/message-text';
@@ -14,10 +14,9 @@ const domainText = ref('');
 const json = ref(JSON.stringify(props.entry ?? TEMPLATE, null, 2));
 
 function toDomain(text: string): string {
-  const value = text.trim().toLowerCase();
-  if (!value.includes('://')) return value;
+  const value = text.trim();
   try {
-    return new URL(value).hostname.replace(/^www\./, '');
+    return siteDomain({}, value.includes('://') ? new URL(value).hostname : value);
   } catch {
     return value;
   }

@@ -159,8 +159,8 @@ async function openPicker(tabId: number, mode: PickerMode) {
 
 async function allowSite(s: Site) {
   if (!(await requestHostAccess([s.domain]))) return;
-  s.access = true;
   if (s.known) await injectContentScript(s.tabId).catch(() => undefined);
+  await loadSite();
 }
 
 async function turnOnSite({ tabId, domain, access }: Site) {
