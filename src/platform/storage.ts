@@ -13,10 +13,16 @@ const LAST_EXPORT_KEY = 'lastExport';
 const SORT_ORDERS_KEY = 'sortOrders';
 const LIST_HEALTH_KEY = 'listHealth';
 
+const stored = async (key: string): Promise<unknown> => (await browser.storage.local.get(key))[key];
+
+async function storedRecord<T>(key: string): Promise<Record<string, T>> {
+  const value = await stored(key);
+  return value && typeof value === 'object' ? (value as Record<string, T>) : {};
+}
+
 export async function loadLocalPortals(): Promise<LocalPortals> {
-  const stored = (await browser.storage.local.get(PORTALS_KEY))[PORTALS_KEY];
-  // Selectors were checked before saving, and the service worker has no DOM to check them again.
-  return stored === undefined ? {} : parseLocalPortals(stored, () => true).portals;
+  const portals = await stored(PORTALS_KEY);
+  return portals === undefined ? {} : parseLocalPortals(portals, () => true).portals;
 }
 
 export async function saveLocalPortals(portals: LocalPortals): Promise<void> {
@@ -28,10 +34,7 @@ export async function bumpDataVersion(): Promise<void> {
   await browser.storage.local.set({ [DATA_VERSION_KEY]: crypto.randomUUID() });
 }
 
-async function collapsedDocks(): Promise<Record<string, boolean>> {
-  const stored = (await browser.storage.local.get(COLLAPSED_DOCKS_KEY))[COLLAPSED_DOCKS_KEY];
-  return stored && typeof stored === 'object' ? (stored as Record<string, boolean>) : {};
-}
+const collapsedDocks = () => storedRecord<boolean>(COLLAPSED_DOCKS_KEY);
 
 export async function isDockCollapsed(hostname: string): Promise<boolean> {
   return (await collapsedDocks())[hostname] === true;
@@ -44,10 +47,7 @@ export async function setDockCollapsed(hostname: string, collapsed: boolean): Pr
   await browser.storage.local.set({ [COLLAPSED_DOCKS_KEY]: docks });
 }
 
-async function dismissedMarkers(): Promise<Record<string, string[]>> {
-  const stored = (await browser.storage.local.get(DISMISSED_MARKERS_KEY))[DISMISSED_MARKERS_KEY];
-  return stored && typeof stored === 'object' ? (stored as Record<string, string[]>) : {};
-}
+const dismissedMarkers = () => storedRecord<string[]>(DISMISSED_MARKERS_KEY);
 
 export async function isMarkerDismissed(domain: string, selector: string): Promise<boolean> {
   return (await dismissedMarkers())[domain]?.includes(selector) ?? false;
@@ -67,8 +67,8 @@ export async function clearDismissedMarkers(domain: string): Promise<void> {
 }
 
 export async function loadDifferentCompanies(): Promise<Set<string>> {
-  const stored = (await browser.storage.local.get(DIFFERENT_COMPANIES_KEY))[DIFFERENT_COMPANIES_KEY];
-  return new Set(Array.isArray(stored) ? (stored as string[]) : []);
+  const pairs = await stored(DIFFERENT_COMPANIES_KEY);
+  return new Set(Array.isArray(pairs) ? (pairs as string[]) : []);
 }
 
 export async function markDifferentCompanies(pair: string): Promise<void> {
@@ -77,18 +77,15 @@ export async function markDifferentCompanies(pair: string): Promise<void> {
 }
 
 export async function loadLastExport(): Promise<string | null> {
-  const stored = (await browser.storage.local.get(LAST_EXPORT_KEY))[LAST_EXPORT_KEY];
-  return typeof stored === 'string' ? stored : null;
+  const exportedAt = await stored(LAST_EXPORT_KEY);
+  return typeof exportedAt === 'string' ? exportedAt : null;
 }
 
 export async function saveLastExport(exportedAt: string): Promise<void> {
   await browser.storage.local.set({ [LAST_EXPORT_KEY]: exportedAt });
 }
 
-async function sortOrders(): Promise<Record<string, string>> {
-  const stored = (await browser.storage.local.get(SORT_ORDERS_KEY))[SORT_ORDERS_KEY];
-  return stored && typeof stored === 'object' ? (stored as Record<string, string>) : {};
-}
+const sortOrders = () => storedRecord<string>(SORT_ORDERS_KEY);
 
 export async function loadSortOrder(list: string): Promise<string | undefined> {
   return (await sortOrders())[list];
@@ -98,10 +95,7 @@ export async function saveSortOrder(list: string, order: string): Promise<void> 
   await browser.storage.local.set({ [SORT_ORDERS_KEY]: { ...(await sortOrders()), [list]: order } });
 }
 
-async function listHealth(): Promise<Record<string, ListHistory>> {
-  const stored = (await browser.storage.local.get(LIST_HEALTH_KEY))[LIST_HEALTH_KEY];
-  return stored && typeof stored === 'object' ? (stored as Record<string, ListHistory>) : {};
-}
+const listHealth = () => storedRecord<ListHistory>(LIST_HEALTH_KEY);
 
 export async function loadListHistory(domain: string): Promise<ListHistory> {
   const history = (await listHealth())[domain];
