@@ -2,6 +2,7 @@ import { today, type CalendarDate } from '../dates';
 import { normalizeCompany, normalizeTitle } from '../matching/normalize';
 import type { Application, Source, Status } from '../matching/types';
 import { cleanUrl, urlKey } from '../matching/url';
+import { DataError } from './errors';
 import type { DejaApplyDb } from './schema';
 
 export interface ApplicationInput {
@@ -36,7 +37,7 @@ export function mergeUrls(existing: string[], added: string[]): string[] {
 function keysOrThrow(company: string, title: string): Pick<Application, 'companyKey' | 'titleKey'> {
   const companyKey = normalizeCompany(company);
   const titleKey = normalizeTitle(title);
-  if (!companyKey || !titleKey) throw new Error('Company and job title must contain letters or digits.');
+  if (!companyKey || !titleKey) throw new DataError('no-letters');
   return { companyKey, titleKey };
 }
 
@@ -72,7 +73,7 @@ async function modifyApplication(
 ): Promise<Application> {
   const updated = await db.transaction('rw', db.applications, async () => {
     const app = await db.applications.get(id);
-    if (!app) throw new Error('Application not found.');
+    if (!app) throw new DataError('not-found');
     const next = { ...change(app), updatedAt: new Date().toISOString() };
     await db.applications.put(next);
     return next;
@@ -115,6 +116,7 @@ export function applyAgain(
   db: DejaApplyDb,
   id: string,
   url: string | undefined,
+  note: (appliedBefore: CalendarDate) => string,
   now = new Date(),
 ): Promise<Application> {
   return modifyApplication(db, id, (app) => ({
@@ -122,11 +124,10 @@ export function applyAgain(
     status: 'applied',
     appliedAt: today(now),
     urls: url ? mergeUrls(app.urls, [url]) : app.urls,
-    notes: [app.notes, `Applied before on ${app.appliedAt}.`].filter(Boolean).join('\n\n'),
+    notes: [app.notes, note(app.appliedAt)].filter(Boolean).join('\n\n'),
   }));
 }
 
-/** Puts back records exactly as they were, with the same ids: undo of an edit or a deletion. */
 export async function restoreApplications(db: DejaApplyDb, apps: Application[]): Promise<void> {
   await db.applications.bulkPut(apps);
   await db.changed();

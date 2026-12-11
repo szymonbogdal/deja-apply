@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createApplication, listApplications } from '@/lib/db/applications';
 import { addAlias } from '@/lib/db/aliases';
-import { importPortalMarkers, type MarkedOffer } from '@/lib/db/markers';
+import { importPortalMarkers, type MarkedOffer, type MarkerNotes } from '@/lib/db/markers';
 import type { CalendarDate } from '@/lib/dates';
 import { useTestDb } from './test-db';
 
 const t = useTestDb();
-const run = (offers: MarkedOffer[]) => importPortalMarkers(t.db, offers);
+const notes: MarkerNotes = { dated: 'Dated.', approximate: (shown) => `About: ${shown}.`, undated: 'Undated.' };
+const run = (offers: MarkedOffer[]) => importPortalMarkers(t.db, offers, notes);
 
 async function onlyApplication() {
   const apps = await listApplications(t.db);
@@ -25,7 +26,7 @@ describe('importPortalMarkers', () => {
     expect(await run([ideamotive])).toEqual({ created: 1, updated: 0 });
     const app = await onlyApplication();
     expect(app).toMatchObject({ company: 'Ideamotive', source: 'portal-marker', urls: [ideamotive.url] });
-    expect(app.notes).toMatch(/did not show the application date/);
+    expect(app.notes).toBe('Undated.');
     expect(t.onChange).toHaveBeenCalledTimes(1);
   });
 
@@ -33,7 +34,7 @@ describe('importPortalMarkers', () => {
     await run([{ ...ideamotive, appliedAt: '2026-10-01' as CalendarDate }]);
     const app = await onlyApplication();
     expect(app.appliedAt).toBe('2026-10-01');
-    expect(app.notes).not.toMatch(/did not show/);
+    expect(app.notes).toBe('Dated.');
   });
 
   it('says the date is approximate when the marker gave it roughly', async () => {
@@ -42,7 +43,7 @@ describe('importPortalMarkers', () => {
     ]);
     const app = await onlyApplication();
     expect(app.appliedAt).toBe('2026-10-25');
-    expect(app.notes).toMatch(/"Zaaplikowano miesiąc temu", so the date is approximate/);
+    expect(app.notes).toBe('About: Zaaplikowano miesiąc temu.');
   });
 
   it('creates no duplicates on repeated scans of the same list', async () => {
@@ -127,7 +128,7 @@ describe('importPortalMarkers', () => {
       appliedAt: '2026-10-01',
       urls: [ideamotive.url],
     });
-    expect(app.notes).toMatch(/^Too far from home\n\nSaved automatically/);
+    expect(app.notes).toBe('Too far from home\n\nDated.');
     expect(t.onChange).toHaveBeenCalledTimes(1);
     expect(await run([ideamotive, ideamotive])).toEqual({ created: 0, updated: 0 });
   });

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
+import { errorText } from '@/components/error-text';
+import { statusLabel } from '@/components/match-text';
 import { isDisabled, planPortalImport, type LocalPortals, type PortalImport } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { today } from '@/lib/dates';
-import { BackupError, exportBackup, importBackup, parseBackup, type Backup } from '@/lib/db/backup';
-import { formatDay, t, tn } from '@/platform/i18n';
+import { BackupError, exportBackup, importBackup, parseBackup, type Backup, type BackupWarning } from '@/lib/db/backup';
+import { formatDay, t, tn, type MessageKey } from '@/platform/i18n';
 import { requestHostAccess } from '@/platform/permissions';
 import { saveLastExport, saveLocalPortals } from '@/platform/storage';
 import { db } from './data';
-import { errorText, run, showToast } from './toast';
+import { run, showToast } from './toast';
 import { MessageText } from './ui/message-text';
 
 const props = defineProps<{
@@ -22,8 +24,24 @@ const emit = defineEmits<{ exported: [] }>();
 interface PendingImport {
   fileName: string;
   backup: Backup;
-  warnings: string[];
+  warnings: BackupWarning[];
   sites: PortalImport[];
+}
+
+const WARNINGS: Record<BackupWarning['problem'], MessageKey> = {
+  'not-object': 'backupWarningNotObject',
+  'no-name': 'backupWarningNoName',
+  'no-status': 'backupWarningNoStatus',
+  'unknown-status': 'backupWarningUnknownStatus',
+  'no-date': 'backupWarningNoDate',
+  'invalid-date': 'backupWarningInvalidDate',
+  'invalid-alias': 'backupWarningInvalidAlias',
+  'site-config': 'backupWarningSiteConfig',
+};
+
+function warningText(warning: BackupWarning): string {
+  if (warning.problem === 'site-config') return t(WARNINGS[warning.problem], warning.error);
+  return t(WARNINGS[warning.problem], warning.record, warning.value ?? '', statusLabel('applied'));
 }
 
 const pending = shallowRef<PendingImport | null>(null);
@@ -163,7 +181,7 @@ async function importFile() {
         <details v-if="pending.warnings.length" class="warn">
           <summary>{{ tn('backupProblems', pending.warnings.length) }}</summary>
           <ul>
-            <li v-for="warning in pending.warnings" :key="warning">{{ warning }}</li>
+            <li v-for="(warning, i) in pending.warnings" :key="i">{{ warningText(warning) }}</li>
           </ul>
         </details>
         <label class="choice">

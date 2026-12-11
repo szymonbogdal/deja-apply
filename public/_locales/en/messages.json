@@ -319,6 +319,15 @@
   "fieldNotesPlaceholder": { "message": "Recruiter, next steps, impressions…" },
   "showCompany": { "message": "Show the company" },
   "fromJobBoardHint": { "message": "Saved from the job board's “Applied” marker" },
+  "markerNote": { "message": "Saved automatically from the job board's “Applied” marker." },
+  "markerNoteApproximate": {
+    "message": "Saved automatically from the job board's “Applied” marker. It showed “$1”, so the date is approximate.",
+    "description": "$1: the text of the marker, e.g. Applied 2 weeks ago."
+  },
+  "markerNoteUndated": {
+    "message": "Saved automatically from the job board's “Applied” marker. It showed no date, so this is the day the marker was found."
+  },
+  "appliedBeforeNote": { "message": "Applied before on $1.", "description": "$1: date as YYYY-MM-DD." },
   "fromJobBoard": { "message": "from job board" },
   "noReplyDays": { "message": "no reply · $1 d", "description": "$1: number of days; \"d\" is short for days." },
   "moreActions": { "message": "More actions" },
@@ -327,12 +336,15 @@
   "delete": { "message": "Delete" },
   "openApplication": { "message": "Open the application" },
   "invalidDate": { "message": "Enter a valid application date." },
+  "errorNoLetters": { "message": "Company and job title must contain letters or digits." },
+  "errorNoCompanyNames": { "message": "Enter both company names." },
+  "errorNotFound": { "message": "This application no longer exists." },
   "savedCompany": { "message": "Saved: $1", "description": "$1: company name." },
   "application": { "message": "Application" },
   "appliedOnSite": { "message": "applied $1 on $2", "description": "$1: date, $2: website domain." },
   "appliedDate": { "message": "applied $1", "description": "$1: date." },
   "fromJobBoardNote": {
-    "message": "Saved from the job board’s “Applied” marker. If you delete it, it comes back the next time a list with that marker is opened."
+    "message": "Saved from the job board's “Applied” marker. If you delete it, it comes back the next time a list with that marker is opened."
   },
   "offerLinks": { "message": "Offer links" },
   "offerLinksPlaceholder": { "message": "One address per line" },
@@ -429,6 +441,25 @@
   },
   "backupProblems_one": { "message": "$1 problem found; that record is fixed or skipped" },
   "backupProblems_other": { "message": "$1 problems found; those records are fixed or skipped" },
+  "backupWarningNotObject": { "message": "Application $1: not an application record, skipped." },
+  "backupWarningNoName": {
+    "message": "Application $1: no company or job title with letters or digits, skipped."
+  },
+  "backupWarningNoStatus": {
+    "message": "Application $1: no status, set to “$3”.",
+    "description": "$3: name of the status the record gets."
+  },
+  "backupWarningUnknownStatus": {
+    "message": "Application $1: unknown status “$2”, set to “$3”.",
+    "description": "$2: status from the file, $3: name of the status the record gets."
+  },
+  "backupWarningNoDate": { "message": "Application $1: no application date, set to today." },
+  "backupWarningInvalidDate": {
+    "message": "Application $1: invalid application date “$2”, set to today.",
+    "description": "$2: date from the file."
+  },
+  "backupWarningInvalidAlias": { "message": "Other company name $1: invalid, skipped." },
+  "backupWarningSiteConfig": { "message": "Site configs: $1", "description": "$1: validation error, in English." },
   "merge": { "message": "Merge" },
   "mergeHint": { "message": "Add what is missing; the newer version of each application wins." },
   "replace": { "message": "Replace" },

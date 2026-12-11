@@ -1,6 +1,7 @@
 import { CompanyResolver } from '../matching/aliases';
 import { normalizeCompany } from '../matching/normalize';
 import type { CompanyAlias } from '../matching/types';
+import { DataError } from './errors';
 import type { DejaApplyDb } from './schema';
 
 export function listAliases(db: DejaApplyDb): Promise<CompanyAlias[]> {
@@ -14,7 +15,7 @@ export function listAliases(db: DejaApplyDb): Promise<CompanyAlias[]> {
 export async function addAlias(db: DejaApplyDb, nameA: string, nameB: string): Promise<CompanyAlias | null> {
   const keyA = normalizeCompany(nameA);
   const keyB = normalizeCompany(nameB);
-  if (!keyA || !keyB) throw new Error('Enter both company names.');
+  if (!keyA || !keyB) throw new DataError('no-company-names');
   const alias = await db.transaction('rw', db.companyAliases, db.applications, async () => {
     const aliases = await db.companyAliases.toArray();
     const link = new CompanyResolver(aliases).link(keyA, keyB);
