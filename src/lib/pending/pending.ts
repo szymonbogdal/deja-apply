@@ -52,11 +52,5 @@ export function withoutExpired(pendings: PendingApplication[], now: number): Pen
   return fresh.length === pendings.length ? pendings : fresh;
 }
 
-export function withoutOffer(pendings: PendingApplication[], offer: OfferData): PendingApplication[] {
-  const key = offerKey(offer);
-  const rest = pendings.filter((pending) => offerKey(pending.offer) !== key);
-  return rest.length === pendings.length ? pendings : rest;
-}
-
 export const pendingsForTab = (pendings: PendingApplication[], tabId: number) =>
   pendings.filter((pending) => pending.tabIds.length === 0 || pending.tabIds.includes(tabId));

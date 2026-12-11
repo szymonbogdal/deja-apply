@@ -1,25 +1,22 @@
 import { createApplication } from '@/lib/db/applications';
 import { matchOffers } from '@/lib/db/matching';
 import type { DejaApplyDb } from '@/lib/db/schema';
-import type { OfferData } from '@/lib/matching/types';
+import type { MatchLevel, OfferData } from '@/lib/matching/types';
 import {
   addPending,
   linkOpenedTab,
   pendingsForTab,
   unlinkTab,
   withoutExpired,
-  withoutOffer,
   type PendingApplication,
   type PendingDecision,
 } from '@/lib/pending/pending';
 import { loadPendings, savePendings } from '@/platform/session';
 
+const isSaved = (level: MatchLevel | undefined) => level === 'same-offer' || level === 'not-interested';
+
 type Change = (pendings: PendingApplication[]) => PendingApplication[] | Promise<PendingApplication[]>;
 
-/**
- * Tab events and messages change the pending applications concurrently, and a new tab opened by the "Apply" button
- * must see the pending application its click created: every change waits for the previous one.
- */
 export class PendingApplications {
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -36,6 +33,10 @@ export class PendingApplications {
     return this.update((pendings) => pendings);
   }
 
+  async dropExpired(): Promise<void> {
+    await this.update((pendings) => pendings);
+  }
+
   async forTab(tabId: number): Promise<PendingApplication[]> {
     return pendingsForTab(await this.list(), tabId);
   }
@@ -46,7 +47,7 @@ export class PendingApplications {
 
   async track(offer: OfferData, tabId: number): Promise<void> {
     await this.update(async (pendings) =>
-      (await this.isSaved(offer)) ? pendings : addPending(pendings, offer, tabId, Date.now()),
+      isSaved(await this.matchLevel(offer)) ? pendings : addPending(pendings, offer, tabId, Date.now()),
     );
   }
 
@@ -58,15 +59,23 @@ export class PendingApplications {
     await this.update((pendings) => unlinkTab(pendings, tabId));
   }
 
-  async forgetOffer(offer: OfferData): Promise<void> {
-    await this.update((pendings) => withoutOffer(pendings, offer));
+  async forgetSaved(): Promise<void> {
+    await this.update(async (pendings) => {
+      const results = await matchOffers(
+        this.db,
+        pendings.map(({ offer }) => offer),
+      );
+      const open = pendings.filter((_, i) => !isSaved(results[i]?.level));
+      return open.length === pendings.length ? pendings : open;
+    });
   }
 
   async decide(id: string, decision: PendingDecision): Promise<void> {
     await this.update(async (pendings) => {
       const pending = pendings.find((p) => p.id === id);
       if (!pending) return pendings;
-      if (decision !== 'dismiss') {
+      const level = await this.matchLevel(pending.offer);
+      if (decision !== 'dismiss' && level !== 'same-offer' && level !== decision) {
         const { company, title, url } = pending.offer;
         await createApplication(this.db, { company, title, status: decision, urls: url ? [url] : [] });
       }
@@ -74,9 +83,9 @@ export class PendingApplications {
     });
   }
 
-  private async isSaved(offer: OfferData): Promise<boolean> {
+  private async matchLevel(offer: OfferData): Promise<MatchLevel | undefined> {
     const [result] = await matchOffers(this.db, [offer]);
-    return result?.level === 'same-offer' || result?.level === 'not-interested';
+    return result?.level;
   }
 
   private update(change: Change): Promise<PendingApplication[]> {
