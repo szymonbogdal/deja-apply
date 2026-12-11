@@ -8,16 +8,10 @@ import {
   type PortalEntry,
 } from '@/lib/config/portals';
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
-import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { t, tn } from '@/platform/i18n';
 import { sendToBackground, type PickerMode } from '@/platform/messages';
-import {
-  clearDismissedMarkers,
-  dismissMarker,
-  isMarkerDismissed,
-  loadLocalPortals,
-  saveLocalPortals,
-} from '@/platform/storage';
+import { clearDismissedMarkers, dismissMarker, loadLocalPortals, saveLocalPortals } from '@/platform/storage';
+import { markerProposal } from '../hint/applied-hint';
 import { Highlights, type HighlightKind } from './highlights';
 import { createPickerHost, type PickerHost } from './host';
 import { ListDraft, type ListField } from './list-draft';
@@ -55,8 +49,8 @@ const SCOPES: Partial<Record<PickerMode, string>> = {
 
 const AUTO_CLOSE_MS = 3000;
 
-const LIST_HINT = t('wizardListKeys');
-const OFFER_HINT = t('wizardOfferKeys');
+const KEYS_HINT = t('wizardOfferKeys');
+const LEAVE_OUT_KEYS_HINT = t('wizardListKeys');
 
 function offerDomain(urls: (string | undefined)[], domain: string, config: PortalConfig): string | null {
   const counts = new Map<string, number>();
@@ -135,9 +129,7 @@ export class SitePicker {
 
   private async findMarker(list: ListDraft): Promise<string | null> {
     const entry = list.entry();
-    if (!entry || entry.applied) return null;
-    const proposal = proposeAppliedMarker(list.cardElements(), entry);
-    return proposal && !(await isMarkerDismissed(this.domain, proposal)) ? proposal : null;
+    return entry && markerProposal(this.domain, entry, list.cardElements());
   }
 
   private startMarker(current: PortalEntry | null): void {
@@ -297,7 +289,7 @@ export class SitePicker {
       ],
       legend,
       offers: field === 'applied' ? undefined : list.offers(),
-      hint: LIST_HINT,
+      hint: LEAVE_OUT_KEYS_HINT,
       actions: [
         {
           label: t('back'),
@@ -331,7 +323,7 @@ export class SitePicker {
         ...this.markerWordsNote(),
       ],
       legend: this.highlight({ card: cards, applied: read }),
-      hint: LIST_HINT,
+      hint: LEAVE_OUT_KEYS_HINT,
       actions: [
         { label: t('save'), primary: true, disabled: !read.length, run: () => void this.save() },
         ...(proposed ? [{ label: t('wizardNotThis'), run: () => void this.dismiss(proposal) }] : []),
@@ -386,7 +378,7 @@ export class SitePicker {
       notes: choice ? [] : this.offerPickNotes(field, read),
       choice,
       legend,
-      hint: field === 'apply' ? LIST_HINT : OFFER_HINT,
+      hint: field === 'apply' ? LEAVE_OUT_KEYS_HINT : KEYS_HINT,
       actions: [
         {
           label: t('back'),

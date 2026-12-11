@@ -1,9 +1,15 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
-import { listSelectors, type PortalEntry } from '@/lib/config/portals';
+import { listSelectors, type ListSelectors, type PortalEntry } from '@/lib/config/portals';
 import { proposeAppliedMarker } from '@/lib/detect/marker';
 import { findCards } from '@/lib/extract/cards';
 import { isMarkerDismissed } from '@/platform/storage';
 import { removeMarkerNotice, renderMarkerNotice } from './render';
+
+export async function markerProposal(domain: string, list: ListSelectors, cards: Element[]): Promise<string | null> {
+  if (list.applied) return null;
+  const proposal = proposeAppliedMarker(cards, list);
+  return proposal && !(await isMarkerDismissed(domain, proposal)) ? proposal : null;
+}
 
 export class AppliedMarkerHint {
   private proposal: string | null = null;
@@ -44,9 +50,7 @@ export class AppliedMarkerHint {
   }
 
   private async find(): Promise<string | null> {
-    const entry = listSelectors(this.entry);
-    if (!entry || entry.applied) return null;
-    const proposal = proposeAppliedMarker(findCards(document, entry, location.href), entry);
-    return proposal && !(await isMarkerDismissed(this.domain, proposal)) ? proposal : null;
+    const list = listSelectors(this.entry);
+    return list && markerProposal(this.domain, list, findCards(document, list, location.href));
   }
 }
