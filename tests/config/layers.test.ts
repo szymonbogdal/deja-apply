@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addPortalDomain,
   keepLocalEntry,
   listPortals,
   mergePortals,
@@ -210,6 +211,28 @@ describe('setLocalEntry and keepLocalEntry', () => {
     expect(setLocalEntry(builtin, local, 'pracuj.pl', entry('mine'))['nofluffjobs.com']).toBe(local['nofluffjobs.com']);
     expect(keepLocalEntry(builtin, local, 'nofluffjobs.com')).toBe(local);
     expect(local).toEqual({ 'nofluffjobs.com': entry('nfj') });
+  });
+});
+
+describe('addPortalDomain', () => {
+  it('turns a disabled built-in site back on instead of leaving it without selectors', () => {
+    const local = { ...overridden('pracuj.pl', { disabled: true }), 'nofluffjobs.com': entry('nfj') };
+    const added = addPortalDomain(builtin, local, 'pracuj.pl');
+    expect(added).toEqual({ 'nofluffjobs.com': entry('nfj') });
+    expect(mergePortals(builtin, added)['pracuj.pl']).toEqual(builtin['pracuj.pl']);
+  });
+
+  it('adds an unknown site without selectors', () => {
+    expect(addPortalDomain(builtin, {}, 'bulldogjob.pl')).toEqual({ 'bulldogjob.pl': {} });
+  });
+
+  it.each([
+    ['a built-in site', 'justjoin.it', {}],
+    ['a subdomain of a built-in site', 'it.pracuj.pl', {}],
+    ['a custom site', 'nofluffjobs.com', { 'nofluffjobs.com': entry('nfj') }],
+    ['an overridden built-in site', 'pracuj.pl', overridden('pracuj.pl', entry('mine'))],
+  ])('leaves %s as it is', (_, domain, local: LocalPortals) => {
+    expect(addPortalDomain(builtin, local, domain)).toBe(local);
   });
 });
 

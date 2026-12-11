@@ -1,4 +1,4 @@
-import { mergePortals, sameContent, setLocalEntry } from '@/lib/config/layers';
+import { addPortalDomain, mergePortals, sameContent, setLocalEntry } from '@/lib/config/layers';
 import {
   BUILTIN_PORTALS,
   findPortal,
@@ -66,7 +66,7 @@ function offerDomain(urls: (string | undefined)[], domain: string, config: Porta
   }
   const [host, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? [];
   if (!host || count! * 2 < urls.length || findPortal(config, host)) return null;
-  const other = siteDomain(config, host);
+  const other = siteDomain({ ...BUILTIN_PORTALS, ...config }, host);
   return isPortalDomain(other) ? other : null;
 }
 
@@ -83,6 +83,7 @@ export class SitePicker {
   private autoClose: ReturnType<typeof setTimeout> | undefined;
   private marker: { proposal: string | null } | null;
   private foundMarker: string | null = null;
+  private closed = false;
 
   constructor(
     private onClose: () => void,
@@ -103,6 +104,7 @@ export class SitePicker {
   async open(): Promise<void> {
     try {
       const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
+      if (this.closed) return;
       this.domain = siteDomain(config, location.hostname);
       const current = config[this.domain] ?? null;
       if (this.marker) return this.startMarker(current);
@@ -122,6 +124,8 @@ export class SitePicker {
   }
 
   close(): void {
+    if (this.closed) return;
+    this.closed = true;
     clearTimeout(this.autoClose);
     this.pointer.destroy();
     this.highlights.destroy();
@@ -171,6 +175,7 @@ export class SitePicker {
   }
 
   private render(): void {
+    if (this.closed) return;
     const view = this.view();
     const picking = this.step.name === 'list-pick' || this.step.name === 'offer-pick';
     this.pointer.setPicking(picking);
@@ -491,9 +496,8 @@ export class SitePicker {
   private async addDomain(list: boolean, domain: string): Promise<void> {
     try {
       const local = await loadLocalPortals();
-      if (!findPortal(mergePortals(BUILTIN_PORTALS, local), domain)) {
-        await saveLocalPortals(setLocalEntry(BUILTIN_PORTALS, local, domain, {}));
-      }
+      const added = addPortalDomain(BUILTIN_PORTALS, local, domain);
+      if (added !== local) await saveLocalPortals(added);
       const granted = await sendToBackground({ type: 'openSiteAccess', domain });
       this.go({ name: 'saved', list, otherDomain: null });
       this.notes = [

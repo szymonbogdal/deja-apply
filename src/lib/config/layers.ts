@@ -90,6 +90,12 @@ export const enablePortals = (local: LocalPortals, domains: string[]): LocalPort
     Object.entries(local).filter(([domain, entry]) => !(isDisabled(entry) && domains.includes(domain))),
   );
 
+export function addPortalDomain(builtin: PortalConfig, local: LocalPortals, domain: string): LocalPortals {
+  const own = local[domain];
+  if (own && isDisabled(own)) return enablePortals(local, [domain]);
+  return findPortal(mergePortals(builtin, local), domain) ? local : setLocalEntry(builtin, local, domain, {});
+}
+
 export function keepLocalEntry(builtin: PortalConfig, local: LocalPortals, domain: string): LocalPortals {
   const own = local[domain];
   const base = builtin[domain];
