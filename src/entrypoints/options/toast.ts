@@ -1,4 +1,5 @@
 import { shallowRef } from 'vue';
+import { errorText } from '@/components/error-text';
 import { t } from '@/platform/i18n';
 
 interface Toast {
@@ -18,8 +19,6 @@ const SHOWN_MS = 6000;
 export const toast = shallowRef<Toast | null>(null);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let lastId = 0;
-
-export const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function showToast(text: string, { error = false, undo }: { error?: boolean; undo?: Toast['undo'] } = {}): void {
   clearTimeout(timer);

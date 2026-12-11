@@ -43,7 +43,7 @@ describe('createApplication', () => {
     ['title of gender markers only', 'Rublon', '(k/m)'],
     ['title of symbols', 'Rublon', '– / –'],
   ])('rejects a record that would match nothing: %s', async (_, company, title) => {
-    await expect(createApplication(t.db, { company, title })).rejects.toThrow();
+    await expect(createApplication(t.db, { company, title })).rejects.toMatchObject({ problem: 'no-letters' });
     expect(await listApplications(t.db)).toEqual([]);
     expect(t.onChange).not.toHaveBeenCalled();
   });
@@ -92,7 +92,9 @@ describe('updateApplication', () => {
 
   it('rejects a change that would leave no key, keeping the record', async () => {
     const app = await createApplication(t.db, { company: 'Foo', title: 'Bar' });
-    await expect(updateApplication(t.db, app.id, { title: '(m/f/d)' })).rejects.toThrow();
+    await expect(updateApplication(t.db, app.id, { title: '(m/f/d)' })).rejects.toMatchObject({
+      problem: 'no-letters',
+    });
     expect(await t.db.applications.get(app.id)).toEqual(app);
   });
 
@@ -111,7 +113,9 @@ describe('updateApplication', () => {
   });
 
   it('fails for an unknown id', async () => {
-    await expect(updateApplication(t.db, 'missing', { status: 'offer' })).rejects.toThrow();
+    await expect(updateApplication(t.db, 'missing', { status: 'offer' })).rejects.toMatchObject({
+      problem: 'not-found',
+    });
   });
 });
 

@@ -2,7 +2,7 @@ import type { LocalPortals } from '../config/layers';
 import { parseLocalPortals } from '../config/validate';
 import { parseCalendarDate, today } from '../dates';
 import { CompanyResolver } from '../matching/aliases';
-import { normalizeCompany } from '../matching/normalize';
+import { normalizeCompany, normalizeTitle } from '../matching/normalize';
 import { STATUSES, type Application, type CompanyAlias } from '../matching/types';
 import { buildApplication, listApplications } from './applications';
 import type { DejaApplyDb } from './schema';
@@ -17,6 +17,12 @@ export interface Backup {
 }
 
 const BACKUP_APPS = new Set(['deja-apply', 'job-tracker']);
+
+type RecordProblem =
+  'not-object' | 'no-name' | 'no-status' | 'unknown-status' | 'no-date' | 'invalid-date' | 'invalid-alias';
+
+export type BackupWarning =
+  { problem: RecordProblem; record: number; value?: string } | { problem: 'site-config'; error: string };
 
 export async function exportBackup(db: DejaApplyDb, portals: LocalPortals): Promise<Backup> {
   return {
@@ -34,36 +40,36 @@ type Fields = Partial<Record<keyof Application, unknown>>;
 const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
 /** Builds the record again, so keys follow the current normalization rules rather than those of the file. */
-function parseApplication(raw: Fields, now: Date, warn: (problem: string) => void): Application | null {
-  const company = text(raw.company);
-  const title = text(raw.title);
-  if (!company?.trim() || !title?.trim()) {
-    warn('missing company or job title, skipped');
+function parseApplication(
+  raw: Fields,
+  now: Date,
+  warn: (problem: RecordProblem, value?: string) => void,
+): Application | null {
+  const company = text(raw.company) ?? '';
+  const title = text(raw.title) ?? '';
+  if (!normalizeCompany(company) || !normalizeTitle(title)) {
+    warn('no-name');
     return null;
   }
   const status = STATUSES.find((s) => s === raw.status);
-  if (!status) warn(`unknown status "${String(raw.status)}", set to "applied"`);
+  if (raw.status === undefined) warn('no-status');
+  else if (!status) warn('unknown-status', String(raw.status));
   const appliedAt = parseCalendarDate(text(raw.appliedAt) ?? '');
-  if (!appliedAt) warn(`invalid application date "${String(raw.appliedAt)}", set to today`);
-  let app: Application;
-  try {
-    app = buildApplication(
-      {
-        company,
-        title,
-        status,
-        appliedAt: appliedAt ?? today(now),
-        urls: Array.isArray(raw.urls) ? raw.urls.filter((u) => typeof u === 'string') : [],
-        source: raw.source === 'portal-marker' ? 'portal-marker' : 'manual',
-        salary: text(raw.salary),
-        notes: text(raw.notes),
-      },
-      now,
-    );
-  } catch {
-    warn('company or job title without letters or digits, skipped');
-    return null;
-  }
+  if (raw.appliedAt === undefined) warn('no-date');
+  else if (!appliedAt) warn('invalid-date', String(raw.appliedAt));
+  const app = buildApplication(
+    {
+      company,
+      title,
+      status,
+      appliedAt: appliedAt ?? today(now),
+      urls: Array.isArray(raw.urls) ? raw.urls.filter((u) => typeof u === 'string') : [],
+      source: raw.source === 'portal-marker' ? 'portal-marker' : 'manual',
+      salary: text(raw.salary),
+      notes: text(raw.notes),
+    },
+    now,
+  );
   const id = text(raw.id);
   const updatedAt = text(raw.updatedAt);
   if (id) app.id = id;
@@ -94,18 +100,17 @@ export class BackupError extends Error {
   }
 }
 
-/** Checks a backup file before import. Problems with single records become warnings, not errors. */
-export function parseBackup(data: unknown): { backup: Backup; warnings: string[] } {
+export function parseBackup(data: unknown): { backup: Backup; warnings: BackupWarning[] } {
   if (!isObject(data) || !BACKUP_APPS.has(data.app as string)) throw new BackupError('not-backup');
   if (data.version !== 1) throw new BackupError('unsupported-version', data.version);
   if (!Array.isArray(data.applications)) throw new BackupError('no-applications');
 
   const now = new Date();
-  const warnings: string[] = [];
+  const warnings: BackupWarning[] = [];
   const applications: Application[] = [];
   data.applications.forEach((item: unknown, i) => {
-    const warn = (problem: string) => warnings.push(`Application ${i + 1}: ${problem}.`);
-    const app = isObject(item) ? parseApplication(item, now, warn) : (warn('not an object, skipped'), null);
+    const warn = (problem: RecordProblem, value?: string) => warnings.push({ problem, record: i + 1, value });
+    const app = isObject(item) ? parseApplication(item, now, warn) : (warn('not-object'), null);
     if (app) applications.push(app);
   });
 
@@ -114,14 +119,14 @@ export function parseBackup(data: unknown): { backup: Backup; warnings: string[]
   rawAliases.forEach((item, i) => {
     const alias = isObject(item) ? parseAlias(item) : null;
     if (alias) companyAliases.push(alias);
-    else warnings.push(`Company alias ${i + 1}: invalid, skipped.`);
+    else warnings.push({ problem: 'invalid-alias', record: i + 1 });
   });
 
   let portalConfig: LocalPortals | undefined;
   if (data.portalConfig !== undefined) {
     const parsed = parseLocalPortals(data.portalConfig);
     portalConfig = parsed.portals;
-    warnings.push(...parsed.errors.map((error) => `Site configs: ${error}`));
+    warnings.push(...parsed.errors.map((error) => ({ problem: 'site-config' as const, error })));
   }
 
   return {
@@ -137,10 +142,6 @@ export function parseBackup(data: unknown): { backup: Backup; warnings: string[]
   };
 }
 
-/**
- * `merge` keeps the newer version (by `updatedAt`) of a record with the same id and adds the rest;
- * `replace` clears the database first.
- */
 export async function importBackup(
   db: DejaApplyDb,
   backup: Backup,

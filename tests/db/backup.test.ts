@@ -158,30 +158,31 @@ describe('parseBackup', () => {
   const base = { company: 'Foo', title: 'Dev', status: 'applied', appliedAt: '2026-10-01', urls: [] };
 
   it.each([
-    ['no title', { company: 'Foo' }],
-    ['no company', { title: 'Dev' }],
-    ['a blank company', { ...base, company: '  ' }],
-    ['a title of gender markers only', { ...base, title: '(k/m)' }],
-    ['a number for a title', { ...base, title: 42 }],
-    ['not an object', 'Foo – Dev'],
-    ['null', null],
-  ])('skips a record with %s and says so', (_, record) => {
+    ['no title', { company: 'Foo' }, 'no-name'],
+    ['no company', { title: 'Dev' }, 'no-name'],
+    ['a blank company', { ...base, company: '  ' }, 'no-name'],
+    ['a title of gender markers only', { ...base, title: '(k/m)' }, 'no-name'],
+    ['a company of symbols and no status or date', { company: '***', title: 'Dev' }, 'no-name'],
+    ['a number for a title', { ...base, title: 42 }, 'no-name'],
+    ['not an object', 'Foo – Dev', 'not-object'],
+    ['null', null, 'not-object'],
+  ])('skips a record with %s and says so', (_, record, problem) => {
     const { backup, warnings } = parseBackup(fileOf({ applications: [base, record] }));
     expect(backup.applications).toHaveLength(1);
-    expect(warnings).toEqual([expect.stringMatching(/^Application 2: .*skipped/)]);
+    expect(warnings).toEqual([{ problem, record: 2 }]);
   });
 
   it.each([
-    ['an unknown status', { status: 'bogus' }, { status: 'applied' }, /status/],
-    ['no status', { status: undefined }, { status: 'applied' }, /status/],
-    ['a day that does not exist', { appliedAt: '2026-02-30' }, {}, /date/],
-    ['a timestamp for a date', { appliedAt: '2026-10-01T10:00:00Z' }, {}, /date/],
-    ['no date', { appliedAt: undefined }, {}, /date/],
-  ])('imports a record with %s, with a warning', (_, change, expected, warning) => {
+    ['an unknown status', { status: 'bogus' }, { status: 'applied' }, 'unknown-status', 'bogus'],
+    ['no status', { status: undefined }, { status: 'applied' }, 'no-status', undefined],
+    ['a day that does not exist', { appliedAt: '2026-02-30' }, {}, 'invalid-date', '2026-02-30'],
+    ['a timestamp for a date', { appliedAt: '2026-10-01T10:00:00Z' }, {}, 'invalid-date', '2026-10-01T10:00:00Z'],
+    ['no date', { appliedAt: undefined }, {}, 'no-date', undefined],
+  ])('imports a record with %s, with a warning', (_, change, expected, problem, value) => {
     const { backup, warnings } = parseBackup(fileOf({ applications: [{ ...base, ...change }] }));
     expect(backup.applications[0]!).toMatchObject(expected);
     expect(backup.applications[0]!.appliedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(warnings).toEqual([expect.stringMatching(warning)]);
+    expect(warnings).toEqual([{ problem, record: 1, value }]);
   });
 
   it('cleans field values without warnings', () => {
@@ -220,7 +221,7 @@ describe('parseBackup', () => {
   ])('skips an alias with %s and says so', (_, alias) => {
     const { backup, warnings } = parseBackup(fileOf({ companyAliases: [alias] }));
     expect(backup.companyAliases).toEqual([]);
-    expect(warnings).toEqual(['Company alias 1: invalid, skipped.']);
+    expect(warnings).toEqual([{ problem: 'invalid-alias', record: 1 }]);
   });
 
   it('accepts a file without aliases or site configs', () => {
@@ -243,14 +244,17 @@ describe('parseBackup', () => {
     );
     expect(backup.portalConfig).toEqual({ 'rocketjobs.pl': valid });
     expect(warnings).toEqual([
-      'Site configs: "bulldogjob.pl": "title": invalid CSS selector "h3::before[".',
-      'Site configs: "justjoin.it/offers": the key must be a bare domain, e.g. "justjoin.it", without https:// or a path.',
+      { problem: 'site-config', error: '"bulldogjob.pl": "title": invalid CSS selector "h3::before[".' },
+      {
+        problem: 'site-config',
+        error: '"justjoin.it/offers": the key must be a bare domain, e.g. "justjoin.it", without https:// or a path.',
+      },
     ]);
   });
 
   it('warns about site configs that are not an object', () => {
     const { backup, warnings } = parseBackup(fileOf({ portalConfig: ['justjoin.it'] }));
     expect(backup.portalConfig).toEqual({});
-    expect(warnings).toEqual(['Site configs: must be an object: { "domain": { … } }.']);
+    expect(warnings).toEqual([{ problem: 'site-config', error: 'must be an object: { "domain": { … } }.' }]);
   });
 });

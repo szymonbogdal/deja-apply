@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { errorText } from '@/components/error-text';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import {
@@ -10,10 +11,11 @@ import {
   restoreApplications,
   setStatus,
 } from '@/lib/db/applications';
-import { importPortalMarkers } from '@/lib/db/markers';
+import { importPortalMarkers, type MarkerNotes } from '@/lib/db/markers';
 import { matchOffers } from '@/lib/db/matching';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { injectContentScript, registerContentScript } from '@/platform/content-scripts';
+import { t } from '@/platform/i18n';
 import { handleBackgroundRequests, sendToTab, type OfferCommand } from '@/platform/messages';
 import { hasAllSitesAccess, hasHostAccess, watchHostAccess } from '@/platform/permissions';
 import { shareSessionWithContentScripts } from '@/platform/session';
@@ -50,6 +52,12 @@ async function offerShortcuts(): Promise<Record<OfferCommand, string>> {
   return shortcuts;
 }
 
+const MARKER_NOTES: MarkerNotes = {
+  dated: t('markerNote'),
+  approximate: (shown) => t('markerNoteApproximate', shown),
+  undated: t('markerNoteUndated'),
+};
+
 const settingsUrl = (hash: string) => `${browser.runtime.getURL('/options.html')}#${hash}`;
 
 export default defineBackground(() => {
@@ -66,10 +74,10 @@ export default defineBackground(() => {
     }
   }
 
-  handleBackgroundRequests({
+  handleBackgroundRequests(errorText, {
     matchOffers: async ({ offers }) => matchOffers(db, offers),
     importMarkers: async ({ offers }) => {
-      const counts = await importPortalMarkers(db, offers);
+      const counts = await importPortalMarkers(db, offers, MARKER_NOTES);
       await pendings.forgetSaved();
       return counts;
     },
@@ -84,7 +92,7 @@ export default defineBackground(() => {
       return app.id;
     },
     applyAgain: async ({ id, url }) => {
-      await applyAgain(db, id, url);
+      await applyAgain(db, id, url, (appliedBefore) => t('appliedBeforeNote', appliedBefore));
     },
     setStatus: async ({ id, status }) => setStatus(db, [id], status),
     deleteApplication: async ({ id }) => deleteApplication(db, id),

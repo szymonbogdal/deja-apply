@@ -10,19 +10,22 @@ export interface MarkedOffer extends OfferData {
   approximateDate?: string;
 }
 
-const NOTE_DATED = 'Saved automatically from the portal\'s "applied" marker.';
-const NOTE_UNDATED = `${NOTE_DATED} The portal did not show the application date; this is the day it was detected.`;
+export interface MarkerNotes {
+  dated: string;
+  approximate: (shown: string) => string;
+  undated: string;
+}
 
-function note({ appliedAt, approximateDate }: MarkedOffer): string {
-  if (!appliedAt) return NOTE_UNDATED;
-  if (approximateDate) return `${NOTE_DATED} The portal showed "${approximateDate}", so the date is approximate.`;
-  return NOTE_DATED;
+function note(notes: MarkerNotes, { appliedAt, approximateDate }: MarkedOffer): string {
+  if (!appliedAt) return notes.undated;
+  return approximateDate ? notes.approximate(approximateDate) : notes.dated;
 }
 
 /** Runs on every scan of a list, so an offer already saved may at most gain its URL, never a duplicate. */
 export async function importPortalMarkers(
   db: DejaApplyDb,
   offers: MarkedOffer[],
+  notes: MarkerNotes,
 ): Promise<{ created: number; updated: number }> {
   const valid = offers.filter((o) => normalizeCompany(o.company) && normalizeTitle(o.title));
   if (valid.length === 0) return { created: 0, updated: 0 };
@@ -53,7 +56,7 @@ export async function importPortalMarkers(
           source: 'portal-marker',
           appliedAt: offer.appliedAt ?? today(),
           urls: offer.url ? mergeUrls(app.urls, [offer.url]) : app.urls,
-          notes: [app.notes, note(offer)].filter(Boolean).join('\n\n'),
+          notes: [app.notes, note(notes, offer)].filter(Boolean).join('\n\n'),
           updatedAt: new Date().toISOString(),
         });
         await db.applications.put(app);
@@ -67,7 +70,7 @@ export async function importPortalMarkers(
         urls: offer.url ? [offer.url] : [],
         source: 'portal-marker',
         appliedAt: offer.appliedAt,
-        notes: note(offer),
+        notes: note(notes, offer),
       });
       await db.applications.add(app);
       apps.push(app);

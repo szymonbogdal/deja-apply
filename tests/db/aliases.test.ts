@@ -66,7 +66,7 @@ describe('addAlias', () => {
     ['', 'Foo'],
     ['Foo', '  '],
   ])('rejects an empty name: "%s", "%s"', async (a, b) => {
-    await expect(addAlias(t.db, a, b)).rejects.toThrow();
+    await expect(addAlias(t.db, a, b)).rejects.toMatchObject({ problem: 'no-company-names' });
   });
 });
 
