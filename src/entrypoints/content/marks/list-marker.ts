@@ -44,7 +44,7 @@ export class ListMarker {
     const current = new Set(cards);
     for (const card of markedCards()) if (!current.has(card)) clearMark(card);
 
-    const todo: { card: Element; data: CardData; signature: string }[] = [];
+    let todo: { card: Element; data: CardData; signature: string }[] = [];
     for (const card of cards) {
       const data = readCard(card, entry, base);
       if (!data.title || !data.company) {
@@ -56,7 +56,9 @@ export class ListMarker {
     }
     if (todo.length === 0) return;
 
-    await this.importMarkers(todo.map((t) => t.data));
+    // Cards whose marker was not imported stay unmarked, so the next scan tries again.
+    if (!(await this.importMarkers(todo.map((t) => t.data))))
+      todo = todo.filter((t) => t.data.appliedText === undefined);
     const results = await sendToBackground({ type: 'matchOffers', offers: todo.map((t) => offerOf(t.data)) });
     if (this.ctx.isInvalid || generation !== this.generation) return;
     todo.forEach(({ card, data, signature }, i) => {
@@ -65,7 +67,7 @@ export class ListMarker {
     });
   }
 
-  private async importMarkers(cards: CardData[]): Promise<void> {
+  private async importMarkers(cards: CardData[]): Promise<boolean> {
     const offers: MarkedOffer[] = cards
       .filter((data) => data.appliedText !== undefined)
       .map((data) => {
@@ -76,6 +78,13 @@ export class ListMarker {
           ...(marker?.approximate && { approximateDate: data.appliedText }),
         };
       });
-    if (offers.length > 0) await sendToBackground({ type: 'importMarkers', offers });
+    if (offers.length === 0) return true;
+    try {
+      await sendToBackground({ type: 'importMarkers', offers });
+      return true;
+    } catch (error) {
+      console.warn('[DejaApply]', error);
+      return false;
+    }
   }
 }
