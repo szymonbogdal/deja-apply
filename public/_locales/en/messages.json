@@ -470,7 +470,6 @@
   "importApplications_other": { "message": "Import $1 applications" },
   "dropFile": { "message": "Drop a backup file here" },
   "dropFileHint": { "message": "or click to choose a .json file" },
-  "prototypeBackups": { "message": "Backups from the earlier test version work too." },
   "navSites": { "message": "Sites" },
   "navFooter": { "message": "Data stays in this browser. Last backup: $1.", "description": "$1: date, or \"never\"." },
   "exportNow": { "message": "Export now" },

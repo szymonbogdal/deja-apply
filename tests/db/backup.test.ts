@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest';
-import prototypeBackup from '../fixtures/prototype-backup.json';
+import savedBackup from '../fixtures/backup.json';
 import { addAlias, listAliases } from '@/lib/db/aliases';
 import { createApplication, listApplications } from '@/lib/db/applications';
 import { listPortals, planPortalImport, setLocalEntry } from '@/lib/config/layers';
@@ -12,16 +12,16 @@ const t = useTestDb();
 const fileOf = (fields: Record<string, unknown>) => ({ app: 'deja-apply', version: 1, applications: [], ...fields });
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
-describe('backup from the prototype', () => {
+describe('a saved backup', () => {
   it('parses without warnings and keeps every field', () => {
-    const { backup, warnings } = parseBackup(clone(prototypeBackup));
+    const { backup, warnings } = parseBackup(clone(savedBackup));
     expect(warnings).toEqual([]);
-    expect(backup.applications).toEqual(prototypeBackup.applications);
-    expect(backup.companyAliases).toEqual(prototypeBackup.companyAliases);
+    expect(backup.applications).toEqual(savedBackup.applications);
+    expect(backup.companyAliases).toEqual(savedBackup.companyAliases);
   });
 
   it('imports into an empty database and matches as before', async () => {
-    const { backup } = parseBackup(clone(prototypeBackup));
+    const { backup } = parseBackup(clone(savedBackup));
     expect(await importBackup(t.db, backup, 'merge')).toEqual({ added: 7, updated: 0, aliases: 2 });
     const levels = await matchLevels(t.db, [
       { company: 'Rublon', title: 'Programista PHP Laravel' },
@@ -36,7 +36,7 @@ describe('backup from the prototype', () => {
   });
 
   it('recomputes keys that older normalization rules produced', () => {
-    const file = clone(prototypeBackup);
+    const file = clone(savedBackup);
     file.applications[0]!.companyKey = 'nordea bank abp sa oddzial w polsce';
     file.applications[0]!.titleKey = 'net developer';
     file.companyAliases[0]!.aliasKey = 'comarch s a';
@@ -46,8 +46,8 @@ describe('backup from the prototype', () => {
   });
 
   it('reads the portal config, which then overrides built-in sites only when the user chooses so', () => {
-    const { portalConfig } = parseBackup(clone(prototypeBackup)).backup;
-    expect(portalConfig).toEqual(prototypeBackup.portalConfig);
+    const { portalConfig } = parseBackup(clone(savedBackup)).backup;
+    expect(portalConfig).toEqual(savedBackup.portalConfig);
     const plan = planPortalImport(BUILTIN_PORTALS, {}, portalConfig!);
     expect(plan.map(({ domain, kind }) => [domain, kind])).toEqual([
       ['it.pracuj.pl', 'overrides-built-in'],
@@ -56,7 +56,7 @@ describe('backup from the prototype', () => {
   });
 
   it('marks an imported override of a built-in site as outdated', () => {
-    const { portalConfig } = parseBackup(clone(prototypeBackup)).backup;
+    const { portalConfig } = parseBackup(clone(savedBackup)).backup;
     const rows = listPortals(BUILTIN_PORTALS, { 'justjoin.it': portalConfig!['justjoin.it']! });
     expect(rows.find((row) => row.domain === 'justjoin.it')).toMatchObject({ source: 'modified', outdated: true });
   });
@@ -112,7 +112,7 @@ describe('export and import', () => {
   });
 
   it('merge: importing the same file twice changes nothing the second time', async () => {
-    const { backup } = parseBackup(clone(prototypeBackup));
+    const { backup } = parseBackup(clone(savedBackup));
     await importBackup(t.db, backup, 'merge');
     expect(await importBackup(t.db, backup, 'merge')).toEqual({ added: 0, updated: 0, aliases: 0 });
     expect(await listAliases(t.db)).toHaveLength(2);
@@ -150,7 +150,7 @@ describe('parseBackup', () => {
     ['a newer version', { app: 'deja-apply', version: 2, applications: [] }],
     ['a version as text', { app: 'deja-apply', version: '1', applications: [] }],
     ['no applications', { app: 'deja-apply', version: 1 }],
-    ['applications not a list', { app: 'job-tracker', version: 1, applications: {} }],
+    ['applications not a list', { app: 'deja-apply', version: 1, applications: {} }],
   ])('rejects a file with %s', (_, data) => {
     expect(() => parseBackup(data)).toThrow();
   });
