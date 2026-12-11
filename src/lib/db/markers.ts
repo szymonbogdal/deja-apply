@@ -1,7 +1,7 @@
 import { today, type CalendarDate } from '../dates';
 import { Matcher } from '../matching/matcher';
 import { normalizeCompany, normalizeTitle } from '../matching/normalize';
-import type { OfferData } from '../matching/types';
+import type { Application, OfferData } from '../matching/types';
 import { buildApplication, mergeUrls } from './applications';
 import type { DejaApplyDb } from './schema';
 
@@ -21,7 +21,24 @@ function note(notes: MarkerNotes, { appliedAt, approximateDate }: MarkedOffer): 
   return approximateDate ? notes.approximate(approximateDate) : notes.dated;
 }
 
-/** Runs on every scan of a list, so an offer already saved may at most gain its URL, never a duplicate. */
+function withMarker(
+  app: Application,
+  offer: MarkedOffer,
+  level: 'same-offer' | 'not-interested',
+  notes: MarkerNotes,
+): Application | null {
+  const urls = offer.url ? mergeUrls(app.urls, [offer.url]) : app.urls;
+  if (level === 'same-offer') return urls.length === app.urls.length ? null : { ...app, urls };
+  return {
+    ...app,
+    status: 'applied',
+    source: 'portal-marker',
+    appliedAt: offer.appliedAt ?? today(),
+    urls,
+    notes: [app.notes, note(notes, offer)].filter(Boolean).join('\n\n'),
+  };
+}
+
 export async function importPortalMarkers(
   db: DejaApplyDb,
   offers: MarkedOffer[],
@@ -37,45 +54,27 @@ export async function importPortalMarkers(
     let updated = 0;
     for (const offer of valid) {
       const match = matcher.match(offer);
-      if (match?.level === 'same-offer') {
-        const app = apps.find((a) => a.id === match.best.id);
-        if (!app || !offer.url) continue;
-        const urls = mergeUrls(app.urls, [offer.url]);
-        if (urls.length === app.urls.length) continue;
-        Object.assign(app, { urls, updatedAt: new Date().toISOString() });
-        await db.applications.put(app);
-        updated++;
-        continue;
-      }
-      // The portal knows better: the user applied after all, so the record becomes the application.
-      if (match?.level === 'not-interested') {
-        const app = apps.find((a) => a.id === match.best.id);
+      if (match?.level === 'same-offer' || match?.level === 'not-interested') {
+        const i = apps.findIndex((a) => a.id === match.best.id);
+        const app = withMarker(apps[i]!, offer, match.level, notes);
         if (!app) continue;
-        Object.assign(app, {
-          status: 'applied',
-          source: 'portal-marker',
-          appliedAt: offer.appliedAt ?? today(),
-          urls: offer.url ? mergeUrls(app.urls, [offer.url]) : app.urls,
-          notes: [app.notes, note(notes, offer)].filter(Boolean).join('\n\n'),
-          updatedAt: new Date().toISOString(),
-        });
-        await db.applications.put(app);
-        matcher = new Matcher(apps, aliases);
+        apps[i] = { ...app, updatedAt: new Date().toISOString() };
+        await db.applications.put(apps[i]);
         updated++;
-        continue;
+      } else {
+        const app = buildApplication({
+          company: offer.company,
+          title: offer.title,
+          urls: offer.url ? [offer.url] : [],
+          source: 'portal-marker',
+          appliedAt: offer.appliedAt,
+          notes: note(notes, offer),
+        });
+        await db.applications.add(app);
+        apps.push(app);
+        created++;
       }
-      const app = buildApplication({
-        company: offer.company,
-        title: offer.title,
-        urls: offer.url ? [offer.url] : [],
-        source: 'portal-marker',
-        appliedAt: offer.appliedAt,
-        notes: note(notes, offer),
-      });
-      await db.applications.add(app);
-      apps.push(app);
       matcher = new Matcher(apps, aliases);
-      created++;
     }
     return { created, updated };
   });
