@@ -22,6 +22,7 @@ import { shareSessionWithContentScripts } from '@/platform/session';
 import { bumpDataVersion, loadLocalPortals, watchStorage } from '@/platform/storage';
 import { ActionBadge } from './badge';
 import { PendingApplications } from './pendings';
+import { taskQueue } from './task-queue';
 
 async function activeDomains(): Promise<string[]> {
   const domains = Object.keys(mergePortals(BUILTIN_PORTALS, await loadLocalPortals()));
@@ -29,12 +30,11 @@ async function activeDomains(): Promise<string[]> {
   return domains.filter((_, i) => granted[i]);
 }
 
-let registration = Promise.resolve();
+const registrations = taskQueue();
 
 function syncContentScript(): void {
-  registration = registration
-    .then(async () => registerContentScript(await activeDomains()))
-    .catch((error: unknown) => console.warn('[DejaApply]', error));
+  // The queue logs a failure.
+  registrations(async () => registerContentScript(await activeDomains())).catch(() => undefined);
 }
 
 const OFFER_COMMANDS: Record<string, OfferCommand> = {
@@ -61,7 +61,7 @@ const MARKER_NOTES: MarkerNotes = {
 const settingsUrl = (hash: string) => `${browser.runtime.getURL('/options.html')}#${hash}`;
 
 export default defineBackground(() => {
-  const db = new DejaApplyDb({ onChange: bumpDataVersion });
+  const db = new DejaApplyDb(bumpDataVersion);
   const pendings = new PendingApplications(db, () => void badge.showPendings());
   const badge = new ActionBadge(() => pendings.count());
 

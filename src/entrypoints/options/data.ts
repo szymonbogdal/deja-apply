@@ -7,7 +7,7 @@ import { DejaApplyDb } from '@/lib/db/schema';
 import type { Application, CompanyAlias } from '@/lib/matching/types';
 import { bumpDataVersion, loadLocalPortals, watchStorage } from '@/platform/storage';
 
-export const db = new DejaApplyDb({ onChange: bumpDataVersion });
+export const db = new DejaApplyDb(bumpDataVersion);
 
 /** Kept up to date with changes made anywhere: in this page, by content scripts or in another tab. */
 export function useStoredData() {
