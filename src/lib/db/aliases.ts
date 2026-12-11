@@ -23,7 +23,7 @@ export async function addAlias(db: DejaApplyDb, nameA: string, nameB: string): P
       if (key === keyA) return nameA.trim();
       if (key === keyB) return nameB.trim();
       const app = await db.applications.where('companyKey').equals(key).first();
-      return app?.company ?? aliases.find((a) => a.aliasKey === key)?.aliasName ?? key;
+      return app?.company ?? aliases.find((a) => a.canonicalKey === key && a.canonicalName)?.canonicalName ?? key;
     };
     const record: CompanyAlias = {
       ...link,
