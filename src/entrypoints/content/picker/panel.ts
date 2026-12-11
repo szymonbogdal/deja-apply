@@ -95,5 +95,8 @@ export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => v
   if (view.offers) body.push(preview(view.offers));
   body.push(el('div', 'row', ...view.actions.map((action, i) => button(action, i === view.actions.length - 1))));
   if (view.hint) body.push(el('p', 'hint meta', view.hint));
+  // Choosing a reading rebuilds the panel; keeping the focus lets the arrows go on choosing instead of widening.
+  const choosing = (root.getRootNode() as ShadowRoot).activeElement instanceof HTMLInputElement;
   root.replaceChildren(...body);
+  if (choosing) root.querySelector<HTMLInputElement>('input:checked')?.focus();
 }
