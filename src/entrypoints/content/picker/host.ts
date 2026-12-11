@@ -1,4 +1,3 @@
-import baseCss from '@/assets/style.css?inline';
 import { UI_ATTR } from '@/lib/extract/dom';
 import { el } from '../elements';
 import { CARD_CSS, DISPLAY_VAR, dock } from '../own-ui';
@@ -67,7 +66,7 @@ export function createPickerHost(): PickerHost {
   pageStyle.textContent = PAGE_CSS;
   document.documentElement.append(pageStyle, host);
   const panel = el('section', 'card');
-  dock.slot('picker').replaceChildren(el('style', '', baseCss + CARD_CSS + PANEL_CSS), el('div', 'ui', panel));
+  dock.show('picker', CARD_CSS + PANEL_CSS, panel);
   return {
     layer,
     panel,

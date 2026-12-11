@@ -1,18 +1,9 @@
 import baseCss from '@/assets/style.css?inline';
 import { matchHeadline } from '@/components/match-text';
 import { UI_ATTR } from '@/lib/extract/dom';
-import { MATCH_SYMBOLS } from '@/lib/matching/describe';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
 import { el } from '../elements';
-import {
-  actionButtons,
-  isSettled,
-  matchTitle,
-  notInterested,
-  openApplication,
-  type OfferActions,
-  type Undo,
-} from '../offer-actions';
+import { actionButtons, isSettled, matchElement, notInterested, type Undo } from '../offer-actions';
 import { HOST_DISPLAY } from '../own-ui';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.
@@ -70,19 +61,8 @@ const ribbonWidths = new ResizeObserver((entries) => {
 
 function ribbon(result: MatchResult): { node: HTMLElement; noReply: number | null } {
   const { main, sub, noReply } = matchHeadline(result);
-  const { title, opensApplication } = matchTitle(result, noReply);
-  const { best } = result;
-  let node: HTMLElement;
-  if (opensApplication) {
-    node = Object.assign(el('button', 'ribbon'), { type: 'button' });
-    node.addEventListener('click', () => openApplication(best.id));
-  } else if (best.url) {
-    node = Object.assign(el('a', 'ribbon'), { href: best.url, target: '_blank', rel: 'noopener noreferrer' });
-  } else {
-    node = el('div', 'ribbon');
-  }
-  node.title = title;
-  node.append(el('i', 'lv-ico', MATCH_SYMBOLS[result.level]), el('b', '', main));
+  const node = matchElement('ribbon', result, noReply);
+  node.append(el('b', '', main));
   if (sub) node.append(el('span', 'sub', `· ${sub}`));
   return { node, noReply };
 }
@@ -169,7 +149,7 @@ export function flashCard(card: Element): void {
   );
 }
 
-export function renderMark(card: Element, signature: string, result: MatchResult | null, actions: OfferActions): void {
+export function renderMark(card: Element, signature: string, result: MatchResult | null, offer: OfferData): void {
   clearMark(card);
   card.setAttribute(SIG_ATTR, signature);
   ensurePageStyle();
@@ -188,8 +168,8 @@ export function renderMark(card: Element, signature: string, result: MatchResult
     ribbonWidths.observe(mark.node);
   }
   if (isSettled(result, noReply)) card.setAttribute(DIM_ATTR, '');
-  else dismissals.set(card, { offer: actions.offer, run: notInterested(result, noReply, actions) });
-  const buttons = actionButtons(result, noReply, actions);
+  else dismissals.set(card, { offer, run: notInterested(result, noReply, offer) });
+  const buttons = actionButtons(result, noReply, offer);
   if (buttons.length) ui.append(el('div', 'actions', ...buttons));
 
   const host = document.createElement('div');

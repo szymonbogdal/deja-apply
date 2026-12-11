@@ -2,9 +2,9 @@ import baseCss from '@/assets/style.css?inline';
 import { UI_ATTR } from '@/lib/extract/dom';
 import { MATCH_SYMBOLS } from '@/lib/matching/describe';
 import type { MatchLevel } from '@/lib/matching/types';
-import { tn } from '@/platform/i18n';
+import { t, tn } from '@/platform/i18n';
 import { isDockCollapsed, setDockCollapsed } from '@/platform/storage';
-import { el, icon } from './elements';
+import { button, el, icon, iconButton } from './elements';
 
 /** Marks and the dock resist page styles with an inline `all: initial !important`; only this variable can hide them. */
 export const DISPLAY_VAR = '--deja-apply-display';
@@ -16,6 +16,8 @@ const SLOTS = ['picker', 'notice', 'pending', 'list', 'pill', 'fab'] as const;
 type DockSlot = Exclude<(typeof SLOTS)[number], 'fab'>;
 
 const CARDS: DockSlot[] = ['notice', 'pending'];
+
+const COLLAPSIBLE = SLOTS.filter((slot) => slot !== 'picker' && slot !== 'fab');
 
 const DOCK_ATTR = 'data-deja-apply-dock';
 const SLOT_ATTR = 'data-deja-apply-slot';
@@ -59,14 +61,13 @@ class Dock {
     this.update();
   }
 
-  slot(slot: DockSlot, cards: string[] = []): ShadowRoot {
+  show(slot: DockSlot, css: string, content: HTMLElement, cards: string[] = []): void {
     if (this.reported.has(slot) && cards.some((card) => !this.seen.has(card))) this.collapsed = false;
     this.reported.add(slot);
     for (const card of cards) this.seen.add(card);
     if (CARDS.includes(slot)) this.cards.set(slot, cards);
-    const host = this.host(slot) ?? this.createHost(slot);
+    fill(this.host(slot) ?? this.createHost(slot), css, content);
     this.update();
-    return host.shadowRoot!;
   }
 
   remove(slot: DockSlot): void {
@@ -127,10 +128,9 @@ class Dock {
       ? 'left: 16px !important; align-items: flex-start !important;'
       : 'right: 16px !important; align-items: flex-end !important;';
     container.style.cssText = `all: initial !important; position: fixed !important; z-index: 2147483647 !important; bottom: 16px !important; ${side} display: flex !important; flex-direction: column !important; gap: 8px !important; max-width: calc(100vw - 32px) !important;`;
-    const collapsible = (['notice', 'pending', 'list', 'pill'] as const).filter((slot) => this.host(slot));
-    for (const slot of collapsible) {
-      this.host(slot)!.style.cssText =
-        `all: initial !important; ${this.collapsed ? 'display: none !important;' : HOST_DISPLAY}`;
+    const collapsible = COLLAPSIBLE.map((slot) => this.host(slot)).filter((host) => host !== null);
+    for (const host of collapsible) {
+      host.style.cssText = `all: initial !important; ${this.collapsed ? 'display: none !important;' : HOST_DISPLAY}`;
     }
     const picker = this.host('picker');
     if (picker) picker.style.cssText = 'all: initial !important; display: block !important;';
@@ -143,17 +143,22 @@ class Dock {
     const host = this.host('fab') ?? this.createHost('fab');
     host.style.cssText = `all: initial !important; ${HOST_DISPLAY}`;
     const count = [...this.cards.values()].reduce((sum, cards) => sum + cards.length, 0);
-    const fab = el('button', `fab ${this.level ? `lv-${this.level}` : ''}`.trim());
-    fab.type = 'button';
+    const fab = button(
+      `fab ${this.level ? `lv-${this.level}` : ''}`.trim(),
+      this.level ? MATCH_SYMBOLS[this.level] : icon('logo'),
+      () => this.collapse(false),
+    );
     fab.title = count > 0 ? `DejaApply: ${tn('dockWaiting', count)}` : 'DejaApply';
-
     fab.setAttribute('aria-label', fab.title);
-    fab.append(this.level ? MATCH_SYMBOLS[this.level] : icon('logo'));
     if (count > 0) fab.append(el('span', 'count', String(count)));
-    fab.addEventListener('click', () => this.collapse(false));
-    const style = el('style', '', baseCss + FAB_CSS);
-    host.shadowRoot!.replaceChildren(style, el('div', 'ui', fab));
+    fill(host, FAB_CSS, fab);
   }
 }
 
+function fill(host: HTMLElement, css: string, content: HTMLElement): void {
+  host.shadowRoot!.replaceChildren(el('style', '', baseCss + css), el('div', 'ui', content));
+}
+
 export const dock = new Dock();
+
+export const collapseButton = () => iconButton('minimize', t('collapse'), () => dock.collapse(true));

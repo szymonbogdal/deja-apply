@@ -5,7 +5,6 @@ import type { MarkedOffer } from '@/lib/db/markers';
 import { findCards, readCard, type CardData } from '@/lib/extract/cards';
 import type { OfferData } from '@/lib/matching/types';
 import { sendToBackground } from '@/platform/messages';
-import { offerActions } from '../offer-actions';
 import { clearAllMarks, clearMark, isRendered, markedCards, renderMark } from './render';
 
 function hashText(text: string): string {
@@ -63,7 +62,7 @@ export class ListMarker {
     if (this.ctx.isInvalid || generation !== this.generation) return;
     todo.forEach(({ card, data, signature }, i) => {
       if (!card.isConnected) return;
-      renderMark(card, signature, results[i] ?? null, offerActions(offerOf(data)));
+      renderMark(card, signature, results[i] ?? null, offerOf(data));
     });
   }
 

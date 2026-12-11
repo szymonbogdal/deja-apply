@@ -1,8 +1,7 @@
-import baseCss from '@/assets/style.css?inline';
 import type { PendingApplication, PendingDecision } from '@/lib/pending/pending';
-import { actionButton, el, iconButton, logo } from '../elements';
-import { CARD_CSS, dock } from '../own-ui';
 import { t, tn } from '@/platform/i18n';
+import { actionButton, cardHeader, el, externalLink, iconButton } from '../elements';
+import { CARD_CSS, collapseButton, dock } from '../own-ui';
 
 const SHOWN = 3;
 
@@ -18,30 +17,23 @@ type Decide = (id: string, decision: PendingDecision) => Promise<void>;
 function offerLine({ offer }: PendingApplication): HTMLElement {
   const text = `${offer.title} · ${offer.company}`;
   if (!offer.url || offer.url === location.href) return el('span', 'offer', text);
-  return Object.assign(el('a', 'offer', text), {
-    href: offer.url,
-    target: '_blank',
-    rel: 'noopener noreferrer',
-    title: t('openOffer'),
-  });
+  const link = externalLink('offer', offer.url, text);
+  link.title = t('openOffer');
+  return link;
 }
 
 function card(pending: PendingApplication, decide: Decide): HTMLElement {
   const dismiss = iconButton('close', t('pendingDismiss'), () => {
     dismiss.disabled = true;
-    void decide(pending.id, 'dismiss').catch(() => (dismiss.disabled = false));
+    decide(pending.id, 'dismiss').catch((error: unknown) => {
+      dismiss.disabled = false;
+      console.warn('[DejaApply]', error);
+    });
   });
   return el(
     'section',
     'card',
-    el(
-      'header',
-      '',
-      logo(),
-      el('h2', '', t('pendingTitle')),
-      iconButton('minimize', t('collapse'), () => dock.collapse(true)),
-      dismiss,
-    ),
+    cardHeader(t('pendingTitle'), collapseButton(), dismiss),
     offerLine(pending),
     el(
       'div',
@@ -67,12 +59,12 @@ export function renderPendingPrompt(pendings: PendingApplication[], decide: Deci
   const newest = [...pendings].sort((a, b) => b.createdAt - a.createdAt);
   const stack = el('div', 'stack', ...newest.slice(0, SHOWN).map((pending) => card(pending, decide)));
   if (newest.length > SHOWN) stack.append(el('div', 'more', tn('pendingMore', newest.length - SHOWN)));
-  dock
-    .slot(
-      'pending',
-      newest.map((pending) => pending.id),
-    )
-    .replaceChildren(el('style', '', baseCss + CARD_CSS + CSS), el('div', 'ui', stack));
+  dock.show(
+    'pending',
+    CARD_CSS + CSS,
+    stack,
+    newest.map((pending) => pending.id),
+  );
 }
 
 export function removePendingPrompt(): void {

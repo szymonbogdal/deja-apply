@@ -1,9 +1,8 @@
-import baseCss from '@/assets/style.css?inline';
 import type { OfferData } from '@/lib/matching/types';
 import { t, tn } from '@/platform/i18n';
 import type { OfferCommand, OfferDirection } from '@/platform/messages';
 import { actionButton, el, iconButton, logo } from '../elements';
-import { dock, PILL_CSS } from '../own-ui';
+import { collapseButton, dock, PILL_CSS } from '../own-ui';
 
 const CSS = `
 .steps { display: flex; flex: none; gap: 2px; }
@@ -54,16 +53,12 @@ function pillContent(state: ListPillState): HTMLElement {
   const pill = el('div', 'pill', logo(), text(state));
   if (state.undoable)
     pill.append(actionButton({ label: t('undo'), className: 'btn sm', title: '', run: state.undoable.undo }));
-  pill.append(
-    el('span', 'steps', stepButton('previous', state), stepButton('next', state)),
-    iconButton('minimize', t('collapse'), () => dock.collapse(true)),
-  );
+  pill.append(el('span', 'steps', stepButton('previous', state), stepButton('next', state)), collapseButton());
   return pill;
 }
 
 export function renderListPill(state: ListPillState): void {
-  const shadow = dock.slot('list', state.undoable ? [state.undoable.key] : []);
-  shadow.replaceChildren(el('style', '', baseCss + PILL_CSS + CSS), el('div', 'ui', pillContent(state)));
+  dock.show('list', PILL_CSS + CSS, pillContent(state), state.undoable ? [state.undoable.key] : []);
 }
 
 export function removeListPill(): void {

@@ -1,6 +1,6 @@
-import { el, iconButton, logo } from '../elements';
-import type { HighlightKind } from './highlights';
 import { t, tn } from '@/platform/i18n';
+import { button, cardHeader, el, iconButton } from '../elements';
+import type { HighlightKind } from './highlights';
 
 export interface PanelAction {
   label: string;
@@ -36,15 +36,9 @@ const LEGEND: Partial<Record<HighlightKind, string>> = {
 
 const PREVIEW = 5;
 
-function button({ label, run, primary, disabled }: PanelAction, last: boolean): HTMLButtonElement {
-  const node = el(
-    'button',
-    ['btn sm', primary ? 'primary' : '', primary && last ? 'push' : ''].join(' ').trim(),
-    label,
-  );
-  node.type = 'button';
+function actionNode({ label, run, primary, disabled }: PanelAction, last: boolean): HTMLButtonElement {
+  const node = button(['btn sm', primary ? 'primary' : '', primary && last ? 'push' : ''].join(' ').trim(), label, run);
   node.disabled = !!disabled;
-  node.addEventListener('click', run);
   return node;
 }
 
@@ -76,14 +70,7 @@ function preview(offers: { title: string; company: string }[]): HTMLElement {
 
 export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => void, onMove: () => void): void {
   const body: Node[] = [
-    el(
-      'header',
-      '',
-      logo(),
-      el('h2', '', view.title),
-      iconButton('swap', t('panelMove'), onMove),
-      iconButton('close', t('panelClose'), onClose),
-    ),
+    cardHeader(view.title, iconButton('swap', t('panelMove'), onMove), iconButton('close', t('panelClose'), onClose)),
   ];
   if (view.scope) body.unshift(el('p', 'scope meta', view.scope));
   if (view.text) body.push(el('p', '', view.text));
@@ -93,7 +80,7 @@ export function renderPanel(root: HTMLElement, view: PanelView, onClose: () => v
     body.push(el('p', 'legend', ...view.legend.map((kind) => el('span', `chip chip-${kind}`, LEGEND[kind] ?? kind))));
   }
   if (view.offers) body.push(preview(view.offers));
-  body.push(el('div', 'row', ...view.actions.map((action, i) => button(action, i === view.actions.length - 1))));
+  body.push(el('div', 'row', ...view.actions.map((action, i) => actionNode(action, i === view.actions.length - 1))));
   if (view.hint) body.push(el('p', 'hint meta', view.hint));
   // Choosing a reading rebuilds the panel; keeping the focus lets the arrows go on choosing instead of widening.
   const choosing = (root.getRootNode() as ShadowRoot).activeElement instanceof HTMLInputElement;

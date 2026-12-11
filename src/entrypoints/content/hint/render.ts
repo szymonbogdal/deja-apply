@@ -1,7 +1,6 @@
-import baseCss from '@/assets/style.css?inline';
-import { el, iconButton, logo } from '../elements';
-import { CARD_CSS, dock } from '../own-ui';
 import { t } from '@/platform/i18n';
+import { button, cardHeader, el, iconButton } from '../elements';
+import { CARD_CSS, dock } from '../own-ui';
 
 interface NoticeActions {
   onCheck: () => void;
@@ -9,17 +8,14 @@ interface NoticeActions {
 }
 
 export function renderMarkerNotice(proposal: string, { onCheck, onClose }: NoticeActions): void {
-  const check = el('button', 'btn sm primary', t('markerNoticeCheck'));
-  check.type = 'button';
-  check.addEventListener('click', onCheck);
   const card = el(
     'section',
     'card',
-    el('header', '', logo(), el('h2', '', t('markerNoticeTitle')), iconButton('close', t('hideUntilReload'), onClose)),
+    cardHeader(t('markerNoticeTitle'), iconButton('close', t('hideUntilReload'), onClose)),
     el('p', '', t('markerNoticeText')),
-    el('div', 'row', check),
+    el('div', 'row', button('btn sm primary', t('markerNoticeCheck'), onCheck)),
   );
-  dock.slot('notice', [proposal]).replaceChildren(el('style', '', baseCss + CARD_CSS), el('div', 'ui', card));
+  dock.show('notice', CARD_CSS, card, [proposal]);
 }
 
 export function removeMarkerNotice(): void {
