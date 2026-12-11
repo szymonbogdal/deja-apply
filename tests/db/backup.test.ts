@@ -103,6 +103,14 @@ describe('export and import', () => {
     expect(await listApplications(t.db)).toHaveLength(2);
   });
 
+  it('merge: compares update times written in another format than ISO', async () => {
+    const app = await createApplication(t.db, { company: 'Foo', title: 'Bar', status: 'interview' });
+    const older = { ...app, status: 'rejected', updatedAt: 'Sat, 01 Jan 2000 00:00:00 GMT' };
+    const { backup } = parseBackup(fileOf({ applications: [older] }));
+    expect(await importBackup(t.db, backup, 'merge')).toEqual({ added: 0, updated: 0, aliases: 0 });
+    expect(await t.db.applications.get(app.id)).toEqual(app);
+  });
+
   it('merge: importing the same file twice changes nothing the second time', async () => {
     const { backup } = parseBackup(clone(prototypeBackup));
     await importBackup(t.db, backup, 'merge');
