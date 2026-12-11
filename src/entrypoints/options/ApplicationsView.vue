@@ -4,6 +4,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import { searchApplications, type Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
 import { CLOSED, IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
+import { formatMonth, t, tn, type PluralKey } from '@/platform/i18n';
 import { changeStatus } from './applications/application-changes';
 import ApplicationPanel from './applications/ApplicationPanel.vue';
 import ApplicationRow from './applications/ApplicationRow.vue';
@@ -12,7 +13,6 @@ import { applicationLink, companyLink } from './links';
 import { useSortOrder } from './sort-order';
 import { run } from './toast';
 import SortSelect from './ui/SortSelect.vue';
-import { formatMonth, t, tn, type PluralKey } from '@/platform/i18n';
 
 const props = defineProps<{
   applications: Application[];
@@ -258,17 +258,7 @@ function clear() {
 }
 
 .toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
   margin: 14px 0 4px;
-}
-
-.toolbar .search {
-  flex: 1;
-  min-width: 220px;
-  max-width: 340px;
 }
 
 .chips {
@@ -334,27 +324,11 @@ function clear() {
 }
 
 .banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
   margin: 10px 0 0;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
 }
 
 .banner p {
   flex: 1 1 300px;
   margin: 0;
-}
-
-.empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 40px 0;
 }
 </style>
