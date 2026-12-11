@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue';
 import { browser } from 'wxt/browser';
 import AppIcon from '@/components/AppIcon.vue';
+import { errorText } from '@/components/error-text';
 import { statusLabel } from '@/components/match-text';
 import { groupCompanies, indexCompanies, searchApplications } from '@/lib/companies/companies';
 import { enablePortals, mergePortals } from '@/lib/config/layers';
@@ -11,18 +12,20 @@ import { listAliases } from '@/lib/db/aliases';
 import { listApplications } from '@/lib/db/applications';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { listStoppedWorking } from '@/lib/health/history';
-import { IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
+import { IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias, type Status } from '@/lib/matching/types';
 import { injectContentScript } from '@/platform/content-scripts';
-import { formatDate, t, tn } from '@/platform/i18n';
+import { formatDate, t, tn, type MessageKey, type PluralKey } from '@/platform/i18n';
 import { sendToTab, type OfferSetup, type PickerMode } from '@/platform/messages';
 import { hasHostAccess, requestHostAccess } from '@/platform/permissions';
 import { loadListHistory, loadLocalPortals, saveLocalPortals, watchStorage } from '@/platform/storage';
 import PendingList from './PendingList.vue';
 
+type SiteState = 'off' | 'not-set-up' | 'no-access' | 'on';
+
 interface Site {
   tabId: number;
   domain: string;
-  off: boolean;
+  state: SiteState;
   known: boolean;
   access: boolean;
   hasList: boolean;
@@ -43,6 +46,19 @@ interface Check {
 
 const SHOWN_HITS = 5;
 
+const STATE_LABELS: Record<SiteState, MessageKey> = {
+  off: 'portalOff',
+  'not-set-up': 'siteNotSetUp',
+  'no-access': 'siteNoAccess',
+  on: 'siteMarksOffers',
+};
+
+const STATS: { statuses: readonly Status[]; label: PluralKey }[] = [
+  { statuses: IN_PROGRESS, label: 'statInProgress' },
+  { statuses: IN_TALKS, label: 'statInterviews' },
+  { statuses: ['offer'], label: 'statOffers' },
+];
+
 const db = new DejaApplyDb();
 const applications = shallowRef<Application[]>([]);
 const aliases = shallowRef<CompanyAlias[]>([]);
@@ -59,12 +75,19 @@ async function loadData() {
 
 onUnmounted(watchStorage({ onDataChange: () => void loadData() }));
 
+function stateOf(builtIn: boolean, known: boolean, access: boolean): SiteState {
+  if (builtIn && !(known && access)) return 'off';
+  if (!known) return 'not-set-up';
+  return access ? 'on' : 'no-access';
+}
+
 async function loadSite() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   if (tab?.id === undefined || !tab.url) return;
   const url = new URL(tab.url);
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
   const config = mergePortals(BUILTIN_PORTALS, await loadLocalPortals());
+  // A turned off built-in portal is left out of the merged config, but still names the site, to be turned on here.
   const domain = siteDomain({ ...BUILTIN_PORTALS, ...config }, url.hostname);
   if (!isPortalDomain(domain)) return;
   const entry = findPortal(config, url.hostname);
@@ -73,7 +96,7 @@ async function loadSite() {
   site.value = {
     tabId: tab.id,
     domain,
-    off: domain in BUILTIN_PORTALS && !(entry && access),
+    state: stateOf(domain in BUILTIN_PORTALS, !!entry, access),
     known: !!entry,
     access,
     hasList: !!list,
@@ -92,12 +115,12 @@ onMounted(() => {
   void loadSite();
 });
 
-const count = (statuses: readonly string[]) => applications.value.filter((app) => statuses.includes(app.status)).length;
-const stats = computed(() => [
-  { key: 'progress', value: count(IN_PROGRESS), label: tn('statInProgress', count(IN_PROGRESS)) },
-  { key: 'talks', value: count(IN_TALKS), label: tn('statInterviews', count(IN_TALKS)) },
-  { key: 'offers', value: count(['offer']), label: tn('statOffers', count(['offer'])) },
-]);
+const stats = computed(() =>
+  STATS.map(({ statuses, label }) => {
+    const value = applications.value.filter((app) => statuses.includes(app.status)).length;
+    return { key: label, value, label: tn(label, value) };
+  }),
+);
 
 const companies = computed(() => indexCompanies(groupCompanies(applications.value, aliases.value)));
 const hits = computed(() =>
@@ -163,41 +186,33 @@ async function allowSite(s: Site) {
   await loadSite();
 }
 
-async function turnOnSite({ tabId, domain, access }: Site) {
-  const granted = access ? Promise.resolve(true) : requestHostAccess([domain]);
-  busy.value = true;
-  error.value = '';
-  try {
-    if (!(await granted)) {
-      error.value = t('popupNoAccess', domain);
-      return;
-    }
-    await saveLocalPortals(enablePortals(await loadLocalPortals(), [domain]));
-    await injectContentScript(tabId).catch(() => undefined);
-    await loadSite();
-  } finally {
-    busy.value = false;
-  }
-}
-
-async function setUpSite({ tabId, domain, access }: Site, mode: PickerMode) {
+async function withAccess({ domain, access }: Site, action: () => Promise<void>) {
   // Asked before anything is awaited: Chrome shows the prompt only during the click.
   const granted = access ? Promise.resolve(true) : requestHostAccess([domain]);
   busy.value = true;
   error.value = '';
   try {
-    if (!(await granted)) {
-      error.value = t('popupNoAccess', domain);
-      return;
-    }
-    await openPicker(tabId, mode);
-    window.close();
+    if (await granted) await action();
+    else error.value = t('popupNoAccess', domain);
   } catch (e) {
-    error.value = t('popupCouldNotStart', e instanceof Error ? e.message : String(e));
+    error.value = t('popupCouldNotStart', errorText(e));
   } finally {
     busy.value = false;
   }
 }
+
+const turnOnSite = (s: Site) =>
+  withAccess(s, async () => {
+    await saveLocalPortals(enablePortals(await loadLocalPortals(), [s.domain]));
+    await injectContentScript(s.tabId).catch(() => undefined);
+    await loadSite();
+  });
+
+const setUpSite = (s: Site, mode: PickerMode) =>
+  withAccess(s, async () => {
+    await openPicker(s.tabId, mode);
+    window.close();
+  });
 
 async function openPage(hash = '') {
   await browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}${hash}` });
@@ -236,12 +251,11 @@ function openFirstHit() {
     <section v-if="site" class="section">
       <div class="site">
         <b>{{ site.domain }}</b>
-        <span v-if="site.off" class="st st-withdrawn">{{ t('portalOff') }}</span>
-        <span v-else class="st" :class="site.known && site.access ? 'st-offer' : 'st-withdrawn'">
-          {{ !site.known ? t('siteNotSetUp') : site.access ? t('siteMarksOffers') : t('siteNoAccess') }}
+        <span class="st" :class="site.state === 'on' ? 'st-offer' : 'st-withdrawn'">
+          {{ t(STATE_LABELS[site.state]) }}
         </span>
       </div>
-      <div v-if="site.off" class="turn-on">
+      <div v-if="site.state === 'off'" class="turn-on">
         <span class="muted">{{ t('popupSupported') }}</span>
         <button class="btn sm primary" type="button" :disabled="busy" @click="turnOnSite(site)">
           {{ t('turnOn') }}
@@ -334,16 +348,6 @@ body {
 
 .popup .section:last-child {
   border-bottom: 0;
-}
-
-.popup .section h2 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
 }
 </style>
 

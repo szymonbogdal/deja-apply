@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { statusLabel } from '@/components/match-text';
 import { STATUSES, type Status } from '@/lib/matching/types';
-import PopMenu from '../ui/PopMenu.vue';
 import { t } from '@/platform/i18n';
+import PopMenu from '../ui/PopMenu.vue';
 
 defineProps<{ status: Status }>();
 const emit = defineEmits<{ change: [status: Status] }>();

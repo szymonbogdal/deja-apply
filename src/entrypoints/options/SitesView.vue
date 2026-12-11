@@ -11,8 +11,8 @@ import {
   type PortalSource,
 } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, type PortalEntry } from '@/lib/config/portals';
-import { requestHostAccess, revokeHostAccess } from '@/platform/permissions';
 import { t, type MessageKey } from '@/platform/i18n';
+import { requestHostAccess, revokeHostAccess } from '@/platform/permissions';
 import { saveLocalPortals } from '@/platform/storage';
 import AllSitesAccess from './sites/AllSitesAccess.vue';
 import { portalFeatures } from './sites/features';
@@ -31,7 +31,9 @@ const SOURCE_LABELS: Record<PortalSource, MessageKey> = {
   disabled: 'sourceBuiltIn',
 };
 
-const rows = computed(() => listPortals(BUILTIN_PORTALS, props.portals));
+const rows = computed(() =>
+  listPortals(BUILTIN_PORTALS, props.portals).map((row) => ({ ...row, features: portalFeatures(row.entry) })),
+);
 /** A domain, `null` for a new site, `undefined` when nothing is edited. */
 const editing = ref<string | null | undefined>(undefined);
 const { allSites, access } = useSiteAccess(() => rows.value.map((row) => row.domain));
@@ -55,7 +57,6 @@ function withoutEntry(domain: string): LocalPortals {
   return rest;
 }
 
-/** Undoing a change that took away access asks for it again, before anything is awaited. */
 async function revokingAccess(domain: string, changed: Change): Promise<Change> {
   if (allSites.value) return changed;
   await revokeHostAccess(domain);
@@ -150,15 +151,15 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
           <b>{{ row.domain }}</b>
           <span class="tag">{{ t(SOURCE_LABELS[row.source]) }}</span>
         </span>
-        <span class="cap" :class="{ off: !portalFeatures(row.entry).lists }">
-          <i></i>{{ portalFeatures(row.entry).lists ? t('capMarked') : t('siteNotSetUp') }}
+        <span class="cap" :class="{ off: !row.features.lists }">
+          <i></i>{{ row.features.lists ? t('capMarked') : t('siteNotSetUp') }}
         </span>
-        <span class="cap" :class="{ off: !portalFeatures(row.entry).pages }">
-          <i></i>{{ portalFeatures(row.entry).pages ? t('capRead') : t('siteNotSetUp') }}
+        <span class="cap" :class="{ off: !row.features.pages }">
+          <i></i>{{ row.features.pages ? t('capRead') : t('siteNotSetUp') }}
         </span>
-        <span v-if="portalFeatures(row.entry).marker === null" class="muted">—</span>
-        <span v-else class="cap" :class="{ off: !portalFeatures(row.entry).marker }">
-          <i></i>{{ portalFeatures(row.entry).marker ? t('capSaved') : t('siteNotSetUp') }}
+        <span v-if="row.features.marker === null" class="muted">—</span>
+        <span v-else class="cap" :class="{ off: !row.features.marker }">
+          <i></i>{{ row.features.marker ? t('capSaved') : t('siteNotSetUp') }}
         </span>
         <PopMenu>
           <template #trigger="{ toggle: toggleMenu }">
@@ -202,20 +203,13 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
   <p class="meta">{{ t('sitesHint') }}</p>
 
   <SidePanel v-if="editing !== undefined" :label="t('siteConfig')" @close="editing = undefined">
-    <template #header>
-      <h2 class="panel-title">{{ editing === null ? t('addSite') : editing }}</h2>
-    </template>
+    <template #title>{{ editing ?? t('addSite') }}</template>
     <PortalEditor
-      v-if="editing === null"
+      v-if="editing === null || editedRow"
+      :key="editing ?? ''"
+      :domain="editedRow?.domain"
+      :entry="editedRow?.entry"
       :taken="rows.map((row) => row.domain)"
-      @save="save"
-      @cancel="editing = undefined"
-    />
-    <PortalEditor
-      v-else-if="editedRow"
-      :domain="editedRow.domain"
-      :entry="editedRow.entry"
-      :taken="[]"
       @save="save"
       @cancel="editing = undefined"
     />
@@ -337,11 +331,6 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
   gap: 8px;
   padding: 0 14px 10px;
   font-size: 12.5px;
-}
-
-.panel-title {
-  margin: 0;
-  font-size: 16px;
 }
 
 p.meta {

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue';
+import { errorText } from '@/components/error-text';
 import type { PendingApplication, PendingDecision } from '@/lib/pending/pending';
 import { t } from '@/platform/i18n';
 import { sendToBackground } from '@/platform/messages';
@@ -20,7 +21,7 @@ async function decide({ id }: PendingApplication, decision: PendingDecision) {
   try {
     await sendToBackground({ type: 'decidePending', id, decision });
   } catch (e) {
-    error.value = t('couldNotSaveError', e instanceof Error ? e.message : String(e));
+    error.value = t('couldNotSaveError', errorText(e));
   } finally {
     busy.value = null;
   }
@@ -78,6 +79,16 @@ onUnmounted(watchPendings(() => void load()));
 </template>
 
 <style scoped>
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 ul {
   display: grid;
   gap: 6px;

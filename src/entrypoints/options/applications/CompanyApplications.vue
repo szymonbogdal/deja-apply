@@ -2,7 +2,8 @@
 import type { Application, Status } from '@/lib/matching/types';
 import { formatDate, t } from '@/platform/i18n';
 import { run } from '../toast';
-import { changeStatus, siteOf } from './application-changes';
+import { changeStatus } from './application-changes';
+import { siteOf } from './offer-links';
 import StatusMenu from './StatusMenu.vue';
 
 defineProps<{ apps: Application[] }>();

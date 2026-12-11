@@ -125,6 +125,38 @@ const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
   font-size: 20px;
   letter-spacing: -0.01em;
 }
+
+.main > .toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.main > .toolbar .search {
+  flex: 1;
+  min-width: 220px;
+  max-width: 340px;
+}
+
+.main > .banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.main > .empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 0;
+}
 </style>
 
 <style scoped>

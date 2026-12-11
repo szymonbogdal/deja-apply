@@ -17,13 +17,20 @@ onUnmounted(() => removeEventListener('keydown', onKey));
   <div class="scrim" @click="emit('close')"></div>
   <aside class="panel" :class="{ wide }" role="dialog" :aria-label="label">
     <header>
-      <slot name="header" />
+      <slot name="icon" />
+      <div class="heading">
+        <h2><slot name="title" /></h2>
+        <div v-if="$slots.subtitle" class="muted"><slot name="subtitle" /></div>
+      </div>
       <button class="ibtn close" type="button" :aria-label="t('close')" @click="emit('close')">
         <AppIcon name="close" />
       </button>
     </header>
     <div class="body"><slot /></div>
-    <footer v-if="$slots.footer"><slot name="footer" /></footer>
+    <footer v-if="$slots.footer">
+      <slot name="footer-start" />
+      <span class="actions"><slot name="footer" /></span>
+    </footer>
   </aside>
 </template>
 
@@ -62,6 +69,15 @@ header {
   border-bottom: 1px solid var(--line);
 }
 
+.heading {
+  min-width: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
 .close {
   margin-left: auto;
 }
@@ -80,5 +96,11 @@ footer {
   gap: 8px;
   padding: 12px 16px;
   border-top: 1px solid var(--line);
+}
+
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
 }
 </style>

@@ -3,6 +3,7 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { errorText } from '@/components/error-text';
 import { enablePortals, mergePortals, type LocalPortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
+import { t } from '@/platform/i18n';
 import {
   hasAllSitesAccess,
   requestAllSitesAccess,
@@ -10,7 +11,6 @@ import {
   revokeAllSitesAccess,
   watchHostAccess,
 } from '@/platform/permissions';
-import { t } from '@/platform/i18n';
 import { saveLocalPortals } from '@/platform/storage';
 import { MessageText } from '../ui/message-text';
 

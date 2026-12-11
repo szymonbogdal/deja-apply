@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { errorText } from '@/components/error-text';
 import { siteDomain, type PortalEntry } from '@/lib/config/portals';
 import { isPortalDomain, validatePortalEntry } from '@/lib/config/validate';
 import { t } from '@/platform/i18n';
@@ -37,7 +38,7 @@ const parsed = computed<{ entry: PortalEntry | null; errors: string[] }>(() => {
   try {
     raw = JSON.parse(json.value);
   } catch (error) {
-    return { entry: null, errors: [t('invalidJson', error instanceof Error ? error.message : String(error))] };
+    return { entry: null, errors: [t('invalidJson', errorText(error))] };
   }
   const errors = validatePortalEntry(raw);
   return { entry: errors.length > 0 ? null : (raw as PortalEntry), errors };

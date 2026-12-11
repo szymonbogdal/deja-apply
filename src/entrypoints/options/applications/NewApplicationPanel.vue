@@ -11,6 +11,7 @@ import { db } from '../data';
 import { run } from '../toast';
 import SidePanel from '../ui/SidePanel.vue';
 import ApplicationFields, { type ApplicationDraft } from './ApplicationFields.vue';
+import { parseLinks } from './offer-links';
 import StatusMenu from './StatusMenu.vue';
 
 const props = defineProps<{ applications: Application[]; aliases: CompanyAlias[] }>();
@@ -19,7 +20,7 @@ const emit = defineEmits<{ close: []; open: [id: string] }>();
 const draft = ref<ApplicationDraft>({ company: '', title: '', appliedAt: today(), salary: '', notes: '', urls: '' });
 const status = ref<Status>('applied');
 
-const urls = computed(() => draft.value.urls.split(/\s+/).filter(Boolean));
+const urls = computed(() => parseLinks(draft.value.urls));
 const matcher = computed(() => new Matcher(props.applications, props.aliases));
 const match = computed(() => {
   const { company, title } = draft.value;
@@ -50,12 +51,8 @@ async function save() {
 
 <template>
   <SidePanel :label="t('newApplication')" @close="emit('close')">
-    <template #header>
-      <div>
-        <h2>{{ t('newApplication') }}</h2>
-        <div class="muted">{{ t('newApplicationIntro') }}</div>
-      </div>
-    </template>
+    <template #title>{{ t('newApplication') }}</template>
+    <template #subtitle>{{ t('newApplicationIntro') }}</template>
 
     <div class="status">
       <span class="meta">{{ t('status') }}</span>
@@ -70,7 +67,7 @@ async function save() {
       </label>
     </form>
 
-    <div v-if="match && headline" class="match" :class="`m-${match.level}`">
+    <div v-if="match && headline" class="match" :class="`lv-${match.level}`">
       <p>
         <b>{{ MATCH_SYMBOLS[match.level] }} {{ matchLabel(match.level) }}</b>
         <span>{{ [headline.main, headline.sub].filter(Boolean).join(' · ') }}</span>
@@ -79,20 +76,13 @@ async function save() {
     </div>
 
     <template #footer>
-      <span class="push">
-        <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
-        <button class="btn primary" type="submit" form="new-application-form">{{ t('add') }}</button>
-      </span>
+      <button class="btn" type="button" @click="emit('close')">{{ t('cancel') }}</button>
+      <button class="btn primary" type="submit" form="new-application-form">{{ t('add') }}</button>
     </template>
   </SidePanel>
 </template>
 
 <style scoped>
-h2 {
-  margin: 0;
-  font-size: 16px;
-}
-
 .status {
   display: flex;
   align-items: center;
@@ -105,13 +95,12 @@ h2 {
 }
 
 .match {
-  --level: var(--m-company);
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--level) 10%, var(--surface));
+  background: color-mix(in srgb, var(--lv) 10%, var(--surface));
   font-size: 12.5px;
 }
 
@@ -123,24 +112,6 @@ h2 {
 }
 
 .match b {
-  color: var(--level);
-}
-
-.m-same-offer {
-  --level: var(--m-same);
-}
-
-.m-likely-same {
-  --level: var(--m-likely);
-}
-
-.m-not-interested {
-  --level: var(--m-ni);
-}
-
-.push {
-  display: flex;
-  gap: 8px;
-  margin-left: auto;
+  color: var(--lv);
 }
 </style>
