@@ -57,7 +57,6 @@ export default defineBackground(() => {
   const pendings = new PendingApplications(db, () => void badge.showPendings());
   const badge = new ActionBadge(() => pendings.count());
 
-  // With access to all sites, the question also shows on the application forms of other sites, but only there.
   async function askInTab(tabId: number): Promise<void> {
     if (!(await hasAllSitesAccess()) || !(await pendings.isLinked(tabId))) return;
     try {
@@ -69,7 +68,11 @@ export default defineBackground(() => {
 
   handleBackgroundRequests({
     matchOffers: async ({ offers }) => matchOffers(db, offers),
-    importMarkers: async ({ offers }) => importPortalMarkers(db, offers),
+    importMarkers: async ({ offers }) => {
+      const counts = await importPortalMarkers(db, offers);
+      await pendings.forgetSaved();
+      return counts;
+    },
     saveOffer: async ({ offer, status }) => {
       const app = await createApplication(db, {
         company: offer.company,
@@ -77,7 +80,7 @@ export default defineBackground(() => {
         status,
         urls: offer.url ? [offer.url] : [],
       });
-      await pendings.forgetOffer(offer);
+      await pendings.forgetSaved();
       return app.id;
     },
     applyAgain: async ({ id, url }) => {
@@ -124,7 +127,10 @@ export default defineBackground(() => {
   browser.tabs.onUpdated.addListener((tabId, { status }) => {
     // The hints belonged to the page that is leaving; the next one reports its own.
     if (status === 'loading') void badge.showHints(tabId, []);
-    if (status === 'complete') void askInTab(tabId);
+    if (status === 'complete') {
+      void pendings.dropExpired();
+      void askInTab(tabId);
+    }
   });
   browser.permissions.onAdded.addListener(async () => {
     for (const pending of await pendings.list()) for (const tabId of pending.tabIds) await askInTab(tabId);

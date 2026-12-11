@@ -6,7 +6,6 @@ import {
   pendingsForTab,
   unlinkTab,
   withoutExpired,
-  withoutOffer,
   type PendingApplication,
 } from '@/lib/pending/pending';
 
@@ -91,13 +90,5 @@ describe('withoutExpired', () => {
     ['older than a day', NOW - 2 * DAY, 0],
   ])('keeps a question %s: %i', (_, createdAt, kept) => {
     expect(withoutExpired([pending([1], createdAt)], NOW)).toHaveLength(kept);
-  });
-});
-
-describe('withoutOffer', () => {
-  it('drops the question about an offer saved another way', () => {
-    const pendings = [pending([1])];
-    expect(withoutOffer(pendings, offer('ACME', 'QA engineer'))).toEqual([]);
-    expect(withoutOffer(pendings, offer('Acme', 'QA Lead'))).toBe(pendings);
   });
 });

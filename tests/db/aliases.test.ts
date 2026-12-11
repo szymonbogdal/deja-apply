@@ -43,6 +43,12 @@ describe('addAlias', () => {
     expect(link).toMatchObject({ aliasKey: 'ideamotive', aliasName: 'Ideamotive S.A.', canonicalName: 'Antal' });
   });
 
+  it('names a joined company without applications after the name it was linked under', async () => {
+    await addAlias(t.db, 'Acme Sp. z o.o.', 'ACME Group');
+    const link = await addAlias(t.db, 'Acme Polska', 'Acme Sp. z o.o.');
+    expect(link).toMatchObject({ canonicalKey: 'acme group', canonicalName: 'ACME Group' });
+  });
+
   it.each([
     ['the same name twice', 'A', 'A', 0],
     ['names that normalize to the same key', 'Comarch S.A.', 'COMARCH sp. z o.o.', 0],

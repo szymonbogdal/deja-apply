@@ -67,7 +67,7 @@ function parseApplication(raw: Fields, now: Date, warn: (problem: string) => voi
   const id = text(raw.id);
   const updatedAt = text(raw.updatedAt);
   if (id) app.id = id;
-  if (updatedAt && !Number.isNaN(Date.parse(updatedAt))) app.updatedAt = updatedAt;
+  if (updatedAt && !Number.isNaN(Date.parse(updatedAt))) app.updatedAt = new Date(updatedAt).toISOString();
   return app;
 }
 
