@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { t, tn, type MessageKey } from '@/platform/i18n';
 import type { PageHint } from '@/platform/messages';
 import { loadHints, saveHints } from '@/platform/session';
+import { taskQueue } from './task-queue';
 
 const BADGE_COLOR = '#ea580c';
 
@@ -18,12 +19,8 @@ function title(hints: PageHint[], pendings: number): string {
 
 const badgeText = (count: number) => (count > 0 ? String(count) : '');
 
-/**
- * The badge counts what waits for the user's decision: the hints of a tab and the pending applications of all tabs.
- * A tab that reported hints gets its own text, the others show the global one.
- */
 export class ActionBadge {
-  private queue: Promise<unknown> = Promise.resolve();
+  private enqueue = taskQueue();
 
   constructor(private pendingCount: () => Promise<number>) {}
 
@@ -68,11 +65,5 @@ export class ActionBadge {
     } catch {
       // The tab was closed meanwhile.
     }
-  }
-
-  private enqueue(task: () => Promise<void>): Promise<void> {
-    const run = this.queue.then(task);
-    this.queue = run.catch((error: unknown) => console.warn('[DejaApply]', error));
-    return run;
   }
 }

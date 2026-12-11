@@ -12,13 +12,14 @@ import {
   type PendingDecision,
 } from '@/lib/pending/pending';
 import { loadPendings, savePendings } from '@/platform/session';
+import { taskQueue } from './task-queue';
 
 const isSaved = (level: MatchLevel | undefined) => level === 'same-offer' || level === 'not-interested';
 
 type Change = (pendings: PendingApplication[]) => PendingApplication[] | Promise<PendingApplication[]>;
 
 export class PendingApplications {
-  private queue: Promise<unknown> = Promise.resolve();
+  private enqueue = taskQueue();
 
   constructor(
     private db: DejaApplyDb,
@@ -89,7 +90,7 @@ export class PendingApplications {
   }
 
   private update(change: Change): Promise<PendingApplication[]> {
-    const run = this.queue.then(async () => {
+    return this.enqueue(async () => {
       const stored = await loadPendings();
       const current = withoutExpired(stored, Date.now());
       const next = await change(current);
@@ -99,7 +100,5 @@ export class PendingApplications {
       }
       return next;
     });
-    this.queue = run.catch(() => undefined);
-    return run;
   }
 }

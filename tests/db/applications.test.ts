@@ -143,8 +143,10 @@ describe('setStatus', () => {
       title: 'QA Engineer',
       status: status ?? 'applied',
     });
+    t.onChange.mockClear();
     const changed = await setStatus(t.db, [status ? app.id : 'missing'], 'not-interested');
     expect(changed).toEqual([]);
     expect(await t.db.applications.get(app.id)).toEqual(app);
+    expect(t.onChange).not.toHaveBeenCalled();
   });
 });

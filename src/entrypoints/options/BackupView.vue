@@ -226,7 +226,6 @@ async function importFile() {
           <span>{{ t('dropFileHint') }}</span>
         </button>
         <input ref="fileInput" type="file" accept="application/json,.json" hidden @change="pickFile" />
-        <p class="meta">{{ t('prototypeBackups') }}</p>
       </template>
     </section>
   </div>

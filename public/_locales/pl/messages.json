@@ -491,7 +491,6 @@
   "importApplications_other": { "message": "Importuj $1 aplikacji" },
   "dropFile": { "message": "Upuść tu plik kopii" },
   "dropFileHint": { "message": "albo kliknij, żeby wybrać plik .json" },
-  "prototypeBackups": { "message": "Kopie z wcześniejszej wersji testowej też działają." },
   "navSites": { "message": "Strony" },
   "navFooter": { "message": "Dane zostają w tej przeglądarce. Ostatnia kopia: $1." },
   "exportNow": { "message": "Eksportuj teraz" },

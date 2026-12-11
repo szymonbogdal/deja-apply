@@ -16,8 +16,6 @@ export interface Backup {
   portalConfig?: LocalPortals;
 }
 
-const BACKUP_APPS = new Set(['deja-apply', 'job-tracker']);
-
 type RecordProblem =
   'not-object' | 'no-name' | 'no-status' | 'unknown-status' | 'no-date' | 'invalid-date' | 'invalid-alias';
 
@@ -80,7 +78,6 @@ function parseApplication(
 function parseAlias(raw: Partial<Record<keyof CompanyAlias, unknown>>): CompanyAlias | null {
   const aliasName = text(raw.aliasName);
   const canonicalName = text(raw.canonicalName);
-  // Names, when present, give keys under the current normalization rules.
   const aliasKey = aliasName ? normalizeCompany(aliasName) : text(raw.aliasKey);
   const canonicalKey = canonicalName ? normalizeCompany(canonicalName) : text(raw.canonicalKey);
   if (!aliasKey || !canonicalKey || aliasKey === canonicalKey) return null;
@@ -101,7 +98,7 @@ export class BackupError extends Error {
 }
 
 export function parseBackup(data: unknown): { backup: Backup; warnings: BackupWarning[] } {
-  if (!isObject(data) || !BACKUP_APPS.has(data.app as string)) throw new BackupError('not-backup');
+  if (!isObject(data) || data.app !== 'deja-apply') throw new BackupError('not-backup');
   if (data.version !== 1) throw new BackupError('unsupported-version', data.version);
   if (!Array.isArray(data.applications)) throw new BackupError('no-applications');
 

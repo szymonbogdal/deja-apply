@@ -119,4 +119,6 @@ export function handleBackgroundRequests(
   handle<BackgroundRequest>(handlers, describe);
 }
 
-export const handleTabRequests = (handlers: Handlers<TabRequest, TabResponses>) => handle<TabRequest>(handlers);
+export function handleTabRequests(handlers: Handlers<TabRequest, TabResponses>): () => void {
+  return handle<TabRequest>(handlers);
+}
