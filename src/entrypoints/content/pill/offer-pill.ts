@@ -4,7 +4,6 @@ import { looksLikeOfferPage } from '@/lib/detect/offer-page';
 import { extractPageOffer } from '@/lib/extract/offer';
 import type { OfferData } from '@/lib/matching/types';
 import { sendToBackground, type OfferSetup } from '@/platform/messages';
-import { offerActions } from '../offer-actions';
 import { removePill, renderPill } from './render';
 
 export class OfferPill {
@@ -40,20 +39,15 @@ export class OfferPill {
     const check = [location.href, offer?.company, offer?.title].join('\u0001');
     if (!force && check === this.lastCheck) return;
     this.lastCheck = check;
-    const [result = null] = await sendToBackground({
-      type: 'matchOffers',
-      offers: [{ company: offer?.company ?? '', title: offer?.title ?? '', url: location.href }],
-    });
+    const pageOffer = { company: offer?.company ?? '', title: offer?.title ?? '', url: location.href };
+    const [result = null] = await sendToBackground({ type: 'matchOffers', offers: [pageOffer] });
     if (this.ctx.isInvalid) return;
     this.offer = offer;
     this.unread = !offer && !result && looksLikeOfferPage(document, this.entry, location.href);
     renderPill({
       result,
       offer,
-      actions:
-        offer || result
-          ? offerActions({ company: offer?.company ?? '', title: offer?.title ?? '', url: location.href })
-          : null,
+      actionOffer: offer || result ? pageOffer : null,
       onSetUp: this.unread ? this.onSetUp : undefined,
     });
   }

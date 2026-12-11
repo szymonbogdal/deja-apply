@@ -1,11 +1,9 @@
-import baseCss from '@/assets/style.css?inline';
 import { matchHeadline } from '@/components/match-text';
-import { MATCH_SYMBOLS } from '@/lib/matching/describe';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
-import { el, iconButton, logo } from '../elements';
-import { actionButtons, matchTitle, openApplication, type OfferActions } from '../offer-actions';
-import { dock, PILL_CSS } from '../own-ui';
 import { t } from '@/platform/i18n';
+import { button, el, logo } from '../elements';
+import { actionButtons, matchElement } from '../offer-actions';
+import { collapseButton, dock, PILL_CSS } from '../own-ui';
 
 const CSS = `
 .pill[class*='lv-'] { border-color: color-mix(in srgb, var(--lv) 55%, var(--line)); }
@@ -22,7 +20,7 @@ a.summary:hover, button.summary:hover { background: var(--surface-2); }
 interface PillState {
   result: MatchResult | null;
   offer: OfferData | null;
-  actions: OfferActions | null;
+  actionOffer: OfferData | null;
   onSetUp?: () => void;
 }
 
@@ -31,24 +29,12 @@ const text = (main: string, sub: string) => el('span', 'text', el('b', '', main)
 function matchSummary(result: MatchResult): { summary: HTMLElement; noReply: number | null } {
   const { main, sub, noReply } = matchHeadline(result);
   const { best } = result;
-  const { title, opensApplication } = matchTitle(result, noReply);
-  let summary: HTMLElement;
-  if (opensApplication) {
-    summary = el('button', 'summary');
-    (summary as HTMLButtonElement).type = 'button';
-    summary.addEventListener('click', () => openApplication(best.id));
-  } else if (best.url) {
-    summary = Object.assign(el('a', 'summary'), { href: best.url, target: '_blank', rel: 'noopener noreferrer' });
-  } else {
-    summary = el('div', 'summary');
-  }
-  summary.title = title;
-  const details = [sub, best.company, best.title].filter(Boolean).join(' · ');
-  summary.append(el('i', 'lv-ico', MATCH_SYMBOLS[result.level]), text(main, details));
+  const summary = matchElement('summary', result, noReply);
+  summary.append(text(main, [sub, best.company, best.title].filter(Boolean).join(' · ')));
   return { summary, noReply };
 }
 
-function pillContent({ result, offer, actions, onSetUp }: PillState): HTMLElement {
+function pillContent({ result, offer, actionOffer, onSetUp }: PillState): HTMLElement {
   const pill = el('div', 'pill');
   let noReply: number | null = null;
   if (result) {
@@ -60,22 +46,19 @@ function pillContent({ result, offer, actions, onSetUp }: PillState): HTMLElemen
   } else if (offer) {
     pill.append(logo(), text(t('pillNotSaved'), `${offer.company} · ${offer.title}`));
   } else if (onSetUp) {
-    const setUp = el('button', 'btn sm primary', t('pillSetUp'));
-    setUp.type = 'button';
+    const setUp = button('btn sm primary', t('pillSetUp'), onSetUp);
     setUp.title = t('pillSetUpHint');
-    setUp.addEventListener('click', onSetUp);
     pill.append(logo(), text(t('pillCannotRead'), t('pillNotSetUp')), setUp);
   }
-  if (actions) pill.append(el('span', 'actions', ...actionButtons(result, noReply, actions)));
-  pill.append(iconButton('minimize', t('collapse'), () => dock.collapse(true)));
+  if (actionOffer) pill.append(el('span', 'actions', ...actionButtons(result, noReply, actionOffer)));
+  pill.append(collapseButton());
   return pill;
 }
 
 export function renderPill(state: PillState): void {
   if (!state.result && !state.offer && !state.onSetUp) return removePill();
-  const shadow = dock.slot('pill');
   dock.setLevel(state.result?.level ?? null);
-  shadow.replaceChildren(el('style', '', baseCss + PILL_CSS + CSS), el('div', 'ui', pillContent(state)));
+  dock.show('pill', PILL_CSS + CSS, pillContent(state));
 }
 
 export function removePill(): void {

@@ -70,7 +70,7 @@ export class OfferNavigator {
     else this.step(command);
   }
 
-  step(direction: OfferDirection): void {
+  private step(direction: OfferDirection): void {
     if (!this.active) return;
     const cards = undecidedCards();
     const target = direction === 'next' ? this.next(cards) : this.previous(cards);
