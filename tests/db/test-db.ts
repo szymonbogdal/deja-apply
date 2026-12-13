@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, vi } from 'vitest';
-import { matchOffers } from '@/lib/db/matching';
+import { matchOffers } from '@/lib/db/offers';
 import { DejaApplyDb } from '@/lib/db/schema';
 import type { OfferData } from '@/lib/matching/types';
 

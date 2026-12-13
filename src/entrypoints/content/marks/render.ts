@@ -3,7 +3,7 @@ import { matchHeadline } from '@/components/match-text';
 import { UI_ATTR } from '@/lib/extract/dom';
 import type { MatchResult, OfferData } from '@/lib/matching/types';
 import { el } from '../elements';
-import { actionButtons, isSettled, matchElement, notInterested, type Undo } from '../offer-actions';
+import { actionButtons, isDecided, matchElement, notInterested, type Undo } from '../offer-actions';
 import { HOST_DISPLAY } from '../own-ui';
 
 // Attributes rather than classes: React and other frameworks rewrite `className`, not unknown attributes.
@@ -167,7 +167,7 @@ export function renderMark(card: Element, signature: string, result: MatchResult
     ui.append(el('div', 'frame'), mark.node);
     ribbonWidths.observe(mark.node);
   }
-  if (isSettled(result, noReply)) card.setAttribute(DIM_ATTR, '');
+  if (isDecided(result, noReply)) card.setAttribute(DIM_ATTR, '');
   else dismissals.set(card, { offer, run: notInterested(result, noReply, offer) });
   const buttons = actionButtons(result, noReply, offer);
   if (buttons.length) ui.append(el('div', 'actions', ...buttons));

@@ -1,4 +1,5 @@
 import { today, type CalendarDate } from '../dates';
+import { isSavedOffer } from '../matching/describe';
 import { Matcher } from '../matching/matcher';
 import { normalizeCompany, normalizeTitle } from '../matching/normalize';
 import type { Application, OfferData } from '../matching/types';
@@ -54,7 +55,7 @@ export async function importPortalMarkers(
     let updated = 0;
     for (const offer of valid) {
       const match = matcher.match(offer);
-      if (match?.level === 'same-offer' || match?.level === 'not-interested') {
+      if (match && isSavedOffer(match.level)) {
         const i = apps.findIndex((a) => a.id === match.best.id);
         const app = withMarker(apps[i]!, offer, match.level, notes);
         if (!app) continue;
