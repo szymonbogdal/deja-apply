@@ -365,7 +365,7 @@
   "filterNoReply": { "message": "No reply 30+ days" },
   "filterClosed": { "message": "Closed" },
   "sortApplied": { "message": "Date applied" },
-  "statInterviewsAndTasks_one": { "message": "interviews and tasks" },
+  "statInterviewsAndTasks_one": { "message": "interview or task" },
   "statInterviewsAndTasks_other": { "message": "interviews and tasks" },
   "statNoReply_one": { "message": "no reply for 30+ days" },
   "statNoReply_other": { "message": "no reply for 30+ days" },
