@@ -1,3 +1,4 @@
+import type { OfferData } from '@/lib/matching/types';
 import { t, tn } from '@/platform/i18n';
 import { button, cardHeader, el, iconButton } from '../elements';
 import type { HighlightKind } from './highlights';
@@ -21,7 +22,7 @@ export interface PanelView {
   notes?: { text: string; tone: 'ok' | 'warn' | 'err' }[];
   choice?: PanelChoice;
   legend?: HighlightKind[];
-  offers?: { title: string; company: string }[];
+  offers?: OfferData[];
   actions: PanelAction[];
   hint?: string;
 }
@@ -55,7 +56,7 @@ function choice({ label, options }: PanelChoice): HTMLElement {
   return group;
 }
 
-function preview(offers: { title: string; company: string }[]): HTMLElement {
+function preview(offers: OfferData[]): HTMLElement {
   const cell = (text: string) => (text ? el('span', '', text) : el('span', 'missing', t('previewNotRead')));
   const list = el(
     'ol',
