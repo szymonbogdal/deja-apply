@@ -14,8 +14,8 @@ export class CompanyResolver {
   }
 
   /**
-   * Aliases are never written in a way that creates a cycle, but an edited backup file can contain one.
-   * The root of a cycle is its smallest key, so it does not depend on where the walk started.
+   * Aliases are never written in a way that creates a cycle, not even from a backup, but data changed by hand may
+   * hold one. Its root is its smallest key, so the walk ends and does not depend on where it started.
    */
   root(key: string): string {
     const path: string[] = [];

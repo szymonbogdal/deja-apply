@@ -39,7 +39,8 @@ before you even open an offer.
   on any job board.
 - **New offers first.** A small panel on the list counts the offers you have neither applied to nor marked as not
   interested, and takes you to the next one, also with <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd>
-  (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> goes back).
+  (<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> goes back). <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>X</kbd> marks the
+  offer you were taken to as not interested, and the panel lets you undo that for a few seconds.
 - **No reply after a month.** Applications without a reply for 30 days are flagged. When such an offer shows up
   again, perhaps posted anew, you can record that you applied again. In your list, you can close them all at once.
 - **The job boards' own "Applied" labels.** Many job boards label the offers you applied to through them, but only
@@ -153,8 +154,8 @@ npm run build     # production build in .output/chrome-mv3
 ```
 
 To try a build in your own Chrome, load `.output/chrome-mv3` with **Load unpacked**. After the next build,
-`node scripts/reload-extension.mjs` reloads it. Commands, project structure, conventions and how to add a job board
-are in [AGENTS.md](AGENTS.md).
+`node scripts/reload-extension.mjs` reloads it. Commands, project structure and conventions are in
+[AGENTS.md](AGENTS.md).
 
 Built with [WXT](https://wxt.dev), Vue 3, TypeScript and [Dexie](https://dexie.org), and tested with Vitest,
 happy-dom and Playwright. The design decisions are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).

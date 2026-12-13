@@ -34,7 +34,7 @@ describe('CompanyResolver', () => {
     expect(same(r, '', 'a')).toBe(false);
   });
 
-  describe('cycles from an edited backup', () => {
+  describe('cycles in data changed by hand', () => {
     it.each([
       ['two companies', [alias('a', 'b'), alias('b', 'a')], ['a', 'b']],
       ['three companies', [alias('c', 'a'), alias('a', 'b'), alias('b', 'c')], ['a', 'b', 'c']],
