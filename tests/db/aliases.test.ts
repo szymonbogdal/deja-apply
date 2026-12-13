@@ -134,7 +134,7 @@ describe('separateCompany', () => {
       [['a', 'b', 'c'], ['d']],
     ],
     [
-      'a name in a cycle from an edited backup',
+      'a name in a cycle of data changed by hand',
       [
         ['a', 'b'],
         ['b', 'a'],
