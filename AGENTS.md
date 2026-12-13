@@ -101,8 +101,9 @@ tests/
 Never break these. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains them.
 
 - An offer is identified by its normalized company and job title, not by its URL. A URL only helps: an exact hit
-  on a page seen before (when the company agrees) and a link to the offer.
-- A matching company is required for every match.
+  on a page seen before (unless the page names a different company) and a link to the offer.
+- A matching company is required for every match. The only exception is that exact hit on a page that names no
+  company, such as an offer page the extension cannot read.
 - A false match is worse than none. When in doubt, mark less.
 - Never save wrong or guessed data silently. When a selector finds nothing, the field stays empty and the card is
   skipped.
@@ -152,8 +153,8 @@ board, because Playwright cannot click Chrome's permission prompt. Pages come fr
 - [Conventional Commits](https://www.conventionalcommits.org) in English, with a short imperative title of up to
   72 characters: `feat(matching): match companies by name prefix`.
 - Types: `feat`, `fix`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `docs`, `style`.
-- Scopes: `core`, `matching`, `db`, `config`, `extract`, `content`, `background`, `popup`, `options`, `detect`,
-  `picker`, `i18n`, `release`. Add a new one only when none fits.
+- Scopes: `core`, `matching`, `db`, `config`, `extract`, `detect`, `selectors`, `platform`, `content`,
+  `background`, `popup`, `options`, `picker`, `i18n`, `release`. Add a new one only when none fits.
 - Every commit builds, passes the tests and does one logical thing. Tests go into the commit of the code they test.
   The order tells a story: first what the rest builds on, then its use.
 - Branches are named after the change: `feat/offer-matching`, `fix/justjoin-selectors`, `ci/release`.
