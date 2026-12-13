@@ -9,7 +9,6 @@ const LIKELY_SAME_FROM = 0.6;
 
 function summarize(app: Application): AppSummary {
   const { id, company, title, status, appliedAt } = app;
-  // Backups are imported as they are: only an http(s) address may become a link on the page.
   const url = app.urls.find((u) => cleanUrl(u));
   return { id, company, title, status, appliedAt, ...(url && { url }) };
 }
