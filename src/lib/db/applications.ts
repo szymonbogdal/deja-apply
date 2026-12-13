@@ -1,5 +1,5 @@
 import { today, type CalendarDate } from '../dates';
-import { normalizeCompany, normalizeTitle } from '../matching/normalize';
+import { cleanText, normalizeCompany, normalizeTitle } from '../matching/normalize';
 import type { Application, Source, Status } from '../matching/types';
 import { cleanUrl, urlKey } from '../matching/url';
 import { DataError } from './errors';
@@ -15,8 +15,6 @@ export interface ApplicationInput {
   salary?: string;
   notes?: string;
 }
-
-const cleanText = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 const optionalText = (value: string | undefined) => (value === undefined ? undefined : value.trim() || undefined);
 

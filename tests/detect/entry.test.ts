@@ -5,7 +5,7 @@ import { validatePortalEntry } from '@/lib/config/validate';
 import { detectList } from '@/lib/detect/detect';
 import { entryFromDetection, listAroundTitles } from '@/lib/detect/entry';
 import { findCards, readCard } from '@/lib/extract/cards';
-import { cleanText } from '@/lib/extract/dom';
+import { cleanText } from '@/lib/matching/normalize';
 import { cleanUrl } from '@/lib/matching/url';
 import { fieldSelector } from '@/lib/selectors/fields';
 import { fixture, load } from '../fixtures/load';

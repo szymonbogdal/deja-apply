@@ -1,5 +1,4 @@
-import { cleanText } from '../extract/dom';
-import { fold } from '../matching/normalize';
+import { cleanText, fold } from '../matching/normalize';
 import { buildSlots, type Slot } from './slots';
 import { traitReader, TRAITS, type CardContext, type ListPage, type Traits } from './traits';
 import type { Confidence } from './types';

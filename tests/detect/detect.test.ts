@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { detectList } from '@/lib/detect/detect';
 import type { ListDetection } from '@/lib/detect/types';
-import { cleanText, UI_ATTR } from '@/lib/extract/dom';
+import { UI_ATTR } from '@/lib/extract/dom';
+import { cleanText } from '@/lib/matching/normalize';
 import { fixture, load } from '../fixtures/load';
 
 interface Offer {

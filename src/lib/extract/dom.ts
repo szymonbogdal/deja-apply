@@ -1,6 +1,6 @@
-export const UI_ATTR = 'data-deja-apply';
+import { cleanText } from '../matching/normalize';
 
-export const cleanText = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
+export const UI_ATTR = 'data-deja-apply';
 
 const CLIPPED_AWAY = /^rect\((\s*[01](px)?\s*,?){4}\)$/;
 const UNRENDERED = new Set(['script', 'style', 'noscript', 'template', 'title', 'desc']);

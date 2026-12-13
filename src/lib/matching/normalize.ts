@@ -25,6 +25,8 @@ export function fold(text: string): string {
   );
 }
 
+export const cleanText = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, ' ').trim();
+
 export function tokenize(text: string): string[] {
   return text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 }

@@ -1,6 +1,7 @@
 import { OWN_TEXT_PREFIX, type PortalEntry } from '../config/portals';
+import { cleanText } from '../matching/normalize';
 import type { OfferData } from '../matching/types';
-import { cleanText, elementText, ownText, queryAll } from './dom';
+import { elementText, ownText, queryAll } from './dom';
 
 type JsonObject = Record<string, unknown>;
 
