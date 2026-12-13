@@ -1,3 +1,4 @@
+import { errorText } from '@/components/error-text';
 import { ICONS, type IconData, type IconName } from '@/components/icons';
 import { t } from '@/platform/i18n';
 
@@ -72,7 +73,7 @@ export function actionButton({ label, className, title, run }: Action): HTMLButt
       node.disabled = false;
       node.classList.add('danger');
       node.textContent = t('failedTryAgain');
-      node.title = error instanceof Error ? error.message : String(error);
+      node.title = errorText(error);
     }
   });
   node.title = title;
