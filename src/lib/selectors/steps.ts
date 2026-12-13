@@ -1,4 +1,4 @@
-import { cleanText } from '../extract/dom';
+import { cleanText } from '../matching/normalize';
 import { isHashed } from './generated';
 
 /** How long a selector part is expected to survive a redesign of the site: lower is more stable. */

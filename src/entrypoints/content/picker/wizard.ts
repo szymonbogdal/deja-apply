@@ -1,3 +1,4 @@
+import { errorText } from '@/components/error-text';
 import { addPortalDomain, mergePortals, sameContent, setLocalEntry } from '@/lib/config/layers';
 import {
   BUILTIN_PORTALS,
@@ -147,7 +148,7 @@ export class SitePicker {
   }
 
   private fail(what: string, error: unknown): void {
-    this.notes = [{ text: `${what}: ${error instanceof Error ? error.message : String(error)}`, tone: 'err' }];
+    this.notes = [{ text: `${what}: ${errorText(error)}`, tone: 'err' }];
     this.render();
   }
 

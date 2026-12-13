@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import AppIcon from '@/components/AppIcon.vue';
 import { searchApplications, type Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
 import { CLOSED, IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
@@ -12,6 +11,7 @@ import NewApplicationPanel from './applications/NewApplicationPanel.vue';
 import { applicationLink, companyLink } from './links';
 import { useSortOrder } from './sort-order';
 import { run } from './toast';
+import SearchField from './ui/SearchField.vue';
 import SortSelect from './ui/SortSelect.vue';
 
 const props = defineProps<{
@@ -136,17 +136,7 @@ function clear() {
   </div>
 
   <div class="toolbar">
-    <label class="search">
-      <AppIcon name="search" />
-      <input
-        v-model="query"
-        class="input"
-        type="search"
-        :placeholder="t('applicationsSearch')"
-        :aria-label="t('search')"
-        autocomplete="off"
-      />
-    </label>
+    <SearchField v-model="query" :placeholder="t('applicationsSearch')" />
     <SortSelect v-model="sort" :options="SORT_ORDERS" />
     <div class="chips" role="group" :aria-label="t('filter')">
       <button

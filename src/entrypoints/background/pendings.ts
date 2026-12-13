@@ -1,6 +1,6 @@
-import { createApplication } from '@/lib/db/applications';
-import { matchOffers } from '@/lib/db/matching';
+import { matchOffers, saveOffer } from '@/lib/db/offers';
 import type { DejaApplyDb } from '@/lib/db/schema';
+import { isSavedOffer } from '@/lib/matching/describe';
 import type { MatchLevel, OfferData } from '@/lib/matching/types';
 import {
   addPending,
@@ -13,8 +13,6 @@ import {
 } from '@/lib/pending/pending';
 import { loadPendings, savePendings } from '@/platform/session';
 import { taskQueue } from './task-queue';
-
-const isSaved = (level: MatchLevel | undefined) => level === 'same-offer' || level === 'not-interested';
 
 type Change = (pendings: PendingApplication[]) => PendingApplication[] | Promise<PendingApplication[]>;
 
@@ -48,7 +46,7 @@ export class PendingApplications {
 
   async track(offer: OfferData, tabId: number): Promise<void> {
     await this.update(async (pendings) =>
-      isSaved(await this.matchLevel(offer)) ? pendings : addPending(pendings, offer, tabId, Date.now()),
+      isSavedOffer(await this.matchLevel(offer)) ? pendings : addPending(pendings, offer, tabId, Date.now()),
     );
   }
 
@@ -66,7 +64,7 @@ export class PendingApplications {
         this.db,
         pendings.map(({ offer }) => offer),
       );
-      const open = pendings.filter((_, i) => !isSaved(results[i]?.level));
+      const open = pendings.filter((_, i) => !isSavedOffer(results[i]?.level));
       return open.length === pendings.length ? pendings : open;
     });
   }
@@ -77,8 +75,7 @@ export class PendingApplications {
       if (!pending) return pendings;
       const level = await this.matchLevel(pending.offer);
       if (decision !== 'dismiss' && level !== 'same-offer' && level !== decision) {
-        const { company, title, url } = pending.offer;
-        await createApplication(this.db, { company, title, status: decision, urls: url ? [url] : [] });
+        await saveOffer(this.db, pending.offer, decision);
       }
       return pendings.filter((p) => p !== pending);
     });

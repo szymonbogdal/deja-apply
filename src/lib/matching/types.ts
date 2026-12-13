@@ -40,14 +40,7 @@ export interface OfferData {
 
 export type MatchLevel = 'same-offer' | 'not-interested' | 'likely-same' | 'same-company';
 
-export interface AppSummary {
-  id: string;
-  company: string;
-  title: string;
-  status: Status;
-  appliedAt: CalendarDate;
-  url?: string;
-}
+export type AppSummary = Pick<Application, 'id' | 'company' | 'title' | 'status' | 'appliedAt'> & { url?: string };
 
 export interface MatchResult {
   level: MatchLevel;

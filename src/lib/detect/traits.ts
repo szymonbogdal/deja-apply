@@ -1,5 +1,4 @@
-import { cleanText } from '../extract/dom';
-import { fold, hasGenderMarker, hasLegalForm, normalizeCompany } from '../matching/normalize';
+import { cleanText, fold, hasGenderMarker, hasLegalForm, normalizeCompany } from '../matching/normalize';
 import { cleanUrl } from '../matching/url';
 import { hasJobWord, looksLikePlace, looksNumeric, pathWords, textTokens } from './vocabulary';
 

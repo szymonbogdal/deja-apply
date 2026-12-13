@@ -1,4 +1,4 @@
-import { cleanText } from '../extract/dom';
+import { cleanText } from '../matching/normalize';
 import { MIN_OFFERS } from './list';
 
 export interface RepeatedCard {

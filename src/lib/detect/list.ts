@@ -1,5 +1,5 @@
 import { cardsAroundLinks } from '../extract/cards';
-import { cleanText } from '../extract/dom';
+import { cleanText } from '../matching/normalize';
 import { groupLinks, inDocumentOrder, type LinkGroup } from './links';
 import { textElements } from './text';
 import type { Confidence } from './types';

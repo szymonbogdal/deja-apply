@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { detectList } from '@/lib/detect/detect';
 import { findCards, readCard } from '@/lib/extract/cards';
-import { cleanText } from '@/lib/extract/dom';
+import { cleanText } from '@/lib/matching/normalize';
 import { fieldSelector, markerSelector, type MarkerSelector } from '@/lib/selectors/fields';
 import { fixture, load } from '../fixtures/load';
 

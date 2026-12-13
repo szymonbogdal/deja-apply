@@ -3,16 +3,9 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { errorText } from '@/components/error-text';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
-import {
-  applyAgain,
-  createApplication,
-  deleteApplication,
-  listApplications,
-  restoreApplications,
-  setStatus,
-} from '@/lib/db/applications';
+import { applyAgain, deleteApplication, listApplications, restoreApplications, setStatus } from '@/lib/db/applications';
 import { importPortalMarkers, type MarkerNotes } from '@/lib/db/markers';
-import { matchOffers } from '@/lib/db/matching';
+import { matchOffers, saveOffer } from '@/lib/db/offers';
 import { DejaApplyDb } from '@/lib/db/schema';
 import { injectContentScript, registerContentScript } from '@/platform/content-scripts';
 import { t } from '@/platform/i18n';
@@ -82,12 +75,7 @@ export default defineBackground(() => {
       return counts;
     },
     saveOffer: async ({ offer, status }) => {
-      const app = await createApplication(db, {
-        company: offer.company,
-        title: offer.title,
-        status,
-        urls: offer.url ? [offer.url] : [],
-      });
+      const app = await saveOffer(db, offer, status);
       await pendings.forgetSaved();
       return app.id;
     },

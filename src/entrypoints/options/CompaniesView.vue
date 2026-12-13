@@ -15,6 +15,7 @@ import ComparePanel from './companies/ComparePanel.vue';
 import { companyLink } from './links';
 import { useSortOrder } from './sort-order';
 import { run } from './toast';
+import SearchField from './ui/SearchField.vue';
 import SortSelect from './ui/SortSelect.vue';
 
 const props = defineProps<{
@@ -72,16 +73,7 @@ async function markDifferent([a, b]: [Company, Company]) {
   </header>
 
   <div class="toolbar">
-    <label class="search">
-      <AppIcon name="search" />
-      <input
-        v-model="query"
-        class="input"
-        type="search"
-        :placeholder="t('companiesSearch')"
-        :aria-label="t('search')"
-      />
-    </label>
+    <SearchField v-model="query" :placeholder="t('companiesSearch')" />
     <SortSelect v-model="sort" :options="SORT_ORDERS" />
   </div>
 

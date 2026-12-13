@@ -88,12 +88,9 @@ type Handlers<Request extends { type: string }, Responses extends Record<Request
   ) => Promise<Responses[K]>;
 };
 
-const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
+type Describe = (error: unknown) => string;
 
-function handle<Request extends { type: string }>(
-  handlers: Record<string, unknown>,
-  describe: (error: unknown) => string = errorMessage,
-): () => void {
+function handle<Request extends { type: string }>(handlers: Record<string, unknown>, describe: Describe): () => void {
   const listener = (
     request: Request,
     sender: Browser.runtime.MessageSender,
@@ -113,12 +110,12 @@ function handle<Request extends { type: string }>(
 }
 
 export function handleBackgroundRequests(
-  describe: (error: unknown) => string,
+  describe: Describe,
   handlers: Handlers<BackgroundRequest, BackgroundResponses>,
 ): void {
   handle<BackgroundRequest>(handlers, describe);
 }
 
-export function handleTabRequests(handlers: Handlers<TabRequest, TabResponses>): () => void {
-  return handle<TabRequest>(handlers);
+export function handleTabRequests(describe: Describe, handlers: Handlers<TabRequest, TabResponses>): () => void {
+  return handle<TabRequest>(handlers, describe);
 }

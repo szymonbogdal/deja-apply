@@ -1,7 +1,7 @@
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, expect, test } from '@playwright/test';
 import type { browser } from 'wxt/browser';
+import { fixture } from '../fixtures/load';
 
 // Only in code evaluated in the extension's service worker.
 declare const chrome: typeof browser;
@@ -12,8 +12,6 @@ const OFFER_URL = 'https://nofluffjobs.com/pl/job/senior-php-software-engineer-s
 const OFFER_TITLE = 'Senior PHP Software Engineer (Symfony)';
 
 const PAGES: Record<string, string> = { [LIST_URL]: 'nofluffjobs-list.html', [OFFER_URL]: 'nofluffjobs-offer.html' };
-
-const fixture = (name: string) => readFileSync(join(import.meta.dirname, '..', 'fixtures', name), 'utf8');
 
 test('an offer applied to from its page is marked on the list', async () => {
   const context = await chromium.launchPersistentContext('', {

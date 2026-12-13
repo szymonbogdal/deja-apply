@@ -1,13 +1,11 @@
 import { closestLink, type ListSelectors } from '../config/portals';
 import { withoutLeadingDate } from '../dates';
 import { words } from '../matching/normalize';
+import type { OfferData } from '../matching/types';
 import { cleanUrl, urlKey } from '../matching/url';
 import { elementLabel, elementText, queryAll } from './dom';
 
-export interface CardData {
-  title: string;
-  company: string;
-  url?: string;
+export interface CardData extends OfferData {
   appliedText?: string;
 }
 

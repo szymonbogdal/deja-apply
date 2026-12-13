@@ -1,5 +1,6 @@
 import type { ContentScriptContext } from 'wxt/utils/content-script-context';
 import { defineContentScript } from 'wxt/utils/define-content-script';
+import { errorText } from '@/components/error-text';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, findPortal, siteDomain } from '@/lib/config/portals';
 import { handleTabRequests, type PickerMode } from '@/platform/messages';
@@ -97,7 +98,7 @@ export default defineContentScript({
     });
 
     ctx.onInvalidated(
-      handleTabRequests({
+      handleTabRequests(errorText, {
         openPicker: async ({ mode }) => openPicker(mode, (await page)?.markerHint.current ?? null),
         pageHints: async () => {
           const started = await page;

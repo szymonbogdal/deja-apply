@@ -7,7 +7,6 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     exclude: ['tests/e2e/**'],
     environment: 'node',
-    passWithNoTests: true,
     env: { TZ: 'Europe/Warsaw' },
   },
 });
