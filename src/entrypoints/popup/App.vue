@@ -4,6 +4,7 @@ import { browser } from 'wxt/browser';
 import AppIcon from '@/components/AppIcon.vue';
 import { errorText } from '@/components/error-text';
 import { statusLabel } from '@/components/match-text';
+import { applicationLink } from '@/components/options-links';
 import { groupCompanies, indexCompanies, searchApplications } from '@/lib/companies/companies';
 import { enablePortals, mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS, findPortal, listSelectors, siteDomain } from '@/lib/config/portals';
@@ -140,19 +141,19 @@ const checks = computed<Check[]>(() => {
   };
   const list: Check[] = [
     {
-      label: t('checkLists'),
+      label: t('offerLists'),
       ok: s.hasList && !s.listStopped,
       proposed: s.listStopped,
       note: s.listStopped ? t('checkListStopped') : undefined,
-      action: s.hasList ? t('checkFix') : t('pillSetUp'),
+      action: s.hasList ? t('checkFix') : t('setUp'),
       title: t('checkListsHint'),
       mode: 'list',
     },
     {
-      label: t('checkOffers'),
+      label: t('offerPages'),
       ok: s.hasOffer && !offerSetup.value,
       note: offerSetup.value ? offerNote[offerSetup.value] : undefined,
-      action: s.hasOffer ? t('checkFix') : t('pillSetUp'),
+      action: s.hasOffer ? t('checkFix') : t('setUp'),
       title: t('checkOffersHint'),
       mode: 'offer',
     },
@@ -163,7 +164,7 @@ const checks = computed<Check[]>(() => {
       ok: s.hasMarker,
       proposed: markerProposed.value,
       note: markerProposed.value ? t('checkMarkerFound') : s.hasMarker ? undefined : t('checkMarkerLater'),
-      action: s.hasMarker ? t('checkFix') : markerProposed.value ? t('markerNoticeCheck') : t('pillSetUp'),
+      action: s.hasMarker ? t('checkFix') : markerProposed.value ? t('check') : t('setUp'),
       title: t('checkMarkerHint'),
       mode: 'marker',
     });
@@ -193,7 +194,7 @@ async function withAccess({ domain, access }: Site, action: () => Promise<void>)
   error.value = '';
   try {
     if (await granted) await action();
-    else error.value = t('popupNoAccess', domain);
+    else error.value = t('noSiteAccess', domain);
   } catch (e) {
     error.value = t('popupCouldNotStart', errorText(e));
   } finally {
@@ -214,12 +215,12 @@ const setUpSite = (s: Site, mode: PickerMode) =>
     window.close();
   });
 
-async function openPage(hash = '') {
-  await browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}${hash}` });
+async function openOptions(link = '') {
+  await browser.tabs.create({ url: `${browser.runtime.getURL('/options.html')}${link}` });
   window.close();
 }
 
-const openApplication = (app: Application) => openPage(`#applications/${encodeURIComponent(app.id)}`);
+const openApplication = (app: Application) => openOptions(applicationLink(app.id));
 
 function openFirstHit() {
   const [first] = hits.value;
@@ -232,7 +233,7 @@ function openFirstHit() {
     <header class="head">
       <span class="logo"><AppIcon name="logo" /></span>
       <b>DejaApply</b>
-      <button class="ibtn" type="button" :title="t('popupOpenApplications')" @click="openPage()">
+      <button class="ibtn" type="button" :title="t('popupOpenApplications')" @click="openOptions()">
         <AppIcon name="open" />
       </button>
     </header>

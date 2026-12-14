@@ -58,7 +58,7 @@
   "actionNotInterestedHint": {
     "message": "Oznacz tę ofertę jako „nie interesuje mnie”, żeby pomijać ją także na innych portalach"
   },
-  "markerNoticeCheck": { "message": "Sprawdź" },
+  "check": { "message": "Sprawdź" },
   "markerNoticeTitle": { "message": "Znaleziono znacznik „Aplikowano”" },
   "hideUntilReload": { "message": "Ukryj do przeładowania strony" },
   "markerNoticeText": {
@@ -92,7 +92,7 @@
   "pendingMore_many": { "message": "Jeszcze $1 w menu DejaApply" },
   "pendingMore_other": { "message": "Jeszcze $1 w menu DejaApply" },
   "pillNotSaved": { "message": "Jeszcze niezapisana" },
-  "pillSetUp": { "message": "Skonfiguruj" },
+  "setUp": { "message": "Skonfiguruj" },
   "pillSetUpHint": { "message": "Wskaż stanowisko, firmę i przycisk „Aplikuj” tej oferty" },
   "pillCannotRead": { "message": "Nie da się odczytać tej oferty" },
   "pillNotSetUp": { "message": "Strony ofert tego portalu nie są skonfigurowane" },
@@ -101,8 +101,8 @@
   "dockWaiting_many": { "message": "$1 rzeczy czeka na ciebie" },
   "dockWaiting_other": { "message": "$1 rzeczy czeka na ciebie" },
   "failedTryAgain": { "message": "Nie udało się, spróbuj ponownie" },
-  "wizardJobTitle": { "message": "Stanowisko" },
-  "wizardCompany": { "message": "Firma" },
+  "jobTitle": { "message": "Stanowisko" },
+  "company": { "message": "Firma" },
   "wizardMarkerOptional": { "message": "Znacznik „Aplikowano” (opcjonalnie)" },
   "wizardListTitleStep": { "message": "Kliknij nazwę stanowiska w dowolnej ofercie." },
   "wizardListCompanyStep": { "message": "Kliknij nazwę firmy albo jej logo w dowolnej ofercie." },
@@ -193,7 +193,7 @@
   "wizardOtherDomain": { "message": "Oferty z tej listy otwierają się na $1. Oznaczać je także tam?" },
   "wizardAddDomain": { "message": "Dodaj $1" },
   "couldNotSave": { "message": "Nie udało się zapisać" },
-  "wizardDomainAdded": { "message": "Dodano $1." },
+  "siteAdded": { "message": "Dodano $1." },
   "wizardDomainAddedAllow": {
     "message": "Dodano $1. Zezwól na dostęp do tej strony w karcie DejaApply, która właśnie się otworzyła."
   },
@@ -248,20 +248,20 @@
   "checkOfferApply": {
     "message": "Przycisk „Aplikuj” nie jest skonfigurowany, więc DejaApply nie zapyta, czy aplikacja została wysłana"
   },
-  "checkLists": { "message": "Listy ofert" },
+  "offerLists": { "message": "Listy ofert" },
   "checkListStopped": { "message": "Wcześniej były tu oferty, teraz nie ma żadnej" },
   "checkFix": { "message": "Popraw" },
   "checkListsHint": {
     "message": "Otwórz stronę z wieloma ofertami, np. wyniki wyszukiwania, i wskaż, co DejaApply ma tam odczytywać"
   },
-  "checkOffers": { "message": "Strony ofert" },
+  "offerPages": { "message": "Strony ofert" },
   "checkOffersHint": { "message": "Otwórz stronę pojedynczej oferty i wskaż stanowisko, firmę i przycisk „Aplikuj”" },
   "checkMarkerFound": { "message": "Znaleziony na tej stronie: sprawdź go" },
   "checkMarkerLater": { "message": "Po aplikacji na ofertę z tej strony wskaż, jak strona ją oznacza" },
   "checkMarkerHint": {
     "message": "Wskaż znacznik, którym strona oznacza oferty, na które aplikowano, żeby DejaApply zapisywał je sam"
   },
-  "popupNoAccess": { "message": "Bez dostępu do $1 DejaApply nie może tam oznaczać ofert." },
+  "noSiteAccess": { "message": "Bez dostępu do $1 DejaApply nie może tam oznaczać ofert." },
   "popupCouldNotStart": { "message": "Nie udało się uruchomić na tej stronie: $1" },
   "popupOpenApplications": { "message": "Otwórz swoje aplikacje" },
   "siteNotSetUp": { "message": "Nie skonfigurowano" },

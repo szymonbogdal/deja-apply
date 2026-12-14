@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
 import { statusLabel } from '@/components/match-text';
+import { companyLink } from '@/components/options-links';
 import { namePair, similarPairs, type Company } from '@/lib/companies/companies';
 import { fold } from '@/lib/matching/normalize';
 import { STATUSES } from '@/lib/matching/types';
@@ -12,7 +13,6 @@ import { describeCompany, otherNames } from './companies/describe-company';
 import CompanyAvatar from './companies/CompanyAvatar.vue';
 import CompanyPanel from './companies/CompanyPanel.vue';
 import ComparePanel from './companies/ComparePanel.vue';
-import { companyLink } from './links';
 import { useSortOrder } from './sort-order';
 import { run } from './toast';
 import SearchField from './ui/SearchField.vue';

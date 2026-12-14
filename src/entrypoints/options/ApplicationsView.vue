@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { applicationLink, companyLink } from '@/components/options-links';
 import { searchApplications, type Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
 import { CLOSED, IN_PROGRESS, IN_TALKS, type Application, type CompanyAlias } from '@/lib/matching/types';
@@ -8,7 +9,6 @@ import { changeStatus } from './applications/application-changes';
 import ApplicationPanel from './applications/ApplicationPanel.vue';
 import ApplicationRow from './applications/ApplicationRow.vue';
 import NewApplicationPanel from './applications/NewApplicationPanel.vue';
-import { applicationLink, companyLink } from './links';
 import { useSortOrder } from './sort-order';
 import { run } from './toast';
 import SearchField from './ui/SearchField.vue';
@@ -35,7 +35,7 @@ const FILTERS: { key: FilterKey; label: string; test: (app: Application) => bool
   { key: 'not-interested', label: t('statusNotInterested'), test: (app) => app.status === 'not-interested' },
 ];
 
-const SORT_ORDERS = { applied: t('sortApplied'), company: t('wizardCompany') };
+const SORT_ORDERS = { applied: t('sortApplied'), company: t('company') };
 
 const query = ref('');
 const sort = useSortOrder('applications', SORT_ORDERS);

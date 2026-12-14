@@ -1,8 +1,8 @@
 <script setup lang="ts">
+import { applicationLink } from '@/components/options-links';
 import type { Company } from '@/lib/companies/companies';
 import { t } from '@/platform/i18n';
 import CompanyApplications from '../applications/CompanyApplications.vue';
-import { applicationLink } from '../links';
 import SidePanel from '../ui/SidePanel.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
 import CompanyNames from './CompanyNames.vue';
@@ -15,7 +15,7 @@ const openApplication = (id: string) => (location.hash = applicationLink(id));
 </script>
 
 <template>
-  <SidePanel :label="t('wizardCompany')" @close="emit('close')">
+  <SidePanel :label="t('company')" @close="emit('close')">
     <template #icon><CompanyAvatar :name="company.name" /></template>
     <template #title>{{ company.name }}</template>
     <template #subtitle>{{ describeCompany(company) }}</template>

@@ -1,6 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { errorText } from '@/components/error-text';
+import { applicationLink } from '@/components/options-links';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
 import { applyAgain, deleteApplication, listApplications, restoreApplications, setStatus } from '@/lib/db/applications';
@@ -51,7 +52,7 @@ const MARKER_NOTES: MarkerNotes = {
   undated: t('markerNoteUndated'),
 };
 
-const settingsUrl = (hash: string) => `${browser.runtime.getURL('/options.html')}#${hash}`;
+const optionsUrl = (link: string) => `${browser.runtime.getURL('/options.html')}${link}`;
 
 export default defineBackground(() => {
   const db = new DejaApplyDb(bumpDataVersion);
@@ -86,7 +87,7 @@ export default defineBackground(() => {
     deleteApplication: async ({ id }) => deleteApplication(db, id),
     restoreApplications: async ({ apps }) => restoreApplications(db, apps),
     openApplication: async ({ id }) => {
-      await browser.tabs.create({ url: settingsUrl(`applications/${encodeURIComponent(id)}`) });
+      await browser.tabs.create({ url: optionsUrl(applicationLink(id)) });
     },
     showHints: async ({ hints }, sender) => {
       if (sender.tab?.id !== undefined) await badge.showHints(sender.tab.id, hints);
@@ -95,7 +96,7 @@ export default defineBackground(() => {
     // A content script cannot ask for a permission: the Sites tab of the options can, with one click.
     openSiteAccess: async ({ domain }) => {
       if (await hasHostAccess(domain)) return true;
-      await browser.tabs.create({ url: settingsUrl('sites') });
+      await browser.tabs.create({ url: optionsUrl('#sites') });
       return false;
     },
     trackApply: async ({ offer }, sender) => {
@@ -133,7 +134,7 @@ export default defineBackground(() => {
   });
 
   browser.runtime.onInstalled.addListener(({ reason }) => {
-    if (reason === 'install') void browser.tabs.create({ url: settingsUrl('welcome') });
+    if (reason === 'install') void browser.tabs.create({ url: optionsUrl('#welcome') });
   });
 
   watchStorage({ onPortalsChange: syncContentScript });

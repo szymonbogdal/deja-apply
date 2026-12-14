@@ -30,7 +30,7 @@ export interface PanelView {
 const LEGEND: Partial<Record<HighlightKind, string>> = {
   card: t('legendOffer'),
   title: t('legendTitle'),
-  company: t('wizardCompany'),
+  company: t('company'),
   applied: t('appliedMarker'),
   apply: t('applyButton'),
 };
@@ -58,11 +58,7 @@ function choice({ label, options }: PanelChoice): HTMLElement {
 
 function preview(offers: OfferData[]): HTMLElement {
   const cell = (text: string) => (text ? el('span', '', text) : el('span', 'missing', t('previewNotRead')));
-  const list = el(
-    'ol',
-    'offers',
-    el('li', 'head', el('span', '', t('legendTitle')), el('span', '', t('wizardCompany'))),
-  );
+  const list = el('ol', 'offers', el('li', 'head', el('span', '', t('legendTitle')), el('span', '', t('company'))));
   for (const offer of offers.slice(0, PREVIEW)) list.append(el('li', '', cell(offer.title), cell(offer.company)));
   if (offers.length > PREVIEW)
     list.append(el('li', '', el('span', 'more', tn('previewMore', offers.length - PREVIEW))));

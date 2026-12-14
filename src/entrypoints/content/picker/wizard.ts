@@ -32,14 +32,14 @@ type Step =
 type Note = NonNullable<PanelView['notes']>[number];
 
 const LIST_STEPS: { field: ListField; title: string; text: string }[] = [
-  { field: 'title', title: t('wizardJobTitle'), text: t('wizardListTitleStep') },
-  { field: 'company', title: t('wizardCompany'), text: t('wizardListCompanyStep') },
+  { field: 'title', title: t('jobTitle'), text: t('wizardListTitleStep') },
+  { field: 'company', title: t('company'), text: t('wizardListCompanyStep') },
   { field: 'applied', title: t('wizardMarkerOptional'), text: t('wizardListMarkerStep') },
 ];
 
 const OFFER_STEPS: { field: OfferField; title: string; text: string }[] = [
-  { field: 'title', title: t('wizardJobTitle'), text: t('wizardOfferTitleStep') },
-  { field: 'company', title: t('wizardCompany'), text: t('wizardOfferCompanyStep') },
+  { field: 'title', title: t('jobTitle'), text: t('wizardOfferTitleStep') },
+  { field: 'company', title: t('company'), text: t('wizardOfferCompanyStep') },
   { field: 'apply', title: t('applyButton'), text: t('wizardOfferApplyStep') },
 ];
 
@@ -495,7 +495,7 @@ export class SitePicker {
       this.go({ name: 'saved', list, otherDomain: null });
       this.notes = [
         granted
-          ? { text: t('wizardDomainAdded', domain), tone: 'ok' }
+          ? { text: t('siteAdded', domain), tone: 'ok' }
           : { text: t('wizardDomainAddedAllow', domain), tone: 'warn' },
       ];
       this.render();

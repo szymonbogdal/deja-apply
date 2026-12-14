@@ -10,11 +10,11 @@ const draft = defineModel<ApplicationDraft>({ required: true });
 
 <template>
   <label class="field"
-    ><span>{{ t('wizardCompany') }}</span
+    ><span>{{ t('company') }}</span
     ><input v-model="draft.company" class="input" required
   /></label>
   <label class="field"
-    ><span>{{ t('wizardJobTitle') }}</span
+    ><span>{{ t('jobTitle') }}</span
     ><input v-model="draft.title" class="input" required
   /></label>
   <div class="pair">

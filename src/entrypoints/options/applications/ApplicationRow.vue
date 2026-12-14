@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import AppIcon from '@/components/AppIcon.vue';
+import { companyLink } from '@/components/options-links';
 import type { Company } from '@/lib/companies/companies';
 import { noReplyDays } from '@/lib/matching/describe';
 import type { Application, Status } from '@/lib/matching/types';
 import { formatDate, t } from '@/platform/i18n';
 import CompanyAvatar from '../companies/CompanyAvatar.vue';
-import { companyLink } from '../links';
 import { run } from '../toast';
 import PopMenu from '../ui/PopMenu.vue';
 import { changeStatus, removeApplication } from './application-changes';
