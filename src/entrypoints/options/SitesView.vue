@@ -76,7 +76,7 @@ function save(domain: string, entry: PortalEntry) {
   void run(async () => {
     const saved = await change(setLocalEntry(BUILTIN_PORTALS, props.portals, domain, entry), '');
     editing.value = undefined;
-    let text = isNew ? `${t('wizardDomainAdded', domain)} ${RELOAD_NOTE}` : t('siteSaved', domain);
+    let text = isNew ? `${t('siteAdded', domain)} ${RELOAD_NOTE}` : t('siteSaved', domain);
     if (!(await granted)) text = t('siteSavedNoAccess', domain);
     return { ...saved, text };
   });
@@ -85,7 +85,7 @@ function save(domain: string, entry: PortalEntry) {
 function turnOn({ domain, source }: PortalRow) {
   const granted = access.value[domain] ? Promise.resolve(true) : requestHostAccess([domain]);
   void run(async () => {
-    if (!(await granted)) return t('popupNoAccess', domain);
+    if (!(await granted)) return t('noSiteAccess', domain);
     if (source === 'disabled') await saveLocalPortals(enablePortals(props.portals, [domain]));
     return `${t('siteEnabled', domain)} ${RELOAD_NOTE}`;
   });
@@ -128,8 +128,8 @@ const openSite = (domain: string) => window.open(`https://${domain}`, '_blank', 
   <div class="table">
     <div class="line head-line">
       <span>{{ t('site') }}</span>
-      <span>{{ t('checkLists') }}</span>
-      <span>{{ t('checkOffers') }}</span>
+      <span>{{ t('offerLists') }}</span>
+      <span>{{ t('offerPages') }}</span>
       <span>{{ t('appliedMarker') }}</span>
       <span></span>
     </div>

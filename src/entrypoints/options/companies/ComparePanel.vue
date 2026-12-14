@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import AppIcon from '@/components/AppIcon.vue';
+import { applicationLink } from '@/components/options-links';
 import type { Company } from '@/lib/companies/companies';
 import { t } from '@/platform/i18n';
 import CompanyApplications from '../applications/CompanyApplications.vue';
-import { applicationLink } from '../links';
 import SidePanel from '../ui/SidePanel.vue';
 import CompanyAvatar from './CompanyAvatar.vue';
 import { describeCompany, otherNames } from './describe-company';

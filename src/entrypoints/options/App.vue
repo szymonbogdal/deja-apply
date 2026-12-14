@@ -13,7 +13,7 @@ import { useStoredData } from './data';
 import { useSiteAccess } from './sites/site-access';
 import SitesView from './SitesView.vue';
 import ToastBar from './ui/ToastBar.vue';
-import WelcomePage from './WelcomePage.vue';
+import WelcomeView from './WelcomeView.vue';
 
 const VIEWS = {
   applications: { label: t('navApplications'), icon: 'list' },
@@ -80,7 +80,7 @@ const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
     </nav>
 
     <main class="main">
-      <WelcomePage v-if="view === 'welcome'" :portals="portals" />
+      <WelcomeView v-if="view === 'welcome'" :portals="portals" />
       <ApplicationsView
         v-else-if="view === 'applications'"
         :applications="applications"

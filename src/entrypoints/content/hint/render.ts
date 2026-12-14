@@ -13,7 +13,7 @@ export function renderMarkerNotice(proposal: string, { onCheck, onClose }: Notic
     'card',
     cardHeader(t('markerNoticeTitle'), iconButton('close', t('hideUntilReload'), onClose)),
     el('p', '', t('markerNoticeText')),
-    el('div', 'row', button('btn sm primary', t('markerNoticeCheck'), onCheck)),
+    el('div', 'row', button('btn sm primary', t('check'), onCheck)),
   );
   dock.show('notice', CARD_CSS, card, [proposal]);
 }

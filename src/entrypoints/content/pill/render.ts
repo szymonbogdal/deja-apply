@@ -46,7 +46,7 @@ function pillContent({ result, offer, actionOffer, onSetUp }: PillState): HTMLEl
   } else if (offer) {
     pill.append(logo(), text(t('pillNotSaved'), `${offer.company} · ${offer.title}`));
   } else if (onSetUp) {
-    const setUp = button('btn sm primary', t('pillSetUp'), onSetUp);
+    const setUp = button('btn sm primary', t('setUp'), onSetUp);
     setUp.title = t('pillSetUpHint');
     pill.append(logo(), text(t('pillCannotRead'), t('pillNotSetUp')), setUp);
   }

@@ -38,7 +38,7 @@ function isOn(domain: string) {
 const choices = computed(() =>
   domains.map((domain) => {
     const { lists, pages } = portalFeatures(BUILTIN_PORTALS[domain]!);
-    const features = [...(lists ? [t('checkLists')] : []), ...(pages ? [t('checkOffers')] : [])];
+    const features = [...(lists ? [t('offerLists')] : []), ...(pages ? [t('offerPages')] : [])];
     return { domain, features: features.join(' · '), on: isOn(domain) };
   }),
 );

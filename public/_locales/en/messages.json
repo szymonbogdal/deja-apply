@@ -48,7 +48,7 @@
   "actionNotInterestedHint": {
     "message": "Mark this offer as not interested, so you can skip it on other job boards too"
   },
-  "markerNoticeCheck": { "message": "Check" },
+  "check": { "message": "Check" },
   "markerNoticeTitle": { "message": "“Applied” marker found" },
   "hideUntilReload": { "message": "Hide until the page reloads" },
   "markerNoticeText": {
@@ -77,15 +77,15 @@
   "pendingMore_one": { "message": "$1 more in the DejaApply menu" },
   "pendingMore_other": { "message": "$1 more in the DejaApply menu" },
   "pillNotSaved": { "message": "Not saved yet" },
-  "pillSetUp": { "message": "Set up" },
+  "setUp": { "message": "Set up" },
   "pillSetUpHint": { "message": "Pick the job title, the company and the “Apply” button of this offer" },
   "pillCannotRead": { "message": "Cannot read this offer" },
   "pillNotSetUp": { "message": "This site’s offer pages are not set up" },
   "dockWaiting_one": { "message": "$1 thing waits for you" },
   "dockWaiting_other": { "message": "$1 things wait for you" },
   "failedTryAgain": { "message": "Failed, try again" },
-  "wizardJobTitle": { "message": "Job title" },
-  "wizardCompany": { "message": "Company" },
+  "jobTitle": { "message": "Job title" },
+  "company": { "message": "Company" },
   "wizardMarkerOptional": { "message": "“Applied” marker (optional)" },
   "wizardListTitleStep": { "message": "Click the job title in any offer." },
   "wizardListCompanyStep": { "message": "Click the company name, or its logo, in any offer." },
@@ -180,7 +180,7 @@
   },
   "wizardAddDomain": { "message": "Add $1", "description": "$1: domain." },
   "couldNotSave": { "message": "Could not save" },
-  "wizardDomainAdded": { "message": "Added $1.", "description": "$1: domain." },
+  "siteAdded": { "message": "Added $1.", "description": "$1: domain." },
   "wizardDomainAddedAllow": {
     "message": "Added $1. Allow access to it in the DejaApply tab that has just opened.",
     "description": "$1: domain."
@@ -218,13 +218,13 @@
   "statOffers_other": { "message": "offers" },
   "checkOfferUnread": { "message": "Cannot read the offer on this page" },
   "checkOfferApply": { "message": "The “Apply” button is not set up, so DejaApply cannot ask whether you applied" },
-  "checkLists": { "message": "Offer lists" },
+  "offerLists": { "message": "Offer lists" },
   "checkListStopped": { "message": "Found no offers here, though it used to" },
   "checkFix": { "message": "Fix" },
   "checkListsHint": {
     "message": "Open a page that lists many offers, like search results, and pick what DejaApply reads there"
   },
-  "checkOffers": { "message": "Offer pages" },
+  "offerPages": { "message": "Offer pages" },
   "checkOffersHint": {
     "message": "Open the page of a single offer and pick its job title, company and “Apply” button"
   },
@@ -233,7 +233,7 @@
   "checkMarkerHint": {
     "message": "Pick the marker the site shows on offers you have applied to, so DejaApply saves them on its own"
   },
-  "popupNoAccess": {
+  "noSiteAccess": {
     "message": "Without access to $1, DejaApply cannot mark offers there.",
     "description": "$1: domain."
   },

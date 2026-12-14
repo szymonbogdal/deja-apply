@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { companyLink } from '@/components/options-links';
 import type { Company } from '@/lib/companies/companies';
 import { parseCalendarDate } from '@/lib/dates';
 import { restoreApplications, updateApplication, type ApplicationInput } from '@/lib/db/applications';
@@ -8,7 +9,6 @@ import { formatDate, t } from '@/platform/i18n';
 import CompanyAvatar from '../companies/CompanyAvatar.vue';
 import CompanyNames from '../companies/CompanyNames.vue';
 import { db } from '../data';
-import { companyLink } from '../links';
 import { run } from '../toast';
 import SidePanel from '../ui/SidePanel.vue';
 import { changeStatus, removeApplication } from './application-changes';
