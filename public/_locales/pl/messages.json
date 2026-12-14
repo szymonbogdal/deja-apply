@@ -584,5 +584,25 @@
   "sendsNothing": { "message": "DejaApply niczego nigdzie nie wysyła: twoje aplikacje zostają w tej przeglądarce." },
   "nextOfferCommand": { "message": "Przejdź do następnej oferty bez decyzji" },
   "previousOfferCommand": { "message": "Przejdź do poprzedniej oferty bez decyzji" },
-  "notInterestedOfferCommand": { "message": "Oznacz bieżącą ofertę jako „nie interesuje mnie”" }
+  "notInterestedOfferCommand": { "message": "Oznacz bieżącą ofertę jako „nie interesuje mnie”" },
+  "configErrorNotObject": { "message": "konfiguracja musi być obiektem z selektorami" },
+  "configErrorUnknownField": { "message": "nieznane pole \"$1\" (dozwolone: $2)" },
+  "configErrorRequired": { "message": "pole \"$1\" jest wymagane" },
+  "configErrorNotString": { "message": "\"$1\": musi być niepustym tekstem" },
+  "configErrorClosestPlace": { "message": "\"$1\": \"closest:\" jest dozwolone tylko w \"card\"" },
+  "configErrorOwnPlace": { "message": "\"$1\": \"own:\" jest dozwolone tylko w \"offer.title\" i \"offer.company\"" },
+  "configErrorNoSelector": { "message": "\"$1\": po \"$2\" brakuje selektora" },
+  "configErrorInvalidSelector": { "message": "\"$1\": nieprawidłowy selektor CSS \"$2\"" },
+  "configErrorAppliedWords": { "message": "\"appliedWords\": musi być niepustą listą słów, np. [\"Aplikowano\"]" },
+  "configErrorAppliedWordsAlone": {
+    "message": "\"appliedWords\": wymaga pola \"applied\", czyli selektora elementów, które te słowa rozróżniają"
+  },
+  "configErrorOfferNotObject": {
+    "message": "\"offer\" musi być obiektem: { \"title\": …, \"company\": …, \"apply\": … }"
+  },
+  "configErrorBasedOn": { "message": "\"basedOn\" musi być tekstem" },
+  "configErrorDisabled": { "message": "\"disabled\" musi mieć wartość true i występować samo" },
+  "configErrorDisabledCustom": { "message": "wyłączyć można tylko wbudowaną stronę" },
+  "configErrorDomainKey": { "message": "klucz musi być samą domeną, np. \"justjoin.it\", bez https:// i ścieżki" },
+  "configErrorSitesNotObject": { "message": "musi być obiektem: { \"domena\": { … } }" }
 }

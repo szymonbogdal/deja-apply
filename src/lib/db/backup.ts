@@ -1,5 +1,5 @@
 import type { LocalPortals } from '../config/layers';
-import { parseLocalPortals } from '../config/validate';
+import { parseLocalPortals, type ConfigError } from '../config/validate';
 import { parseCalendarDate, today } from '../dates';
 import { CompanyResolver } from '../matching/aliases';
 import { normalizeCompany, normalizeTitle } from '../matching/normalize';
@@ -20,7 +20,7 @@ type RecordProblem =
   'not-object' | 'no-name' | 'no-status' | 'unknown-status' | 'no-date' | 'invalid-date' | 'invalid-alias';
 
 export type BackupWarning =
-  { problem: RecordProblem; record: number; value?: string } | { problem: 'site-config'; error: string };
+  { problem: RecordProblem; record: number; value?: string } | { problem: 'site-config'; error: ConfigError };
 
 export async function exportBackup(db: DejaApplyDb, portals: LocalPortals): Promise<Backup> {
   return {

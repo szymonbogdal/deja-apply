@@ -1,4 +1,4 @@
-import { errorText } from '@/components/error-text';
+import { configErrorText, errorText } from '@/components/error-text';
 import { addPortalDomain, mergePortals, sameContent, setLocalEntry } from '@/lib/config/layers';
 import {
   BUILTIN_PORTALS,
@@ -458,7 +458,7 @@ export class SitePicker {
       const entry = { ...list, ...offer } as PortalEntry;
       const errors = validatePortalEntry(entry);
       if (errors.length > 0) {
-        this.notes = errors.map((text) => ({ text, tone: 'err' }));
+        this.notes = errors.map((error) => ({ text: configErrorText(error), tone: 'err' }));
         this.render();
         return;
       }

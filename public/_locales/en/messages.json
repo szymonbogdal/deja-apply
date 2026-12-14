@@ -459,7 +459,7 @@
     "description": "$2: date from the file."
   },
   "backupWarningInvalidAlias": { "message": "Other company name $1: invalid, skipped." },
-  "backupWarningSiteConfig": { "message": "Site configs: $1", "description": "$1: validation error, in English." },
+  "backupWarningSiteConfig": { "message": "Site configs: $1", "description": "$1: validation error." },
   "merge": { "message": "Merge" },
   "mergeHint": { "message": "Add what is missing; the newer version of each application wins." },
   "replace": { "message": "Replace" },
@@ -567,5 +567,42 @@
   "sendsNothing": { "message": "DejaApply sends nothing anywhere: your applications stay in this browser." },
   "nextOfferCommand": { "message": "Go to the next offer without a decision" },
   "previousOfferCommand": { "message": "Go to the previous offer without a decision" },
-  "notInterestedOfferCommand": { "message": "Mark the current offer as not interested" }
+  "notInterestedOfferCommand": { "message": "Mark the current offer as not interested" },
+  "configErrorNotObject": { "message": "the config must be an object with selectors" },
+  "configErrorUnknownField": {
+    "message": "unknown field \"$1\" (allowed: $2)",
+    "description": "$1: field name, $2: the allowed fields."
+  },
+  "configErrorRequired": { "message": "\"$1\" is required", "description": "$1: field name." },
+  "configErrorNotString": { "message": "\"$1\": must be a non-empty string", "description": "$1: field name." },
+  "configErrorClosestPlace": {
+    "message": "\"$1\": \"closest:\" is allowed only in \"card\"",
+    "description": "$1: field name."
+  },
+  "configErrorOwnPlace": {
+    "message": "\"$1\": \"own:\" is allowed only in \"offer.title\" and \"offer.company\"",
+    "description": "$1: field name."
+  },
+  "configErrorNoSelector": {
+    "message": "\"$1\": a selector is missing after \"$2\"",
+    "description": "$1: field name, $2: \"closest:\" or \"own:\"."
+  },
+  "configErrorInvalidSelector": {
+    "message": "\"$1\": invalid CSS selector \"$2\"",
+    "description": "$1: field name, $2: the selector."
+  },
+  "configErrorAppliedWords": { "message": "\"appliedWords\": must be a non-empty list of words, e.g. [\"Applied\"]" },
+  "configErrorAppliedWordsAlone": {
+    "message": "\"appliedWords\": needs \"applied\", the selector of the elements they tell apart"
+  },
+  "configErrorOfferNotObject": {
+    "message": "\"offer\" must be an object: { \"title\": …, \"company\": …, \"apply\": … }"
+  },
+  "configErrorBasedOn": { "message": "\"basedOn\" must be a string" },
+  "configErrorDisabled": { "message": "\"disabled\" must be true and come alone" },
+  "configErrorDisabledCustom": { "message": "only a built-in site can be disabled" },
+  "configErrorDomainKey": {
+    "message": "the key must be a bare domain, e.g. \"justjoin.it\", without https:// or a path"
+  },
+  "configErrorSitesNotObject": { "message": "must be an object: { \"domain\": { … } }" }
 }
