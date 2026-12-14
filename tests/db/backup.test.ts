@@ -244,10 +244,13 @@ describe('parseBackup', () => {
     );
     expect(backup.portalConfig).toEqual({ 'rocketjobs.pl': valid });
     expect(warnings).toEqual([
-      { problem: 'site-config', error: '"bulldogjob.pl": "title": invalid CSS selector "h3::before[".' },
       {
         problem: 'site-config',
-        error: '"justjoin.it/offers": the key must be a bare domain, e.g. "justjoin.it", without https:// or a path.',
+        error: { problem: 'invalid-selector', field: 'title', value: 'h3::before[', domain: 'bulldogjob.pl' },
+      },
+      {
+        problem: 'site-config',
+        error: { problem: 'domain-key', domain: 'justjoin.it/offers' },
       },
     ]);
   });
@@ -255,6 +258,6 @@ describe('parseBackup', () => {
   it('warns about site configs that are not an object', () => {
     const { backup, warnings } = parseBackup(fileOf({ portalConfig: ['justjoin.it'] }));
     expect(backup.portalConfig).toEqual({});
-    expect(warnings).toEqual([{ problem: 'site-config', error: 'must be an object: { "domain": { … } }.' }]);
+    expect(warnings).toEqual([{ problem: 'site-config', error: { problem: 'sites-not-object' } }]);
   });
 });

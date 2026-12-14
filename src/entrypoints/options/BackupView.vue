@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef } from 'vue';
-import { errorText } from '@/components/error-text';
+import { configErrorText, errorText } from '@/components/error-text';
 import { statusLabel } from '@/components/match-text';
 import { isDisabled, planPortalImport, type LocalPortals, type PortalImport } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
@@ -40,7 +40,7 @@ const WARNINGS: Record<BackupWarning['problem'], MessageKey> = {
 };
 
 function warningText(warning: BackupWarning): string {
-  if (warning.problem === 'site-config') return t(WARNINGS[warning.problem], warning.error);
+  if (warning.problem === 'site-config') return t(WARNINGS[warning.problem], configErrorText(warning.error));
   return t(WARNINGS[warning.problem], warning.record, warning.value ?? '', statusLabel('applied'));
 }
 

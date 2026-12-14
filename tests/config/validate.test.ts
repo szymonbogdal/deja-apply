@@ -42,140 +42,132 @@ describe('validatePortalEntry', () => {
   });
 
   it.each([
-    ['null', null, 'the config must be an object with selectors'],
-    ['an array', [minimal], 'the config must be an object with selectors'],
-    ['a string', '.offer', 'the config must be an object with selectors'],
-    ['a missing card', { title: 'h3', company: 'p' }, '"card" is required'],
-    ['a missing title', { card: '.c', company: 'p' }, '"title" is required'],
-    ['a missing company', { card: '.c', title: 'h3' }, '"company" is required'],
-    ['a link without the list', { link: 'a', offer: { apply: 'a' } }, '"card" is required'],
-    ['a marker without the list', { applied: '.applied' }, '"title" is required'],
-    [
-      'marker words without the marker',
-      { ...minimal, appliedWords: ['Applied'] },
-      '"appliedWords": needs "applied", the selector of the elements they tell apart',
-    ],
-    ['an empty selector', { ...minimal, title: '' }, '"title": must be a non-empty string'],
-    ['a blank selector', { ...minimal, company: '   ' }, '"company": must be a non-empty string'],
-    ['a number', { ...minimal, title: 3 }, '"title": must be a non-empty string'],
-    ['a list of selectors as an array', { ...minimal, title: ['h3', 'h4'] }, '"title": must be a non-empty string'],
-    ['null in an optional field', { ...minimal, link: null }, '"link": must be a non-empty string'],
-    ['invalid CSS', { ...minimal, title: 'h3[' }, '"title": invalid CSS selector "h3["'],
+    ['null', null, { problem: 'not-object' }],
+    ['an array', [minimal], { problem: 'not-object' }],
+    ['a string', '.offer', { problem: 'not-object' }],
+    ['a missing card', { title: 'h3', company: 'p' }, { problem: 'required', field: 'card' }],
+    ['a missing title', { card: '.c', company: 'p' }, { problem: 'required', field: 'title' }],
+    ['a missing company', { card: '.c', title: 'h3' }, { problem: 'required', field: 'company' }],
+    ['a link without the list', { link: 'a', offer: { apply: 'a' } }, { problem: 'required', field: 'card' }],
+    ['a marker without the list', { applied: '.applied' }, { problem: 'required', field: 'title' }],
+    ['marker words without the marker', { ...minimal, appliedWords: ['Applied'] }, { problem: 'applied-words-alone' }],
+    ['an empty selector', { ...minimal, title: '' }, { problem: 'not-string', field: 'title' }],
+    ['a blank selector', { ...minimal, company: '   ' }, { problem: 'not-string', field: 'company' }],
+    ['a number', { ...minimal, title: 3 }, { problem: 'not-string', field: 'title' }],
+    ['a list of selectors as an array', { ...minimal, title: ['h3', 'h4'] }, { problem: 'not-string', field: 'title' }],
+    ['null in an optional field', { ...minimal, link: null }, { problem: 'not-string', field: 'link' }],
+    ['invalid CSS', { ...minimal, title: 'h3[' }, { problem: 'invalid-selector', field: 'title', value: 'h3[' }],
     [
       'an unclosed string',
       { ...minimal, applied: "[aria-label='Applied]" },
-      `"applied": invalid CSS selector "[aria-label='Applied]"`,
+      { problem: 'invalid-selector', field: 'applied', value: `[aria-label='Applied]` },
     ],
-    ['a stray combinator', { ...minimal, company: '> p' }, '"company": invalid CSS selector "> p"'],
-    ['invalid CSS after closest:', { ...minimal, card: 'closest:a[href' }, '"card": invalid CSS selector "a[href"'],
-    ['nothing after closest:', { ...minimal, card: 'closest:  ' }, '"card": a selector is missing after "closest:"'],
-    ['closest: in title', { ...minimal, title: 'closest:h3' }, '"title": "closest:" is allowed only in "card"'],
-    ['closest: in link', { ...minimal, link: 'closest:a' }, '"link": "closest:" is allowed only in "card"'],
+    [
+      'a stray combinator',
+      { ...minimal, company: '> p' },
+      { problem: 'invalid-selector', field: 'company', value: '> p' },
+    ],
+    [
+      'invalid CSS after closest:',
+      { ...minimal, card: 'closest:a[href' },
+      { problem: 'invalid-selector', field: 'card', value: 'a[href' },
+    ],
+    [
+      'nothing after closest:',
+      { ...minimal, card: 'closest:  ' },
+      { problem: 'no-selector', field: 'card', value: 'closest:' },
+    ],
+    ['closest: in title', { ...minimal, title: 'closest:h3' }, { problem: 'closest-place', field: 'title' }],
+    ['closest: in link', { ...minimal, link: 'closest:a' }, { problem: 'closest-place', field: 'link' }],
     [
       'nothing after own:',
       { offer: { title: 'own: ', company: 'h2', apply: 'a' } },
-      '"offer.title": a selector is missing after "own:"',
+      { problem: 'no-selector', field: 'offer.title', value: 'own:' },
     ],
     [
       'invalid CSS after own:',
       { offer: { title: 'h1', company: 'own:h2[lang', apply: 'a' } },
-      '"offer.company": invalid CSS selector "h2[lang"',
+      { problem: 'invalid-selector', field: 'offer.company', value: 'h2[lang' },
     ],
-    [
-      'own: in a list field',
-      { ...minimal, company: 'own:.company' },
-      '"company": "own:" is allowed only in "offer.title" and "offer.company"',
-    ],
-    [
-      'own: in card',
-      { ...minimal, card: 'own:.offer' },
-      '"card": "own:" is allowed only in "offer.title" and "offer.company"',
-    ],
-    [
-      'own: after closest:',
-      { ...minimal, card: 'closest:own:a' },
-      '"card": "own:" is allowed only in "offer.title" and "offer.company"',
-    ],
-    [
-      'own: in the "Apply" button',
-      { offer: { apply: 'own:a' } },
-      '"offer.apply": "own:" is allowed only in "offer.title" and "offer.company"',
-    ],
+    ['own: in a list field', { ...minimal, company: 'own:.company' }, { problem: 'own-place', field: 'company' }],
+    ['own: in card', { ...minimal, card: 'own:.offer' }, { problem: 'own-place', field: 'card' }],
+    ['own: after closest:', { ...minimal, card: 'closest:own:a' }, { problem: 'own-place', field: 'card' }],
+    ['own: in the "Apply" button', { offer: { apply: 'own:a' } }, { problem: 'own-place', field: 'offer.apply' }],
     [
       'closest: in the offer page',
       { ...minimal, offer: { title: 'closest:h1', company: 'h2' } },
-      '"offer.title": "closest:" is allowed only in "card"',
+      { problem: 'closest-place', field: 'offer.title' },
     ],
     [
       'an unknown field',
       { ...minimal, salary: '.salary' },
-      'unknown field "salary" (allowed: card, title, company, link, applied, appliedWords, offer)',
+      { problem: 'unknown-field', field: 'salary', value: 'card, title, company, link, applied, appliedWords, offer' },
     ],
     [
       'a misspelled field',
       { ...minimal, compnay: 'p' },
-      'unknown field "compnay" (allowed: card, title, company, link, applied, appliedWords, offer)',
+      { problem: 'unknown-field', field: 'compnay', value: 'card, title, company, link, applied, appliedWords, offer' },
     ],
     [
       'a field in another letter case',
       { ...minimal, Title: 'h3' },
-      'unknown field "Title" (allowed: card, title, company, link, applied, appliedWords, offer)',
+      { problem: 'unknown-field', field: 'Title', value: 'card, title, company, link, applied, appliedWords, offer' },
     ],
     [
       'basedOn, which only the local layer has',
       { ...minimal, basedOn: 'abc' },
-      'unknown field "basedOn" (allowed: card, title, company, link, applied, appliedWords, offer)',
+      { problem: 'unknown-field', field: 'basedOn', value: 'card, title, company, link, applied, appliedWords, offer' },
     ],
     [
       'disabled next to selectors',
       { ...minimal, disabled: true },
-      'unknown field "disabled" (allowed: card, title, company, link, applied, appliedWords, offer)',
+      {
+        problem: 'unknown-field',
+        field: 'disabled',
+        value: 'card, title, company, link, applied, appliedWords, offer',
+      },
     ],
-    [
-      'offer as a string',
-      { ...minimal, offer: 'h1' },
-      '"offer" must be an object: { "title": …, "company": …, "apply": … }',
-    ],
-    [
-      'offer as an array',
-      { ...minimal, offer: ['h1', 'h2'] },
-      '"offer" must be an object: { "title": …, "company": …, "apply": … }',
-    ],
+    ['offer as a string', { ...minimal, offer: 'h1' }, { problem: 'offer-not-object' }],
+    ['offer as an array', { ...minimal, offer: ['h1', 'h2'] }, { problem: 'offer-not-object' }],
     [
       'an offer page without the "Apply" button',
       { ...minimal, offer: { title: 'h1', company: 'h2' } },
-      '"offer.apply": is required',
+      { problem: 'required', field: 'offer.apply' },
     ],
-    ['an empty offer', { offer: {} }, '"offer.apply": is required'],
-    ['the "Apply" button with the title only', { offer: { title: 'h1', apply: 'a' } }, '"offer.company": is required'],
+    ['an empty offer', { offer: {} }, { problem: 'required', field: 'offer.apply' }],
+    [
+      'the "Apply" button with the title only',
+      { offer: { title: 'h1', apply: 'a' } },
+      { problem: 'required', field: 'offer.company' },
+    ],
     [
       'the "Apply" button with the company only',
       { offer: { company: 'h2', apply: 'a' } },
-      '"offer.title": is required',
+      { problem: 'required', field: 'offer.title' },
     ],
-    ['an empty "Apply" button', { offer: { apply: '' } }, '"offer.apply": must be a non-empty string'],
+    ['an empty "Apply" button', { offer: { apply: '' } }, { problem: 'not-string', field: 'offer.apply' }],
     [
       'invalid CSS in the "Apply" button',
       { offer: { apply: 'button[' } },
-      '"offer.apply": invalid CSS selector "button["',
+      { problem: 'invalid-selector', field: 'offer.apply', value: 'button[' },
     ],
     [
       'closest: in the "Apply" button',
       { offer: { apply: 'closest:a' } },
-      '"offer.apply": "closest:" is allowed only in "card"',
+      { problem: 'closest-place', field: 'offer.apply' },
     ],
     [
       'invalid CSS in offer',
       { ...minimal, offer: { title: 'h1', company: 'h2::' } },
-      '"offer.company": invalid CSS selector "h2::"',
+      { problem: 'invalid-selector', field: 'offer.company', value: 'h2::' },
     ],
     [
       'an unknown offer field',
       { ...minimal, offer: { title: 'h1', company: 'h2', link: 'a' } },
-      '"offer": unknown field "link" (allowed: title, company, apply)',
+      { problem: 'unknown-field', field: 'offer.link', value: 'title, company, apply' },
     ],
   ])('rejects %s', (_, entry, error) => {
-    expect(validatePortalEntry(entry)).toContain(error);
+    expect(validatePortalEntry(entry)).toContainEqual(error);
   });
 
   it.each([
@@ -185,17 +177,17 @@ describe('validatePortalEntry', () => {
     ['a blank word', ['  ']],
     ['a number', [3]],
   ])('rejects %s as marker words', (_, appliedWords) => {
-    expect(validatePortalEntry({ ...minimal, applied: 'p', appliedWords })).toContain(
-      '"appliedWords": must be a non-empty list of words, e.g. ["Applied"]',
-    );
+    expect(validatePortalEntry({ ...minimal, applied: 'p', appliedWords })).toContainEqual({
+      problem: 'applied-words',
+    });
   });
 
   it('reports every problem at once', () => {
     expect(validatePortalEntry({ card: 'closest:', title: 'h4[', extra: 1 })).toEqual([
-      'unknown field "extra" (allowed: card, title, company, link, applied, appliedWords, offer)',
-      '"company" is required',
-      '"card": a selector is missing after "closest:"',
-      '"title": invalid CSS selector "h4["',
+      { problem: 'unknown-field', field: 'extra', value: 'card, title, company, link, applied, appliedWords, offer' },
+      { problem: 'required', field: 'company' },
+      { problem: 'no-selector', field: 'card', value: 'closest:' },
+      { problem: 'invalid-selector', field: 'title', value: 'h4[' },
     ]);
   });
 
@@ -263,24 +255,24 @@ describe('parseLocalPortals', () => {
     });
     expect(portals).toEqual({ 'nofluffjobs.com': minimal });
     expect(errors).toEqual([
-      '"https://rocketjobs.pl": the key must be a bare domain, e.g. "justjoin.it", without https:// or a path.',
-      '"bulldogjob.pl": "title": invalid CSS selector "h6[".',
-      '"theprotocol.it": the config must be an object with selectors.',
+      { problem: 'domain-key', domain: 'https://rocketjobs.pl' },
+      { problem: 'invalid-selector', field: 'title', value: 'h6[', domain: 'bulldogjob.pl' },
+      { problem: 'not-object', domain: 'theprotocol.it' },
     ]);
   });
 
   it.each([
-    ['a custom site', 'careers.acme.com', { disabled: true }, 'only a built-in site can be disabled'],
-    ['a subdomain of a built-in site', 'it.pracuj.pl', { disabled: true }, 'only a built-in site can be disabled'],
-    ['disabled: false', 'pracuj.pl', { disabled: false }, '"disabled" must be true and come alone'],
-    ['disabled with selectors', 'pracuj.pl', { ...minimal, disabled: true }, '"disabled" must be true and come alone'],
-    ['a non-string basedOn', 'pracuj.pl', { ...minimal, basedOn: 123 }, '"basedOn" must be a string'],
-  ])('rejects %s', (_, domain, entry, error) => {
-    expect(parseLocalPortals({ [domain]: entry })).toEqual({ portals: {}, errors: [`"${domain}": ${error}.`] });
+    ['a custom site', 'careers.acme.com', { disabled: true }, 'disabled-custom'],
+    ['a subdomain of a built-in site', 'it.pracuj.pl', { disabled: true }, 'disabled-custom'],
+    ['disabled: false', 'pracuj.pl', { disabled: false }, 'disabled'],
+    ['disabled with selectors', 'pracuj.pl', { ...minimal, disabled: true }, 'disabled'],
+    ['a non-string basedOn', 'pracuj.pl', { ...minimal, basedOn: 123 }, 'based-on'],
+  ])('rejects %s', (_, domain, entry, problem) => {
+    expect(parseLocalPortals({ [domain]: entry })).toEqual({ portals: {}, errors: [{ problem, domain }] });
   });
 
   it.each([null, [], 'pracuj.pl', 42])('rejects %j as a whole', (raw) => {
-    expect(parseLocalPortals(raw)).toEqual({ portals: {}, errors: ['must be an object: { "domain": { … } }.'] });
+    expect(parseLocalPortals(raw)).toEqual({ portals: {}, errors: [{ problem: 'sites-not-object' }] });
   });
 
   it('keeps a site of offer pages only', () => {
