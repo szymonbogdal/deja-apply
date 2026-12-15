@@ -118,6 +118,10 @@ export class SitePicker {
     this.go(this.list.offers().length > 0 ? { name: 'list' } : { name: 'list-pick', field: 'title' });
   }
 
+  refresh(): void {
+    if (!this.closed && this.list?.refresh()) this.render();
+  }
+
   close(): void {
     if (this.closed) return;
     this.closed = true;
