@@ -4,6 +4,7 @@ import AppIcon from '@/components/AppIcon.vue';
 import type { IconName } from '@/components/icons';
 import { mergePortals } from '@/lib/config/layers';
 import { BUILTIN_PORTALS } from '@/lib/config/portals';
+import { IN_PROGRESS } from '@/lib/matching/types';
 import { formatDay, t } from '@/platform/i18n';
 import { loadLastExport } from '@/platform/storage';
 import ApplicationsView from './ApplicationsView.vue';
@@ -47,7 +48,7 @@ const reloadLastExport = async () => (lastExport.value = await loadLastExport())
 onMounted(reloadLastExport);
 
 const counts = computed<Record<keyof typeof VIEWS, number | null>>(() => ({
-  applications: applications.value.length,
+  applications: applications.value.filter((app) => IN_PROGRESS.includes(app.status)).length,
   companies: companies.value.length,
   sites: portalDomains.value.filter((domain) => access.value[domain]).length,
   backup: null,

@@ -26,20 +26,21 @@ const props = defineProps<{
 type FilterKey = 'all' | 'active' | 'talks' | 'offers' | 'no-reply' | 'closed' | 'not-interested';
 
 const FILTERS: { key: FilterKey; label: string; test: (app: Application) => boolean }[] = [
-  { key: 'all', label: t('filterAll'), test: () => true },
   { key: 'active', label: t('filterInProgress'), test: (app) => IN_PROGRESS.includes(app.status) },
   { key: 'talks', label: t('filterInterviews'), test: (app) => IN_TALKS.includes(app.status) },
   { key: 'offers', label: t('filterOffers'), test: (app) => app.status === 'offer' },
   { key: 'no-reply', label: t('filterNoReply'), test: (app) => noReplyDays(app) !== null },
   { key: 'closed', label: t('filterClosed'), test: (app) => CLOSED.includes(app.status) },
   { key: 'not-interested', label: t('statusNotInterested'), test: (app) => app.status === 'not-interested' },
+  { key: 'all', label: t('filterAll'), test: () => true },
 ];
+const DEFAULT_FILTER: FilterKey = 'active';
 
 const SORT_ORDERS = { applied: t('sortApplied'), company: t('company') };
 
 const query = ref('');
 const sort = useSortOrder('applications', SORT_ORDERS);
-const filter = ref<FilterKey>('all');
+const filter = ref<FilterKey>(DEFAULT_FILTER);
 const addingName = ref(false);
 const adding = ref(false);
 
@@ -128,7 +129,7 @@ function clear() {
       :key="stat.key"
       type="button"
       :class="{ on: filter === stat.key }"
-      @click="filter = filter === stat.key ? 'all' : stat.key"
+      @click="filter = filter === stat.key ? DEFAULT_FILTER : stat.key"
     >
       <b>{{ counts[stat.key] }}</b>
       <span>{{ tn(stat.label, counts[stat.key] ?? 0) }}</span>
