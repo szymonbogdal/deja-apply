@@ -24,7 +24,7 @@ async function findSite() {
   return { domain: siteDomain(config, location.hostname), entry: findPortal(config, location.hostname) };
 }
 
-async function startPage(ctx: ContentScriptContext, openPicker: OpenPicker) {
+async function startPage(ctx: ContentScriptContext, openPicker: OpenPicker, refreshPicker: () => void) {
   const [site] = await Promise.all([findSite(), dock.load()]);
   const marker = new ListMarker(ctx, site.entry);
   const applyClicks = new ApplyClicks(ctx, site.entry);
@@ -40,6 +40,7 @@ async function startPage(ctx: ContentScriptContext, openPicker: OpenPicker) {
       ...(listHealth.stoppedWorking ? (['list'] as const) : []),
     ]);
   const watcher = new PageWatcher(ctx, async (force) => {
+    refreshPicker();
     await marker.scan(force);
     await offerNavigator.update();
     await markerHint.check();
@@ -92,7 +93,7 @@ export default defineContentScript({
       picker = opened;
       void opened.open();
     };
-    const page = startPage(ctx, openPicker).catch((error: unknown) => {
+    const page = startPage(ctx, openPicker, () => picker?.refresh()).catch((error: unknown) => {
       console.warn('[DejaApply]', error);
       return null;
     });

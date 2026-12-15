@@ -70,6 +70,28 @@ export class ListDraft {
     this.fields.applied.picked = this.read('applied');
   }
 
+  refresh(): boolean {
+    if (!this.card) return false;
+    const base = location.href;
+    const cards = findCards(document, this.selectors(), base);
+    const sameCards = cards.length === this.cards.length && cards.every((card, i) => card === this.cards[i]);
+    const gone = FIELDS.some((field) =>
+      [...this.fields[field].picked, ...this.fields[field].excluded].some((el) => !el.isConnected),
+    );
+    if (cards.length === 0 || (sameCards && !gone)) return false;
+    this.base = base;
+    this.cards = cards;
+    if (!gone) return true;
+    for (const field of FIELDS) {
+      const { selector, words } = this.fields[field];
+      this.fields[field] = selector
+        ? { selector, words, picked: [], excluded: [], proposed: true }
+        : { picked: [], excluded: [] };
+      this.fields[field].picked = this.read(field);
+    }
+    return true;
+  }
+
   cardElements(): Element[] {
     return this.cards;
   }

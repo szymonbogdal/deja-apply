@@ -82,12 +82,29 @@ function uncover(el: Element, area: Area, covers: Set<Element>): Area | undefine
   return visible;
 }
 
+const TRANSPARENT = /^transparent$|^rgba\([^)]*,\s*0\)$|\/\s*0\)$/;
+
+// A transparent box over the whole viewport hides nothing: such layers hold popovers and catch clicks around them.
+function isClearLayer(el: Element, style: CSSStyleDeclaration): boolean {
+  if (!TRANSPARENT.test(style.backgroundColor) || style.backgroundImage !== 'none') return false;
+  const { top, right, bottom, left } = el.getBoundingClientRect();
+  const { clientWidth, clientHeight } = document.documentElement;
+  return top <= 0 && left <= 0 && right >= clientWidth && bottom >= clientHeight;
+}
+
+/** The fixed or sticky layer over the point, or the content a clear layer holds there. */
 function coverAt(x: number, y: number, el: Element): Element | undefined {
   const hit = document.elementFromPoint(x, y);
   if (!hit || el.contains(hit) || hit.contains(el) || hit.closest(`[${UI_ATTR}]`)) return undefined;
+  let content: Element | undefined;
   for (let node: Element | null = hit; node; node = node.parentElement) {
-    const { position } = getComputedStyle(node);
-    if (position === 'fixed' || position === 'sticky') return node.contains(el) ? undefined : node;
+    const style = getComputedStyle(node);
+    const clear = isClearLayer(node, style);
+    if (style.position === 'fixed' || style.position === 'sticky') {
+      const cover = clear ? content : node;
+      return !cover || cover.contains(el) ? undefined : cover;
+    }
+    if (!clear) content = node;
   }
   return undefined;
 }
